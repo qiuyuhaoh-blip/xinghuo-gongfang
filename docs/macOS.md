@@ -1,3 +1,5 @@
+**简体中文** · [English](en/macos.md)
+
 # 在 Mac 上使用星火工坊
 
 [项目首页](../README.md) · [使用手册](README.md) · [快速开始](快速开始.md) · [常见问题](常见问题.md)

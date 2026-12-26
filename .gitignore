@@ -1,11 +1,47 @@
+# Local state and credentials
 data/
 *.sqlite*
 *.db
+*.db-wal
+*.db-shm
 *.log
 .env*
 *.pem
+*.p12
+*.pfx
+*.key
 .DS_Store
 node_modules/
 coverage/
 dist/
 *.app/
+
+# Reports, exports, local evidence and archives
+/qa/
+/output/
+/outputs/
+/reports/
+/downloads/
+/backups/
+*.input.json
+*.result.json
+*.csv
+*.tsv
+*.jsonl
+*.xlsx
+*.xls
+*.numbers
+*.zip
+*.tar
+*.tar.gz
+*.dmg
+/search.md
+/seo.md
+/geo.md
+/queries.md
+
+# Only the deliberately fictional library fixtures
+!/examples/library/articles.jsonl
+!/examples/library/daily.csv
+!/examples/library/queries.csv
+!/examples/library/targets.csv

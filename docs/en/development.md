@@ -1,0 +1,94 @@
+[简体中文](../开发指南.md) · **English**
+
+# Developer guide
+
+[Project home](../../README.en.md) · [User guide](README.md) · [Contributing](../../CONTRIBUTING.en.md)
+
+To change an SEO rule in Xinghuo Gongfang (星火工坊), start with the offline workflow. To change how a sequence of skills runs, trace an **AI table (AI 牌桌)** job. The two paths share some analysis code, but they run in different places and store results differently.
+
+```mermaid
+flowchart TD
+  A["Search workflows in the browser"] --> C["runWorkflow runs offline"]
+  B["CLI flow command"] --> C
+  C --> D["Steps, evidence, next action and report"]
+  D --> E["Read or export"]
+  D --> F["Optional handoff prepares cards and material"]
+  F -->|User confirms| G["Local server receives a job"]
+  H["Quick check for one skill"] --> G
+  G --> I["Local analysis"]
+  G -->|Confirmed model job| J["One Codex call or a sequence of steps"]
+  I --> K["SQLite job history"]
+  J --> K
+```
+
+## Trace a report through the code
+
+From the project root, use Node.js 22.15 or later to run the commands below. The first lists each workflow's inputs, steps and verification instructions. The second reads the [bookshop fixture](../../examples/search.json). Both work without a server or model configuration.
+
+```sh
+node guild.mjs flows --json
+node guild.mjs flow search --stdin --json < examples/search.json
+```
+
+1. **Read the input.** The [CLI](../../guild.mjs) reads standard input in `execute`. The local server delivers the [web form](../../public/workflow-ui.mjs) for **Search workflows (搜索流程)**. The browser runs the analysis and holds the input and results in the current tab's memory. Both entry points call `runWorkflow` from [workflow.mjs](../../public/workflow.mjs).
+2. **Run the checks.** `workflows.search` defines the order of query selection, page checks, answer evidence, citation review and follow-up. [lab.mjs](../../public/lab.mjs) parses pages and query tables. In the workflow module, `searchEvidence` excludes rows with missing counts, `pageEvidence` checks indexing directives and canonical URLs, `answerEvidence` looks for matching words in paragraphs and `citationEvidence` counts the supplied observations. The URL field is used for comparison. Entering a URL here does not fetch a page.
+3. **Choose the next action.** `steps[].state` describes each step. `status` describes the report as a whole. If required inputs are missing, `status` is `waiting` and `facts` still contains completed checks. Once the inputs are complete, inspect `next.action` before drafting an edit. `renderReport` generates Markdown from the same result. The interface and generated prose are in Chinese. Use structured fields for program logic.
+
+## Test which rule takes priority
+
+Suppose a page has no recorded AI answers and its HTML tells crawlers to exclude it from the index. Which action should come first?
+
+Run this experiment in a macOS or Linux terminal. It changes only an in-memory copy of the sample and throws an error if any assertion fails.
+
+```sh
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { runWorkflow, sampleInput } from './public/workflow.mjs'
+
+const input = sampleInput('search')
+delete input.observations
+const missing = runWorkflow('search', input)
+assert.equal(missing.facts.citations.status, 'unmeasured')
+assert.equal(missing.next.action, 'sample_answers')
+
+input.page = input.page.replace('</head>', '<meta name="robots" content="noindex"></head>')
+const blocked = runWorkflow('search', input)
+assert.equal(blocked.next.action, 'check_indexing')
+assert.deepEqual(blocked.facts.page.changes, [])
+console.log(missing.next.action, '→', blocked.next.action)
+JS
+```
+
+Expect `sample_answers → check_indexing`. Citations remain unmeasured in both runs. With `noindex` present, the workflow asks you to verify the indexing intent first and withholds copy suggestions. This experiment tests how the app reads the supplied HTML. Verify live indexing separately.
+
+## Follow a report to the AI table
+
+Select **Send to AI table (带到 AI 牌桌)** to call `handoff`. It prepares a draft with the report, goal, URL and query, and suggests a sequence of cards. You can still review the material before sending it. The CLI command `play --flow` also checks the input offline first and returns early if required material is missing. Model tasks require explicit confirmation and can consume account usage. Review excerpts in the report for sensitive information before you confirm.
+
+- The [local server](../../server.mjs) receives jobs at `POST /api/jobs`. It checks the requested skills, input and confirmation, and uses `nonce` to recognize duplicate submissions. Reuse a nonce only to retry the same request. Drafts, input and results go into `guild.sqlite`. A single skill's **Local quick check (本地快检)** also creates a record in **Task log (任务日志)**.
+- `dispatch` routes a single action to `execute` and a multi-step job to [autoPlay](../../autoplay.mjs). The latter follows the chosen sequence or asks the model to select cards if none were specified. It saves progress through `checkpoint`. [runner.mjs](../../runner.mjs) assembles instructions, invokes the local Codex CLI in a temporary directory and handles timeouts and cancellation. When the service restarts, it marks interrupted jobs as failed to prevent automatic repeat calls.
+- The source version listens on `127.0.0.1:4330` and stores data under `data/` by default. Set `GUILD_PORT` and `GUILD_DATA` to change those defaults. The [library module](../../sources.mjs) handles optional public page requests when `GUILD_PAGE_HOST` is configured. See [agent configuration](agents.md) and [security and privacy](../../SECURITY.en.md).
+
+## Decide whether to edit a skill or a rule
+
+For a reminder to review image descriptions, find `seo-page` in the [skill catalog](../../catalog.mjs). Check its inputs, outputs and review instructions. `getCatalog` includes the [report analysis cards](../../plugin-cards.mjs) and selects handbooks according to configuration. The `available` flag means a skill can be selected. Login status and the presence of usable evidence require separate checks.
+
+To change how missing image descriptions are counted, trace `inspectPage` → `pageEvidence` → `facts.page.missingAlt`. This count includes images that lack the `alt` attribute. A decorative image with an explicit `alt=""` contributes zero. Editing the card's wording leaves the calculation unchanged.
+
+## Add a check and verify it
+
+1. Extract an observable signal in [lab.mjs](../../public/lab.mjs) and evaluate it in `pageEvidence`. Test cases where the condition holds, where it does not and where the evidence is insufficient. Keep missing data unknown.
+2. In [workflow tests](../../tests/workflow.test.mjs), assert the structured result, next action and report text. For new input fields, update `workflows`, the examples, the web form and the [agent guide](agents.md) together. For model jobs, follow the [backend tests](../../tests/backend.test.mjs) and give `makeApp` a temporary directory and a mock model.
+3. Register any new browser module in `assets` in [server.mjs](../../server.mjs). Add required runtime files to `RUNTIME` in the [build script](../../tools/build-macos.py) so they ship with the Mac bundle. On macOS, run `python3 tools/build-macos.py --check` as described in the [macOS guide](macos.md).
+
+```sh
+node --test tests/lab.test.mjs tests/workflow.test.mjs
+node --test tests/*.test.mjs
+node guild.mjs flow search --sample --json
+```
+
+If you change the fixture or report, run `node guild.mjs flow search --sample` and review the output. Update the generated body of [the Chinese report](../../examples/search-report.md) while preserving its language switch. Keep the [English report](../../examples/search-report.en.md), [walkthrough](bookshop.md) and [documentation tests](../../tests/docs.test.mjs) in sync. These tests reproduce the report, exercise the CSV and JSON examples and verify three changes to the sample.
+
+Finally, click **Run the bookshop example (运行书店示例)** in the browser. Select **Result JSON (结果 JSON)** and compare `facts`, `steps` and `next` with the CLI output. Account for the extra `ok` field that the CLI adds.
+
+[User guide](README.md) · [Contributing](../../CONTRIBUTING.en.md)

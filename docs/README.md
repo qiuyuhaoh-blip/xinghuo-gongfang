@@ -1,3 +1,5 @@
+**简体中文** · [English](en/README.md)
+
 # 星火工坊使用手册
 
 [项目首页](../README.md) · [网页界面预览](images/workflow.png) · [完整示例报告](../examples/search-report.md) · [常见问题](常见问题.md)

@@ -1,0 +1,56 @@
+[简体中文](../README.md) · **English**
+
+# Xinghuo Gongfang (星火工坊) user guide
+
+[Project home](../../README.en.md) · [Interface preview](../images/workflow.png) · [English sample report](../../examples/search-report.en.md) · [Troubleshooting](troubleshooting.md)
+
+Start with the [bookshop walkthrough](bookshop.md) if you want to see how the app works before installing it. It follows one search query from a zero-click row to a proposed edit and a plan for checking the result.
+
+The interface and the built-in example use Chinese. Each chapter pairs the English action with the text to look for on screen. Click **简体中文** at the top of any chapter to read that same chapter in Chinese. Select **English** to switch back.
+
+## Follow the guide
+
+| Chapter | What you will learn |
+| --- | --- |
+| 01 · [Download, start and stop](quick-start.md) | Check your Node.js installation and run the first report on your computer. |
+| 02 · [Bookshop walkthrough](bookshop.md) | Interpret three numbers, change one input at a time and compare results. |
+| 03 · [Workbench tour](workbench.md) | Find all six sections, run a quick check, build a sequence of cards and revisit a task. |
+| 04 · [Check your own site](search.md) | Prepare query data, page text and AI responses. Decide what to change and when to recheck. |
+| 05 · [Run checks with AI](agents.md) | Export inputs, give an agent a task and handle missing data or indexing concerns. |
+| 06 · [Build a local library](library.md) | Load articles, queries, target pages and daily performance totals. |
+| 07 · [Use the macOS app](macos.md) | Build a movable app bundle, locate saved files and manage the background process. |
+| 08 · [Troubleshooting](troubleshooting.md) | Diagnose startup errors, rejected inputs, missing citations and interrupted jobs. |
+| 09 · [Developer guide](development.md) | Trace one request through the code, extend a rule and test the result. |
+
+## Choose how to work
+
+**Start with English data.** After [downloading the source](quick-start.md), run `node examples/english-summary.mjs` in the project folder. It reads the [fictional English input](../../examples/search.en.json) and prints selected findings in English. For your own material, pass the path to a combined `search.input.json` file as the first argument.
+
+**Work in the browser.** Follow [chapter 1](quick-start.md), try [chapter 2](bookshop.md) and switch to your own materials in [chapter 4](search.md). You can do this without a model account.
+
+**Use an existing AI agent.** Give the agent the [project instructions](../../AGENTS.en.md) and [chapter 5](agents.md). Start with a sample. For a real task, specify exactly which files it can read. The same agent can interpret the offline result in English.
+
+**Let the app run several cards in sequence.** Start with the practice run in [chapter 3](workbench.md). Read the [privacy notes](../../SECURITY.en.md) before sending data to Codex. Check [chapter 5](agents.md) for the optional model setup and controls.
+
+## Screen labels at a glance
+
+| Chinese label | What it means |
+| --- | --- |
+| 搜索流程 · 运行书店示例 | Search workflows · Run the bookshop example |
+| 回到我的材料 · 返回编辑 | Back to my materials leaves the example. Back to editing opens the current input. |
+| 目标网址 · 页面材料 · 固定问题 | Target URL · Page source or text · The exact question to test |
+| 添加 GSC 查询表 · 记录 AI 回答 | Add a Search Console query export · Record AI answers |
+| 运行本地检查 · 复核方法 | Run local check · How to verify a finding |
+| 零点击查询 · 页面待核 · 引用目标页 | Queries with zero clicks · Page checks to review · Answers citing the target page |
+| 未测 · 待补充 · 待复核 | Unmeasured · Missing input · Needs review |
+| 输入 JSON · 结果 JSON · 导出报告 | Inputs to rerun · Structured results for automation · Readable Markdown report |
+| 带到 AI 牌桌 · 确认出牌 | Prepare a draft at the AI table · Confirm a model task that uses your account |
+
+## Terms you will see in reports
+
+- **Query, impressions, clicks and CTR.** What a person searched for, how often a result appeared and how often it was clicked. Click-through rate is clicks divided by impressions. Missing values stay unknown.
+- **Target URL, canonical and noindex.** The target is the page you are checking. The canonical is the preferred URL declared by the page. Check the site's intent if it points elsewhere or if `noindex` appears.
+- **H1, description and alt.** The main heading, page summary and alternative text for an image. A body excerpt alone cannot establish what appears in the HTML head.
+- **Mention, citation and accuracy.** Did the answer use the name, link to the target page, and accurately reflect its source? Check these separately. Accuracy comes from the reviewer's labels.
+
+[Library samples](../../examples/library/) · [Review log template](../../examples/review-log.en.md) · [Agent skill](skill.md) · [Contributing](../../CONTRIBUTING.en.md)

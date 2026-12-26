@@ -1,0 +1,88 @@
+[简体中文](README.md) · **English**
+
+# Xinghuo Gongfang (星火工坊)
+
+**A local workbench for search engine optimization (SEO) and generative engine optimization (GEO).** Find queries that get impressions but no clicks, inspect the page that appeared, and check whether AI answers actually cite it. You and your AI agent can work from the same evidence.
+
+[User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
+
+## Try it in English
+
+A bookshop's guide to reading lamps appeared **240 times** for one query and received **zero clicks**. Should the editor rewrite the title? [Read the example report](examples/search-report.en.md) to see what the page actually says and which questions remain open.
+
+To run the English example locally, use [Node.js](https://nodejs.org/) 22.15 or later with `node:sqlite` support. No npm install, model account or server is needed for this example.
+
+```sh
+git clone https://github.com/qiuyuhaoh-blip/xinghuo-gongfang.git
+cd xinghuo-gongfang
+node examples/english-summary.mjs
+```
+
+You can also [download the source ZIP](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/archive/refs/heads/main.zip), extract it, and run the last command from the folder containing `guild.mjs`.
+
+The [English example](examples/search.en.json) uses fictional data. You should see these lines in the [summary](examples/english-summary.mjs).
+
+```text
+Query "where to put a reading lamp at night" — 240 impressions, 0 clicks.
+Page checks to review — 4
+Answers citing the target page — 1/2
+```
+
+**Language support.** The app interface and standard reports are in Chinese. The guide pairs English instructions with the Chinese labels you will see. The example reader prints an English summary of the combined `search` workflow. To use your own exported input, run `node examples/english-summary.mjs data/search.input.json`. Quoted material stays in its original language.
+
+## Use the browser
+
+In the project folder, start the local server.
+
+```sh
+node server.mjs
+```
+
+Open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Keep **SEO + GEO** selected and click **Run the bookshop example (运行书店示例)**. The built-in example uses the [Chinese sample](examples/search.json). Click **Back to my materials (回到我的材料)** to start your own check. Press Ctrl+C in the terminal to stop the foreground server. On a Mac you can also [use the launcher or build the app](docs/en/macos.md).
+
+[![A bookshop report. One zero-click query, four page checks and one citation in two answers. The column on the right shows how to verify each step.](docs/images/report.png)](docs/en/bookshop.md)
+
+| What the report tells you | What to do next |
+| --- | --- |
+| **SEO** · The sample is missing a meta description. The first sentence is a candidate. | Check which page appeared for the query. Look at reader intent and search results before attributing zero clicks to the missing description. |
+| **GEO** · One of two simulated answers cites the guide. | Compare the source URL with the target and read the answer against the original passage. Missing observations leave citations unmeasured. |
+| **Follow-up** · A local check can identify an edit worth testing. | Save the old value and effective date. Compare equivalent periods and repeat the same question under the same conditions. Use the [review log](examples/review-log.en.md). |
+
+## Choose a starting point
+
+| Your goal | Open | Bring |
+| --- | --- | --- |
+| Find queries worth investigating | [Query screening (查询筛选)](docs/en/search.md) | A Google Search Console (GSC) query export in CSV or TSV |
+| Review a page for search | [Single-page SEO (单页 SEO)](docs/en/search.md) | Full URL and HTML, or Markdown for a text-only review |
+| Separate name mentions, citations and factual accuracy | [GEO citations (GEO 引用)](docs/en/bookshop.md) | URL, page text and a fixed question. Add answers and their sources to measure citations. |
+| Work through all five steps | [SEO + GEO](docs/en/search.md) | URL, page and question. Query data and recorded answers are optional. |
+| Review drafts, analyze ad exports or combine tasks | [Skill catalog (技能图鉴) and AI table (AI 牌桌)](docs/en/workbench.md) | A draft, a report or the output of a previous check |
+| Reuse articles and exports | [Library (资料库)](docs/en/library.md) | Redacted local files in the [sample formats](examples/library/) |
+
+## Give an AI agent a task
+
+An agent with terminal access can run the offline workflow directly. Try this prompt from the repository root.
+
+> Read AGENTS.en.md and run `node guild.mjs flows --json`. Use the search workflow with examples/search.en.json. Explain in English which query to check first, quote the supporting passage, count answers that cite the target page, and propose one reversible edit. List what remains unknown and how to recheck it. This is a simulation. Stay offline and do not publish anything.
+
+To inspect the structured result yourself in a macOS or Linux shell, run the following command.
+
+```sh
+node guild.mjs flow search --stdin --json < examples/search.en.json
+```
+
+The agent can follow `steps`, cite `facts` and read `next.action` to decide when to pause. See the [agent guide](docs/en/agents.md) for input formats, PowerShell instructions and exit codes, the [agent instructions](AGENTS.en.md) for operating rules and the [skill reference](docs/en/skill.md) for command examples.
+
+## Accounts, data and publishing
+
+- **Local by default.** The four workflows, built-in quick checks, exports and practice run work without an account. Entering a URL does not fetch the page.
+- **Optional model calls.** The catalog contains 127 methods for search, writing and ad analysis. Sending a report to the AI table prepares a draft. Confirming a Codex task requires a separate Codex CLI installation and login and consumes account usage. Some specialist tools require their own setup.
+- **Your data.** Export search inputs and reports before refreshing. Saved tasks and drafts use local SQLite storage. Redact sensitive material before sharing. The app does not automatically change your site, publish content or launch ads.
+
+[Workbench tour](docs/en/workbench.md) · [Small-screen preview](docs/images/mobile.png) · [Privacy and security](SECURITY.en.md)
+
+## Contribute
+
+The browser and CLI share the [workflow engine](public/workflow.mjs). Run `node --test tests/*.test.mjs` from the repository root. Tests use synthetic inputs and mock models. The [developer guide](docs/en/development.md) traces an example through the code.
+
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.en.md) · [Contributing](CONTRIBUTING.en.md) · [Automated tests](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/actions/workflows/test.yml)

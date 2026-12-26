@@ -3,6 +3,8 @@ name: xinghuo-gongfang
 description: 使用星火工坊本机命令分析用户指定的 GSC 查询表、HTML 或 Markdown 页面和 AI 回答样本。适合 SEO、GEO 联查、目标页复核和生成可回退的修改草稿。
 ---
 
+**简体中文** · [English](../../../docs/en/skill.md)
+
 # 星火工坊
 
 在项目根目录找到 `guild.mjs`，使用 Node.js 22.15+。先运行 `node guild.mjs flows --json`，选与目标相符的流程。离线命令独立运行，无需登录。

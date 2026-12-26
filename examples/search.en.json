@@ -1,0 +1,30 @@
+{
+  "url": "https://bookshop.example/guides/reading-lamp",
+  "question": "How can I check for glare on the page when reading at night?",
+  "brand": "Pinewood Books",
+  "sample": true,
+  "page": "<!doctype html>\n<html lang=\"en\"><head>\n<title>A guide to reading lamps | Pinewood Books</title>\n<link rel=\"canonical\" href=\"https://bookshop.example/guides/reading-lamp\">\n</head><body><main>\n<h1>Positioning a reading lamp at night</h1>\n<p>Place the book where you normally read, then turn the lamp head and look for bright spots on the page. If you see glare, try moving the lamp to one side and check again from your usual seat.</p>\n<img src=\"/lamp.jpg\">\n<a href=\"/guides/desk\">Measure your desk space</a>\n</main></body></html>",
+  "gsc": "Top queries,Clicks,Impressions,Position\nwhere to put a reading lamp at night,0,240,6.2\nglare on book pages,6,150,5.1\nlamp base size,,42,",
+  "scope": "Sample · 2026-01-01 to 2026-01-28 · Mobile · Filtered to the target URL",
+  "observations": [
+    {
+      "id": "a",
+      "engine": "Example engine",
+      "date": "2026-01-29",
+      "region": "US",
+      "mode": "Search",
+      "answer": "Pinewood Books recommends checking the page for bright spots from your usual seat.",
+      "citations": ["https://bookshop.example/guides/reading-lamp#desk"],
+      "correct": true
+    },
+    {
+      "id": "b",
+      "engine": "Example engine",
+      "date": "2026-01-29",
+      "region": "US",
+      "mode": "Search",
+      "answer": "Try moving your desk lamp.",
+      "citations": ["https://other.example/lamp"]
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+**简体中文** · [English](en/agents.md)
+
 # 让 AI 操作星火工坊
 
 [项目首页](../README.md) · [使用手册](README.md) · [输入样例](../examples/search.json) · [示例报告](../examples/search-report.md)
