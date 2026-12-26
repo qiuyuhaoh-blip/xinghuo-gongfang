@@ -14,6 +14,8 @@ On first use, the app selects the first supported language in your browser prefe
 
 The menus, skill descriptions, untouched bookshop example and search report explanations follow your selection. Your own text, imported files, existing model responses and individual skill quick-check reports keep their original language. All translations ship with the app. Switching languages makes no request to a translation service or AI model.
 
+[Store diagnostics](diagnostics.md) covers unrelated queries, stale demand, options assigned to the wrong model and low product-view coverage.
+
 ## Follow the guide
 
 | Chapter | What you will learn |

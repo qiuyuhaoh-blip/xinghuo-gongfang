@@ -1,3 +1,4 @@
+import {panels,rules} from './diagnostics.mjs'
 import {workflows,sampleInput,handoff} from './workflow.mjs'
 import {queryFields} from './opportunities.mjs'
 import {labels as outcomeLabels} from './i18n-outcomes.mjs'
@@ -37,7 +38,7 @@ export function localizedSample(id){
   return data
 }
 
-const labels={...queryFields,...outcomeLabels,keyword:'目标查询词',brand:'品牌词',scope:'数据范围',sample:'模拟数据',observations:'回答记录',url:'目标网址',page:'页面材料',gsc:'GSC 查询表',question:'固定问题'}
+const labels={...panels,...queryFields,...outcomeLabels,keyword:'目标查询词',brand:'品牌词',scope:'数据范围',sample:'模拟数据',observations:'回答记录',url:'目标网址',page:'页面材料',gsc:'GSC 查询表',question:'固定问题'}
 // Keep JSON field names stable. Translate descriptions, never user evidence.
 export function workflowDirectory(){
   const definitions=structuredClone(workflows)
@@ -53,7 +54,7 @@ export function workflowDirectory(){
     }
   }
   return {schemaVersion:1,usesModel:false,workflows:definitions,
-    inputRules:{defaultType:'string',maxLength:{...outcomeLimits,url:2000,page:1000000,gsc:1000000,brand:120},
+    inputRules:{...rules,defaultType:'string',maxLength:{...outcomeLimits,url:2000,page:1000000,gsc:1000000,brand:120},
       sample:{type:'boolean',fictional:true},outcomeFields:{allOrNone:Object.keys(outcomeLimits),unit:'sessions'},
       minImpressions:{default:'50',min:1},maxCtr:{default:'1',unit:'percent',min:0,max:100},
       observations:{type:'array',maxItems:100,citations:{omitted:'unknown',emptyArray:'confirmed_none'},correct:{type:['boolean','null']}}},

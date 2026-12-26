@@ -137,6 +137,9 @@ node guild.mjs flow search --stdin < data/search.input.json > data/report.md
 | `next.action=map_page` 或 `check_export` | 核对候选词的实际页面，或查明缺行与筛选条件。 |
 | `check_indexing` | 先核实 noindex 或 canonical 的设计意图，暂停文案建议。 |
 | `sample_answers` | 可交付页面准备度建议。若要测引用，另取同题、可核对来源的真实回答。 |
+| `hold_query` | 该词暂停，查看 `facts.queries.business.reason`，不要生成目标词改稿。 |
+| `verify_product` | 依照[诊断实战](诊断实战.md)核对来源、具体款式与缺失尺寸。不得自动补写 `correct`。 |
+| `inspect_journey` | 查看 `facts.journey.action`，按会话覆盖率决定先查哪一步。结果仅代表当前单页或路径分组。 |
 | `verify_claim` | 对照标为有误的回答和原始资料，先澄清事实。 |
 | `status=review`，退出 0 | 完成离线检查，交付待复核结果。结果不代表已经发布、收录或被引用。 |
 | 退出 1 | 输入、工具、连接错误或任务失败。修正后重试。 |

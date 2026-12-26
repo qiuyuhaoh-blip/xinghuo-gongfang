@@ -108,13 +108,19 @@ function taskSummary(id,report){
     {action:'review',instruction:t('结合原始材料逐项复核。仅在确有缺口时拟一处改动，保留回退值。')}:report.next
   const {queries:q,citations:c,outcomes:o}=facts
   const gate=facts.page?.gate||facts.indexGate||null
-  const priority=gate?'P0':c?.reviewRows.incorrect.length?'P1':
-    status==='waiting'||['check_export','sample_answers','check_sources','verify_answer','verify_sources','map_page'].includes(next.action)?'P2':'P3'
+  const pf=facts.productFacts,j=facts.journey
+  const conflict=pf?.findings.some(r=>r.code.endsWith('_conflict'))
+  const priority=gate?'P0':c?.reviewRows.incorrect.length||conflict?'P1':
+    status==='waiting'||['verify_product','hold_query','check_export','sample_answers','check_sources','verify_answer','verify_sources','map_page'].includes(next.action)?'P2':'P3'
   const f=q?.focus
   const queries=q?{rows:q.rows,skipped:q.skipped,band:q.band,pageMatch:q.pageMatch,
     focus:f?{clicks:f.clicks,impressions:f.impressions,position:f.position,ctr:f.ctr}:null}:null
   const outcomes=o?{sessions:o.sessions,convertingSessions:o.convertingSessions,rate:o.rate}:null
-  return {id,workflow,priority,status,gate,queries,citations:citationSummary(c),outcomes,next}
+  const diagnostics={}
+  if(q?.business)diagnostics.commercial=q.business.priority
+  if(pf)diagnostics.productFacts={reviewRows:pf.reviewRows,missing:pf.missing.length,needsReview:pf.needsReview}
+  if(j)diagnostics.journey={kind:j.kind,diagnosis:j.diagnosis,sessions:j.sessions,lowSample:j.lowSample}
+  return {id,workflow,priority,status,gate,queries,citations:citationSummary(c),outcomes,...diagnostics,next}
 }
 
 // A missing required field is a valid waiting task. Malformed input, by
@@ -137,7 +143,9 @@ export function runBatch(source){
     if(sample!==undefined&&sample!==report.sample)reject('mixed',index+1)
     sample=report.sample
   }
-  items.sort((a,b)=>a.priority<b.priority?-1:a.priority>b.priority?1:0)
+  const rank={prioritize:0,investigate:1,observe:3,hold:4}
+  items.sort((a,b)=>a.priority<b.priority?-1:a.priority>b.priority?1:
+    (rank[a.commercial]??2)-(rank[b.commercial]??2))
   const status=items.some(row=>row.status==='waiting')?'waiting':'review'
   return {schemaVersion:1,kind:'batch',usesModel:false,sample,status,count:items.length,items}
 }
@@ -147,6 +155,9 @@ function metrics(item){
   const {gate,queries:q,citations:c,outcomes:o}=item
   const out=[]
   if(gate)out.push(gate)
+  if(item.commercial)out.push(t('商业机会筛选')+' · '+item.commercial)
+  if(item.productFacts?.reviewRows.length)out.push(t('商品事实核对')+' #'+item.productFacts.reviewRows.join(', #'))
+  if(item.journey)out.push(t('落地后的购买路径')+' · '+item.journey.diagnosis)
   if(q?.band&&item.priority==='P3')out.push(t(bands[q.band][0]))
   if(q?.focus)out.push(t('{0} 点击 / {1} 展示',q.focus.clicks,q.focus.impressions))
   if(c){

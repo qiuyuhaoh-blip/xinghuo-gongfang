@@ -4,7 +4,7 @@
 
 **A local workbench for search engine optimization (SEO) and generative engine optimization (GEO).** Prioritize search queries, inspect a landing page, check citations in AI answers and see how many sessions led to a booking or sale. You and your AI agent can review the same evidence.
 
-[User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [Marketing walkthrough](docs/en/marketing.md) · [Compare two checks](docs/en/compare.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
+[User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [Marketing walkthrough](docs/en/marketing.md) · [Store diagnostics](docs/en/diagnostics.md) · [Compare two checks](docs/en/compare.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
 
 ## Try it in English
 
@@ -40,6 +40,20 @@ node guild.mjs compare search --sample --lang en
 [Try the marketing walkthrough](docs/en/marketing.md) with a query table and two ready-to-import snapshots for a fictional pottery studio. A query with 400 impressions and two clicks outranks one with 900 impressions and no clicks. The first appears closer to the top of search results and has a click-through rate of just 0.5%. Choose it in **Query screening**, select **Continue to single-page SEO**, check the landing page and then select **Continue to SEO + GEO**.
 
 In the second period, clicks rise from 2 to 8 and AI citations from 1/3 to 2/3. Expand **Add on-site conversions** and check the booking goal. Exactly three sessions led to bookings in each period. The walkthrough explains how to decide between another copy edit and a check of the booking process.
+
+## Which queries, product claims and shopping steps deserve attention?
+
+Import the [fictional lamp example](examples/diagnostic.json) into **SEO + GEO** or run this command from the project folder.
+
+```sh
+node guild.mjs flow search --stdin --json --lang en < examples/diagnostic.json
+```
+
+- Screen out unrelated demand and queries with a confirmed zero in the recent period. Supply your own buying phrases. Unmeasured demand stays unknown.
+- Answer 1 assigns a stand from a different lamp to the model in question. Check the product record before promising an option.
+- Only 3 of 90 landing sessions included a product view. Verify tracking, then test one relevant link. Session counts can overlap.
+
+[Follow the diagnostic walkthrough](docs/en/diagnostics.md) to reproduce the findings in the app or with an agent. Store your own evidence outside the project directory.
 
 ## Choose a language
 

@@ -180,3 +180,10 @@ body[data-view=workflow]{background:#0d1322}
   .wfQueue li div:last-child{flex-direction:column;align-items:start}
   .wfQueue .link{text-align:left}
 }
+.wfDiagnostics .wfField{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.wfDiagnostics [data-panel]{max-width:100%;min-width:0}
+.wfDiagnostics [data-key=json]{font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap}
+.wfDiagnostics .diagCheck{display:flex;align-items:center;gap:8px;margin:12px 0}
+.wfDiagnostics .diagCheck input{width:18px;height:18px;flex-shrink:0;accent-color:var(--gold)}
+.wfDiagnostics .link{display:block;margin-top:8px}
+.wfHeld li{overflow-wrap:anywhere;margin-top:6px}

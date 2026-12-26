@@ -1,6 +1,7 @@
 // Recompute both sides from raw inputs. A report supplied by a third party is
 // never trusted as evidence. Each section has its own comparability rules.
 import {runWorkflow, sampleInput} from './workflow.mjs'
+import {compareJourneys} from './journey.mjs'
 import {compareOutcomes} from './outcomes.mjs'
 import {queryRows} from './lab.mjs'
 
@@ -74,6 +75,7 @@ export function compareInputs(workflow,before,after){
   if(a.facts.queries||b.facts.queries)sections.queries=queries(a.facts.queries,b.facts.queries,before,after)
   if(a.facts.citations||b.facts.citations)sections.citations=citations(a,b)
   if(a.facts.outcomes||b.facts.outcomes)sections.outcomes=compareOutcomes(a.facts.outcomes,b.facts.outcomes,b.focus.url)
+  if(a.facts.journey||b.facts.journey)sections.journey=compareJourneys(a.facts.journey,b.facts.journey,b.focus.url)
   const available=Object.values(sections).some(s=>s.state==='compared')
   return {...common,status:available?'review':'waiting',url:b.focus.url,sections}
 }

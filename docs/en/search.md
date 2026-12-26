@@ -79,7 +79,7 @@ Use the browser's page source view on a site you are allowed to inspect. Copy th
 
 ## 3. Check whether the page supports an answer
 
-In **GEO citations (GEO 引用)** or **SEO + GEO**, enter one precise question in **Fixed question (固定问题)**. Xinghuo Gongfang (星火工坊) looks for matching words and points to a candidate paragraph. If no words match, it can show the first paragraph for review.
+In **GEO citations (GEO 引用)** or **SEO + GEO**, enter one precise question in **Fixed question (固定问题)**. Xinghuo Gongfang (星火工坊) looks for matching words and points to a candidate paragraph. Short labels are skipped. When no words match, the source stays empty until you can check the original passage.
 
 Read the passage in context. Does it actually support the answer, including any numbers, dates, geographic limits, and exceptions? For background, see [Google's guidance on AI search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
 

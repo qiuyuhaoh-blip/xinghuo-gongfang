@@ -10,6 +10,8 @@ import {icon} from './icons.mjs'
 import {queryFields,rule,ruleError,bands} from './opportunities.mjs'
 import {labels as outcomeLabels} from './i18n-outcomes.mjs'
 import {outcomeErrors,outcomeLimits} from './outcomes.mjs'
+import {suppressedLines} from './business.mjs'
+import {advanced,commitEditors,diagnosticEditors,editPanel} from './diagnostic-editor.mjs'
 import {mountWorld} from './world.mjs'
 
 // Keep primary evidence separate from UI translations, including during a language switch.
@@ -113,7 +115,10 @@ function opportunityPanel(r){
   const q=r.facts.queries
   const advance=id==='queries'?q?.focus&&q.band!=='duplicate'&&q.focus.query.length<=450&&button('continue-seo','继续单页 SEO','minor'):
     id!=='search'&&button('continue-search','继续 SEO + GEO','minor')
-  if(!q?.queue.length)return advance?`<div class="row">${advance}</div>`:''
+  const held=suppressedLines(q?.business,t)
+  const details=held.length?`<details class="wfMore wfHeld"><summary>${x('已暂停的查询')}</summary>
+    <ol>${held.map(line=>'<li>'+e(line)+'</li>').join('')}</ol></details>`:''
+  if(!q?.queue.length)return (advance?`<div class="row">${advance}</div>`:'')+details
   const number=n=>new Intl.NumberFormat(locale()).format(n)
   const row=(item,i)=>{
     const active=i===0&&q.focus
@@ -127,7 +132,7 @@ function opportunityPanel(r){
       <div><span>${x(bands[item.band][0])}</span>${action}</div>
     </li>`
   }
-  return `<section class="wfQueue">
+  return details+`<section class="wfQueue">
     <div class="row spread"><h3>${x('查询机会')} · ${number(q.eligible)}</h3>${advance||''}</div>
     <ol>${q.queue.slice(0,3).map(row).join('')}</ol>
     ${q.queue.length>3?`<details><summary>${x('查询机会')} · 4–${q.queue.length}</summary>
@@ -151,6 +156,7 @@ function inputPanel(){
     ${id==='geo'?field('brand'):''}
     ${id!=='queries'&&def.inputs.gsc?`<details class="wfMore" ${input.gsc?'open':''}><summary>${x('添加 GSC 查询表')} <small>${x('选填 · CSV / TSV')}</small></summary>${field('gsc')}${field('scope')}${rulesPanel(input)}</details>`:''}
     ${def.inputs.goal?outcomesPanel(input):''}
+    ${diagnosticEditors(def,state())}
     ${def.inputs.observations?`<details class="wfMore" id="wfObs" ${input.observations?.length?'open':''}><summary>${x('记录 AI 回答')} <small>${x('选填 · {0} 条',input.observations?.length||0)}</small></summary>
       <p class="sub">${x('每次只记录上方同一个问题。缺少来源记录时保持未测，未见引用与未核对分开统计。')}</p>
       <div id="wfRows">${(input.observations||[]).map(observation).join('')}</div>
@@ -291,7 +297,8 @@ export function mountWorkflow(root,ctx){
   }
   host.oninput=event=>{
     const el=event.target
-    if(el.dataset.field||el.dataset.ob){ctx.dismiss?.();state().edited=true;importVersion++}
+    if(el.dataset.panel)editPanel(state(),el)
+    if(el.dataset.field||el.dataset.ob||el.dataset.panel){ctx.dismiss?.();state().edited=true;importVersion++}
     if(el.dataset.field){
       state().input[el.dataset.field]=el.value
       $('wfReady').innerHTML=progress()
@@ -308,7 +315,7 @@ export function mountWorkflow(root,ctx){
       if(token!==importVersion||!el.isConnected||id!==workflow)return
       const key=workflow+(sample?'-example':'')
       const current=drafts.get(key)
-      if(current?.edited&&JSON.stringify(current.input)!==JSON.stringify(input)){
+      if(current?.edited&&(current.editors||JSON.stringify(current.input)!==JSON.stringify(input))){
         const question=sample?'替换已编辑的示例？个人材料会保留。':'用文件替换这个流程的现有材料和报告？'
         if(!window.confirm(t(question)))return
       }
@@ -372,6 +379,14 @@ export function mountWorkflow(root,ctx){
   async function act(action){
     ctx.dismiss?.()
     const s=state(),r=s.display
+    if(action.startsWith('advanced-')){
+      const key=action.slice(9)
+      advanced(s,key)
+      paint()
+      $('diag-'+key+'-json').focus()
+      return
+    }
+    if(action==='run'||action==='saveInput')commitEditors(s)
     if(action.startsWith('pick-')){
       const item=r.facts.queries?.queue[Number(action.slice(5))]
       if(!item||item.band==='duplicate'||item.query.length>450)return
@@ -491,6 +506,12 @@ export function mountWorkflow(root,ctx){
       const message=workflowError(error.message)
       if(!$('wfError'))return ctx.notify(message)
       $('wfError').textContent=message
+      if(error.panel){
+        const box=$('diag-'+error.panel)
+        box.open=true
+        box.querySelector('[data-panel]')?.focus()
+        return
+      }
       const problem=Object.entries(outcomeErrors).find(([,v])=>v===error.message)?.[0]
       const box=problem?$('wfOutcomes'):error.message===ruleError?$('wfRules'):null
       if(box){

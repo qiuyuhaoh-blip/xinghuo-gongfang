@@ -1,9 +1,10 @@
 import {t,locale} from './i18n.mjs'
 
+import {journeyLabels,journeyReasons,journeyNotes} from './journey.mjs'
 import {followUps,labels as outcomeLabels,reasons as outcomeReasons} from './i18n-outcomes.mjs'
 
 const reasons={
-  ...outcomeReasons,target:'数据范围中的页面筛选与目标网址不同。',
+  ...journeyReasons,...outcomeReasons,target:'数据范围中的页面筛选与目标网址不同。',
   missing:'未提供有效数据。', incomplete:'材料不足或采样不完整。',
   sample:'示例和个人数据不能混合对比。',url:'目标网址不同。',
   format:'请使用相同格式和范围的页面源码。',keyword:'目标查询不同，请在两次输入中指定同一个查询词。',
@@ -13,7 +14,7 @@ const reasons={
   cohort:'引擎、地区或模式不同或未填写。',chronology:'本次采样日期必须晚于上次。'
 }
 const labels={
-  ...outcomeLabels,
+  ...journeyLabels,...outcomeLabels,
   page:'页面诊断',queries:'查询筛选',citations:'引用核对',title:'页面标题',description:'摘要描述',
   canonical:'规范网址',robots:'robots',h1:'H1',missingAlt:'缺少 alt 的图片',invalidJsonLd:'无效 JSON-LD',
   clicks:'点击',impressions:'展示',position:'平均排名',ctr:'点击率',cited:'引用目标页',mentioned:'品牌提及',
@@ -23,6 +24,7 @@ export const scopeExample='2026-01-01..2026-01-28 | US | mobile | /guide'
 export const limits='以下变化仅描述两次观测，不能证明改动带来排名、流量或引用增长。'
 
 function contextLines(info){
+  if(info.kind)return [t(info.kind==='group'?journeyLabels.groupScope:journeyLabels.pageScope),info.beforeScope+' → '+info.afterScope,...(info.lowSample?[t(journeyNotes.sparse)]:[])]
   if(info.goal)return [info.goal,info.beforeScope+' → '+info.afterScope]
   if(info.query)return [info.query,info.beforeScope+' → '+info.afterScope]
   if(info.question)return [info.question,[info.engine,info.region,info.mode].join(' · '),info.beforeDate+' → '+info.afterDate]
@@ -33,7 +35,7 @@ function contextLines(info){
 function value(key,v,n){
   if(v==null)return '—'
   if(n)return v+' / '+n
-  if(key==='ctr'||key==='rate')return new Intl.NumberFormat(locale(),{style:'percent',maximumFractionDigits:2}).format(v)
+  if(key==='ctr'||key==='rate'||key.endsWith('Rate'))return new Intl.NumberFormat(locale(),{style:'percent',maximumFractionDigits:2}).format(v)
   return String(v)
 }
 

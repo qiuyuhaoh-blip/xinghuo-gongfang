@@ -2,6 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Readable} from 'node:stream'
 import {languages,locale,resolveLocale,setLocale,t} from '../public/i18n.mjs'
+import business from '../public/i18n-business.mjs'
+import productFacts from '../public/i18n-product-facts.mjs'
+import journey from '../public/i18n-journey.mjs'
+import diagnostics from '../public/i18n-diagnostics.mjs'
 import queries from '../public/i18n-queries.mjs'
 import citations from '../public/i18n-citations.mjs'
 import outcomes from '../public/i18n-outcomes.mjs'
@@ -31,7 +35,7 @@ test('preferred locales respect order, regional variants and explicit choices',(
 
 test('every translation has all eight alternatives and the expected substitutions',()=>{
   const slots=s=>s.match(/\{\d+\}/g)?.sort()||[]
-  for(const dictionary of [shell,table,workflow,queries,citations,outcomes]){
+  for(const dictionary of [shell,table,workflow,queries,citations,outcomes,business,productFacts,journey,diagnostics]){
     for(const [key,values] of Object.entries(dictionary)){
       assert.equal(values.length,8,key)
       for(const value of values){

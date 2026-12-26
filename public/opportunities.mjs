@@ -1,4 +1,5 @@
 import {queryRows} from './lab.mjs'
+import {screenBusiness} from './business.mjs'
 
 // These are editable triage rules. They do not estimate incremental traffic.
 export const queryFields={minImpressions:'最低展示次数',maxCtr:'CTR 上限（%）'}
@@ -58,12 +59,13 @@ export function searchEvidence(data,warnings){
   const ranked=usable.filter(r=>r.impressions>0).map(r=>({
     ...r,ctr:r.clicks/r.impressions,band:classify(r,limits,occurrences.get(r.query))
   })).sort((a,b)=>priority.indexOf(a.band)-priority.indexOf(b.band)||b.impressions-a.impressions||a.ctr-b.ctr)
-  const best=keyword?ranked.find(r=>r.query===keyword):ranked[0]
-  if(keyword&&!best)warnings.push('指定查询未见有效展示行，表现未知。')
+  const screened=data.business===undefined?null:screenBusiness(data,ranked,pageMatch)
+  const best=screened?screened.best:keyword?ranked.find(r=>r.query===keyword):ranked[0]
+  if(keyword&&!best&&(!screened||screened.business.reason==='not_found'))warnings.push('指定查询未见有效展示行，表现未知。')
   if(best?.band==='duplicate')warnings.push('同一查询有多行，当前只列单行。请核实筛选范围，不要直接相加。')
-  const queue=(best?[best,...ranked.filter(r=>r!==best)]:ranked).slice(0,25)
+  const queue=screened?.queue??(best?[best,...ranked.filter(r=>r!==best)]:ranked).slice(0,25)
   const metrics=({band,...values})=>values
   return {scope:scope||null,rows:rows.length,skipped,zeroClick:ranked.filter(r=>r.clicks===0).length,
     focus:best?metrics(best):null,top:queue.slice(0,5).map(metrics),limits,queue,pageMatch,
-    band:best?.band??null,eligible:ranked.length}
+    band:best?.band??null,eligible:screened?.eligible??ranked.length,...(screened?{business:screened.business}:{})}
 }

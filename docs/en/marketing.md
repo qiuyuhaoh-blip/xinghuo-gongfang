@@ -248,7 +248,7 @@ node guild.mjs batch --sample --json --lang en
 node -e "const read=id=>JSON.parse(require('node:fs').readFileSync('examples/marketing/'+id+'.json','utf8')); console.log(JSON.stringify(['before','after'].map(id=>({id,workflow:'search',input:read(id)}))))" | node guild.mjs batch --stdin --json --lang en
 ```
 
-Read the batch in priority order. `P0` flags an indexing directive or canonical issue. `P1` flags an answer marked incorrect. `P2` covers `waiting` and these actions requiring more evidence or verification — `check_export`, `sample_answers`, `check_sources`, `verify_answer`, `verify_sources` and `map_page`. `P3` covers the remaining reviews. Pass a task's `input` to a single `flow` to see the full evidence.
+Read the batch in priority order. `P0` flags an indexing directive or canonical issue. `P1` flags a manual error label or a conflict with verified product records. Check the original evidence. `P2` covers `waiting` and these actions requiring more evidence or verification — `verify_product`, `hold_query`, `check_export`, `sample_answers`, `check_sources`, `verify_answer`, `verify_sources` and `map_page`. `P3` covers the remaining reviews. Use `commercial` within each tier. Triage order does not predict revenue. Pass a task's `input` to a single `flow` to see the full evidence.
 
 Try giving the agent this task.
 

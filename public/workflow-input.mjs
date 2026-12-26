@@ -1,3 +1,4 @@
+import {panels,validatePanel} from './diagnostics.mjs'
 import {outcomeLimits} from './outcomes.mjs'
 import {workflows,sampleInput} from './workflow.mjs'
 
@@ -71,6 +72,7 @@ export function parseWorkflowInput(id,text,filename=''){
   const allowed=workflows[id].inputs
   for(const [key,value] of Object.entries(data)){
     requireValue(Object.hasOwn(allowed,key),Object.hasOwn(workflows.search.inputs,key)?wrongFlow:invalid)
+    if(Object.hasOwn(panels,key))continue
     if(key==='sample'){requireValue(typeof value==='boolean');continue}
     if(key==='observations'){
       requireValue(Array.isArray(value)&&value.length<=100)
@@ -81,8 +83,9 @@ export function parseWorkflowInput(id,text,filename=''){
     if(key!=='page'&&key!=='gsc')requireValue(!/[\r\n]/.test(value))
     if(key==='url'&&value.trim())requireValue(validAddress(value),'请检查网址，需为不含账号和密码的完整 HTTP(S) 地址。')
   }
-  requireValue(Object.values(data).some(v=>typeof v==='string'&&v.trim()||Array.isArray(v)&&v.some(row=>Object.keys(row).length)))
+  requireValue(Object.keys(panels).some(k=>Object.hasOwn(data,k))||Object.values(data).some(v=>typeof v==='string'&&v.trim()||Array.isArray(v)&&v.some(row=>Object.keys(row).length)))
   uniqueKeys(text)
+  for(const key of Object.keys(panels))validatePanel(key,data)
   const sample=data.sample===true||data.url?.trim()===example.url||data.page===example.page||data.gsc===example.gsc||
     [data.page,data.gsc,data.scope].some(value=>/模拟/.test(value?.slice(0,500)))
   return {input:data,sample}

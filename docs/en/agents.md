@@ -150,6 +150,9 @@ Read `inputRules` for the default type, session field requirements, query thresh
 | `next.action=map_page` or `check_export` | Verify the landing page for the query, or check missing rows and export filters. |
 | `check_indexing` | Investigate `noindex` or canonical settings before drafting copy. |
 | `sample_answers` | Explain what the page can support. To measure citations, obtain real answers to the same question and check their sources. |
+| `hold_query` | Check `facts.queries.business.reason`. Pause edits for the query. |
+| `verify_product` | Follow the [diagnostics walkthrough](diagnostics.md) to check the source, model and missing measurements. Never auto-fill `correct`. |
+| `inspect_journey` | Read `facts.journey.action`. Check session coverage within the supplied page or path group. |
 | `verify_claim` | Compare the answer marked incorrect with the source material. Resolve the factual issue first. |
 | `status=review`, exit 0 | The offline analysis completed. Hand off the findings for review. Publication, indexing, and actual citations require separate evidence. |
 | Exit 1 | Correct an input, tool, connection, or task failure before retrying. |

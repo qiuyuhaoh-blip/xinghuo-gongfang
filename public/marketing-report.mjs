@@ -1,3 +1,4 @@
+import {diagnosticLines} from './diagnostics.mjs'
 import {bands,rule} from './opportunities.mjs'
 import {labels} from './i18n-outcomes.mjs'
 
@@ -7,7 +8,7 @@ const zh=(key,...args)=>key.replace(/\{(\d+)\}/g,(_,n)=>args[n])
 // the query strings of third-party sources into the Markdown handoff.
 export function marketingLines({facts,next},md,t=zh){
   const {queries:q,citations:c,outcomes:o}=facts
-  const lines=[]
+  const lines=diagnosticLines(facts,md,t)
   if(q?.band){
     const [title,instruction]=bands[q.band]
     lines.push('## '+t('查询机会')+' · '+t(title),

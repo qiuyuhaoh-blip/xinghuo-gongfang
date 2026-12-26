@@ -345,7 +345,7 @@ async function execute(parsed,{port,stdin,progress}){
  if(cmd==='flow'||(cmd==='play'&&v.flow)){
   const id=v.flow||rest[0]
   if(v.template)return {template:inLanguage(v.lang,()=>localizedSample(id))}
-  let input
+  let input,originalJSON
   if(v.sample)input=inLanguage(v.lang,()=>localizedSample(id))
   else {
    const source=await readMaterial(stdin,8000000)
@@ -353,10 +353,12 @@ async function execute(parsed,{port,stdin,progress}){
     input=Object.fromEntries(Object.entries(v).filter(([k])=>k!=='lang'&&!booleans.has(k)))
     input[id==='queries'?'gsc':'page']=source
    }else {
+    originalJSON=source
     try{input=JSON.parse(source)}catch{throw new ClientError('请输入单个 JSON 对象。HTML、Markdown 或查询表请改用 --raw。')}
    }
   }
   try{
+   if(v.stdin)uniqueKeys(originalJSON)
    const result=runWorkflow(id,input)
    if(cmd==='flow'||result.status==='waiting')return inLanguage(v.lang,()=>localReport(result,input))
    const {deck,goal,sample,...attachment}=handoff(result)

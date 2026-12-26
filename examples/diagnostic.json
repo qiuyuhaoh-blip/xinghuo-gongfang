@@ -1,0 +1,73 @@
+{
+  "sample": true,
+  "url": "https://desk.example/guides/reading",
+  "page": "<html><head><title>Reading lamps</title></head><body><h1>Reading lamps</h1><p>The Birch lamp comes with a desk clamp. Measure the edge of your desk before ordering.</p></body></html>",
+  "question": "Can I choose a stand for the Birch lamp?",
+  "gsc": "Top queries,Clicks,Impressions,Position\nlamp museum tickets,0,820,4\nholiday lamp sale,1,360,7\norder reading lamp,0,96,6",
+  "scope": "2026-01-01..2026-02-25 | US | mobile | /guides/reading",
+  "business": {
+    "excludeTerms": [
+      "museum tickets"
+    ],
+    "buyTerms": [
+      "order",
+      "sale"
+    ],
+    "priorScope": "2026-01-01..2026-01-28 | US | mobile | /guides/reading",
+    "recentScope": "2026-01-29..2026-02-25 | US | mobile | /guides/reading",
+    "recent": [
+      {
+        "query": "holiday lamp sale",
+        "impressions": 0,
+        "priorImpressions": 360
+      },
+      {
+        "query": "order reading lamp",
+        "impressions": 59,
+        "priorImpressions": 37
+      }
+    ]
+  },
+  "observations": [
+    {
+      "engine": "Demo",
+      "region": "US",
+      "mode": "offline",
+      "date": "2026-02-26",
+      "answer": "You can choose a stand for the Birch lamp.",
+      "citations": []
+    }
+  ],
+  "productFacts": {
+    "target": "Birch lamp",
+    "items": [
+      {
+        "name": "Birch lamp",
+        "source": "catalog-A",
+        "options": [
+          "desk clamp"
+        ],
+        "optionsComplete": true
+      },
+      {
+        "name": "Maple lamp",
+        "source": "catalog-B",
+        "options": [
+          "stand"
+        ]
+      }
+    ]
+  },
+  "journey": {
+    "scope": "2026-01-29..2026-02-25 | organic | mobile | /guides/reading",
+    "landingType": "guide",
+    "sessions": 90,
+    "viewedProductSessions": 3,
+    "viewedCollectionSessions": 8,
+    "anyCommerceSessions": 9,
+    "bounces": 65,
+    "addToCartSessions": 0,
+    "checkoutSessions": 0,
+    "completedSessions": 0
+  }
+}

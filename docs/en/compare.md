@@ -42,6 +42,8 @@ The numbers are fictional. Two observations like these cannot establish whether 
 
 For on-site goals, keep the goal, channel, device and landing page fixed. Use equal, consecutive or separated windows in chronological order with no overlap. Zero sessions in either window prevents a rate comparison. The denominator is landing sessions. Query clicks and AI answers have their own counts. See the [class booking walkthrough](marketing.md).
 
+With [purchase journey data](diagnostics.md), check `sections.journey`. Match the page or path group, landing type and filters. Each rate uses that period’s landing sessions. Only metrics present in both periods are compared. See `missing` for omissions.
+
 ## CLI and agents
 
 The CLI `compare --sample` shows page, search and citation checks. The browser demo adds fictional reading list requests. To compare bookings from the terminal, run this pair of inputs.

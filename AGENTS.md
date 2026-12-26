@@ -19,11 +19,15 @@
 3. 按 `facts.citations.reviewRows` 的原始序号回看回答。先处理 `verify_claim` 标出的错误，再按 `next` 核实来源、段落或引用缺口。缺失 `citations` 表示未知，只有核对后确无来源才填 `[]`。每组按引擎、地区、模式、日期单列 `cited/valid`、`mentioned/valid` 与事实标注。未提供品牌词时提及未测。`sameSite`、`external` 和 `cited` 可重叠，`topDomains` 仅供查阅来源。
 4. `seo` 和 `search` 可一起接收 `goal`、`sessions`、`convertingSessions`、`outcomeScope` 四个字符串。无可靠数据时四项全省略。取同一日期、渠道、设备及落地页的会话，每次会话最多计一次达标。`facts.outcomes.rate` 为达标会话占比，分母为零时是 `null`。保留查询和会话各自的范围。站内转化不能归因于单个查询或引述。参见[营销实战](docs/营销实战.md)。
 
+## 电商诊断
+
+先看[诊断实战](docs/诊断实战.md)和 `flows --json` 的 `inputRules`。仅传有依据的可选对象。`business` 排除不相关需求并校验分期展示，`hold_query` 暂停改稿。`productFacts` 必须按款给出来源，`verify_product` 逐条查看 `findings`、`missing` 和款式归属。`journey` 只填去重会话，`inspect_journey` 先核实事件再测试一个入口。组别不得归给单页。对比只解释 `sections.journey.state=compared` 的共有指标。日期、渠道、设备和路径都要保留。缺测不得补零。
+
 ## 批量处理
 
 运行 `node guild.mjs batch --sample --json` 了解输出。自己的任务用 `node guild.mjs batch --stdin --json < data/batch.input.json`。输入为 1 至 25 个 `{id,workflow,input}` 的数组，整批不超过 16 MB，每份输入不超过 8 MB。编号只用不含个人信息的唯一代号，例如 `weekend-01`。限 1 至 64 个字符，以英文字母或数字开头，其余可用英文字母、数字、点、下划线或连字符。模拟材料须标 `sample: true`，与实际任务分批。按 `items` 中的 `priority`、`status` 和 `next` 处理，依据 `id` 取出对应 `input` 单独运行 `flow` 查明细。批量清单不替代两次检查的对比。
 
-按优先级处理批量清单。`P0` 是收录指令或规范页问题，`P1` 有回答被标为有误。`P2` 表示材料待补或需要先核对，包含 `waiting` 状态和 `check_export`、`sample_answers`、`check_sources`、`verify_answer`、`verify_sources`、`map_page` 这些动作。`P3` 是其余复核项。
+按优先级处理批量清单。`P0` 是收录指令或规范页问题，`P1` 有回答被标为有误或规则发现与已核事实冲突，须回看原文。`P2` 表示材料待补或需要先核对，包含 `waiting` 状态和 `verify_product`、`hold_query`、`check_export`、`sample_answers`、`check_sources`、`verify_answer`、`verify_sources`、`map_page` 这些动作。`P3` 是其余复核项。同级任务参考 `commercial`，路由优先级不代表商业回报。
 
 ## 复查已有改动
 
