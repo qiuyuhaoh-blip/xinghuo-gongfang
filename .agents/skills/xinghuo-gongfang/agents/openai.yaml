@@ -1,0 +1,4 @@
+interface:
+  display_name: "星火工坊"
+  short_description: "用本地页面、查询表和回答样本复核 SEO 与 GEO，给出差异稿"
+  default_prompt: "用 $xinghuo-gongfang 检查我提供的搜索材料，按证据给出一处可回退的修改和复查方法。"

@@ -1,0 +1,298 @@
+// A deterministic, offline protocol shared by the browser and command-line agents.
+import {readPage, inspectPage, queryRows} from './lab.mjs'
+
+const stages = {
+  queries: ['查询筛选','seo-google','查找有展示的查询，优先看零点击且展示较多的行。','记录查询、期间、市场和设备，再用精确页过滤验证归属。'],
+  page: ['页面诊断','seo-page','读标题、摘要、H1、链接、图片、索引指令和结构化数据。','对照实际渲染、HTTP 响应头和站点选定的规范页。'],
+  answer: ['答案依据','seo-geo','固定原问题，找一段可追溯的原文，标出适用条件。','逐句核实是否真的回答问题。原文未支持的结论留空。'],
+  citations: ['引用核对','seo-mk-ai','按引擎、地区、模式和日期对比回答里的来源网址。','逐条回看实际回答与来源面板，检查引用是否支持该说法。'],
+  review: ['复查计划','seo-drift','先核实证据，每次仅试一处可回退的改动。','保留原值和差异稿。经批准并确认生效后，按相同口径复查。']
+}
+
+const inputs = {
+  url:'目标页完整 HTTP(S) URL，仅用于匹配，不会访问',
+  page:'HTML 源码或 Markdown 正文，最多 100 万字符',
+  keyword:'目标查询词，缺省时按查询表选候选',
+  gsc:'Search Console 查询维度 CSV 或 TSV，含查询、点击、展示',
+  scope:'查询导出的日期范围、市场、设备与筛选条件',
+  question:'要核对的完整问题，每次固定一题',
+  brand:'可选品牌词，仅用于字面提及检查',
+  observations:'同题回答数组，每条含 engine、date、answer、citations，可带 region、mode、id、question、correct',
+  sample:'布尔值。虚构材料必须标为 true'
+}
+function define(name, required, optional, ids) {
+  const fields=[...required,...optional,'sample']
+  return {name,required,optional:[...optional,'sample'],inputs:Object.fromEntries(fields.map(k=>[k,inputs[k]])),
+    steps:ids.map(id=>{
+      const [title,skillId,action,check]=stages[id]
+      return {id,title,skillId,action,check}
+    })}
+}
+export const workflows = {
+  search:define('SEO + GEO',['url','page','question'],['keyword','gsc','scope','brand','observations'],['queries','page','answer','citations','review']),
+  seo:define('单页 SEO',['url','page'],['keyword','gsc','scope'],['queries','page','review']),
+  geo:define('GEO 引用',['url','page','question'],['brand','observations'],['answer','citations','review']),
+  queries:define('查询筛选',['gsc'],['scope','keyword'],['queries','review'])
+}
+
+const target='https://bookshop.example/guides/reading-lamp'
+const example={
+  url:target, question:'夜读时，如何检查书页反光？', brand:'松林书屋', sample:true,
+  page:`<!doctype html>
+<html lang="zh"><head>
+<title>阅读灯使用指南 | 松林书屋</title>
+<link rel="canonical" href="https://bookshop.example/guides/reading-lamp">
+</head><body><main>
+<h1>夜读时如何摆放阅读灯</h1>
+<p>将书放在日常阅读的位置，转动灯头，观察书页上是否出现亮斑。若有亮斑，试着把灯移到侧面，再从平时坐的位置复查。</p>
+<img src="/lamp.jpg">
+<a href="/guides/desk">测量桌面空间</a>
+</main></body></html>`,
+  gsc:'查询,点击次数,展示次数,平均排名\n夜读阅读灯怎么摆,0,240,6.2\n书页反光,6,150,5.1\n灯座尺寸,,42,',
+  scope:'模拟 · 2026-01-01 至 01-28 · 手机 · 已过滤目标页',
+  observations:[
+    {id:'a',engine:'示例引擎',date:'2026-01-29',region:'中文',mode:'搜索',answer:'松林书屋提到，可以从日常坐姿检查书页亮斑。',citations:[target+'#desk'],correct:true},
+    {id:'b',engine:'示例引擎',date:'2026-01-29',region:'中文',mode:'搜索',answer:'尝试调整台灯的位置。',citations:['https://other.example/lamp']}
+  ]
+}
+export function sampleInput(id){
+  if(!Object.hasOwn(workflows,id))throw Error('请选择已列出的流程。')
+  return structuredClone(Object.fromEntries(Object.entries(example).filter(([k])=>Object.hasOwn(workflows[id].inputs,k))))
+}
+
+const flat=s=>s.trim().replace(/\s+/gu,' ')
+const cut=(s,n=190)=>s.length>n?s.slice(0,n)+'…':s
+const text=(s,key,limit=450)=>{
+  if(s==null)return ''
+  if(typeof s!=='string'||s.length>limit||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s))
+    throw Error(key+' 需为有效的 UTF-8 文本，最多 '+limit+' 字符。')
+  return s.trim().replace(/\r\n?/g,'\n')
+}
+function address(raw) {
+  try{
+    if(!/^https?:\/\//i.test(raw)||/\s/u.test(raw))throw Error()
+    const u=new URL(raw)
+    if(u.username||u.password||!['https:','http:'].includes(u.protocol))throw Error()
+    u.hash=''
+    return u.href
+  }catch{throw Error('请检查网址，需为不含账号和密码的完整 HTTP(S) 地址。')}
+}
+function searchEvidence(gsc,keyword,scope,warnings){
+  const rows=queryRows(gsc,warnings)
+  const usable=rows.filter(r=>r.query&&Number.isSafeInteger(r.clicks)&&Number.isSafeInteger(r.impressions)&&r.clicks<=r.impressions)
+  const skipped=rows.length-usable.length
+  if(skipped)warnings.push(skipped+' 行缺少查询、数字无效或不完整，未参与筛选。')
+  if(!scope)warnings.push('未提供查询时段和筛选条件，先确认数据范围。')
+  const ranked=usable.filter(r=>r.impressions>0).sort((a,b)=>Number(b.clicks===0)-Number(a.clicks===0)||b.impressions-a.impressions)
+  const matches=keyword?ranked.filter(r=>r.query===keyword):ranked
+  const best=matches[0]
+  if(keyword&&!best)warnings.push('指定查询未见有效展示行，表现未知。')
+  if(best&&ranked.filter(r=>r.query===best.query).length>1)warnings.push('同一查询有多行，当前只列单行。请核实筛选范围，不要直接相加。')
+  const candidate=r=>({...r,ctr:r.clicks/r.impressions})
+  return {scope:scope||null,rows:rows.length,skipped,zeroClick:ranked.filter(r=>r.clicks===0).length,
+    focus:best?candidate(best):null,top:ranked.slice(0,5).map(candidate)}
+}
+function pageEvidence(page,url,keyword,warnings){
+  const {issues,h1,links,missingAlt}=inspectPage(page,warnings,{url,keyword})
+  const noindex=page.robots.some(s=>/(^|[\s,;:])(?:noindex|none)\b/i.test(s))
+  const canonical=page.canonical[0]
+  let mismatch=false
+  if(canonical)try{mismatch=address(canonical)!==url}catch{mismatch=true}
+  const gate=noindex?'noindex':mismatch||page.canonical.length>1?'canonical':null
+  const changes=[]
+  if(!gate&&page.hasHead){
+    const title=page.titles[0]||''
+    if(!title&&page.titles.length<=1&&h1.length===1)changes.push({field:'title',before:title,after:cut(h1[0].text,140),basis:'H1'})
+    if(!page.desc[0]&&page.paragraphs[0]&&page.desc.length<=1){
+      const excerpt=page.paragraphs[0].split(/(?<=[。！？])|(?<=[.!?])\s+/u)[0]
+      if(excerpt.length<=190)changes.push({field:'description',before:page.desc[0]||'',after:excerpt,basis:'正文第 1 段首句'})
+    }
+  }
+  return {format:page.format,hasHead:page.hasHead,title:page.titles[0]||null,description:page.desc[0]||null,
+    h1:h1.map(h=>h.text),canonical:canonical||null,robots:page.robots,links,missingAlt,
+    jsonLd:{types:[...page.types],parsed:page.parsed,invalid:page.invalid},issues,gate,changes}
+}
+
+function answerEvidence(page,question){
+  // Literal overlap only. A lexical match is a review lead, never a truth score.
+  const parts=(s)=>flat(s).toLowerCase().match(/[\p{Script=Han}]{2,}|[\p{L}\d]+/gu)||[]
+  const words=new Set(parts(question).flatMap(w=>/^\p{Script=Han}/u.test(w)
+    ?Array.from({length:w.length-1},(_,i)=>w.slice(i,i+2)):[w]).filter(w=>w.length>1))
+  let best=null
+  for(const [i,raw] of page.paragraphs.entries()){
+    const s=cut(raw,350).toLowerCase()
+    const shared=[...words].filter(w=>s.includes(w))
+    if(!best||shared.length>best.shared.length)best={paragraph:i+1,excerpt:cut(raw,350),shared:shared.slice(0,25)}
+  }
+  return {question,source:best,basis:!best?'missing':best.shared.length?'literal':'first_paragraph',verified:false}
+}
+
+function citationEvidence(records,question,url,brand,warnings){
+  if(!Array.isArray(records)||records.length>100)throw Error('observations 应为同一问题的回答数组，每次最多 100 条。')
+  const seen=new Set(), groups=new Map(), observations=[]
+  let incomplete=0
+  for(const [i,row] of records.entries()){
+    if(!row||typeof row!=='object'||Array.isArray(row))throw Error('第 '+(i+1)+' 条回答格式不正确。')
+    const engine=text(row.engine,'engine',100),date=text(row.date,'date',10)
+    const region=text(row.region,'region',80)||'未指定',mode=text(row.mode,'mode',80)||'未指定'
+    const answer=text(row.answer,'answer',16000),id=text(row.id,'id',80)
+    if(row.question!==undefined&&text(row.question,'question')!==question)throw Error('回答与固定问题不一致，请拆分不同题目。')
+    if(row.correct!=null&&typeof row.correct!=='boolean')throw Error('correct 只能是 true、false 或 null。')
+    if(!engine||!answer||!date||row.citations==null){incomplete++;continue}
+    if(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)
+      throw Error('采样日期须为有效的 YYYY-MM-DD。')
+    if(!Array.isArray(row.citations)||row.citations.length>100)throw Error('citations 须为网址数组，无引用请填 []，未知时省略。')
+    const urls=[...new Set(row.citations.map(v=>address(text(v,'citations',2000))))]
+    const key=JSON.stringify([engine,date,region,mode])
+    const fingerprint=JSON.stringify([key,id||[answer,[...urls].sort()]])
+    if(seen.has(fingerprint)){warnings.push('同组内重复回答已跳过。独立的重复实验请提供不同的 id。');continue}
+    seen.add(fingerprint)
+    const cited=urls.includes(url)
+    const mentioned=brand?answer.toLowerCase().includes(brand.toLowerCase()):null
+    const source={engine,date,region,mode}
+    const group=groups.get(key)||{...source,valid:0,cited:0,mentioned:brand?0:null,correct:0,incorrect:0,unverified:0}
+    group.valid++
+    if(cited)group.cited++
+    if(mentioned)group.mentioned++
+    group[row.correct==null?'unverified':row.correct?'correct':'incorrect']++
+    groups.set(key,group)
+    observations.push({...source,id:id||null,row:i+1,cited,mentioned,correct:row.correct??null,urls})
+  }
+  if(incomplete)warnings.push(incomplete+' 条回答缺少引擎、日期、原文或来源记录，不计入分母。')
+  return {status:observations.length?'observed':'unmeasured',brand:brand||null,questionType:!brand?'unknown':
+    question.toLowerCase().includes(brand.toLowerCase())?'branded':'unbranded',
+    valid:observations.length||null,incomplete,groups:[...groups.values()],observations}
+}
+
+const md=s=>flat(String(s)).replace(/[\\`*_{}\[\]()<>|~!&#]/g,c=>'&#'+c.charCodeAt(0)+';')
+function renderReport(result){
+  const {sample,workflow,steps,focus,facts,warnings,next}=result
+  const {page,answer,citations,queries}=facts
+  const lines=['# 星火工坊 · '+workflows[workflow].name+(sample?' · 模拟材料':''),
+    '仅检查所给材料，未联网，未发布。'+(sample?'示例结果仅供演示。':'')]
+  if(focus.url)lines.push('目标页　'+md(focus.url))
+  if(focus.keyword)lines.push('查询　'+md(focus.keyword))
+  if(focus.question)lines.push('固定问题　'+md(focus.question))
+  if(queries?.scope)lines.push('数据范围　'+md(queries.scope))
+  lines.push('## 优先处理',md(next.instruction))
+  for(const [i,s] of steps.entries()){
+    lines.push('## '+(i+1)+' · '+s.title,md(s.finding))
+    if(s.id==='queries'&&queries?.top.length){
+      lines.push(queries.top.map(r=>'- '+md(cut(r.query,150))+'　'+r.clicks+' 点击 / '+r.impressions+' 展示　CTR '+(100*r.ctr).toFixed(2)+'%　平均位置 '+(r.position??'未知')).join('\n'))
+    }
+    if(s.id==='page'&&page){
+      lines.push(['标题　'+md(cut(page.title||'未提供')),'摘要　'+md(cut(page.description||'未提供')),
+        '规范页　'+md(page.canonical||'未提供'),'索引指令　'+md(page.robots.join(' / ')||'片段未见'),
+        'H1　'+md(cut(page.h1.join(' / ')||'片段未见')),'JSON-LD　'+md(page.jsonLd.types.join(' / ')||'未识别类型')+'，解析失败 '+page.jsonLd.invalid+' 段'].map(t=>'- '+t).join('\n'))
+      if(page.issues.length)lines.push('### 需要核实',page.issues.map(t=>'- '+t).join('\n'))
+      for(const c of page.changes)lines.push('### '+c.field+' 差异稿 · 待复核','原值　'+md(c.before||'空')+'\n\n建议　'+md(c.after)+'\n\n依据　'+c.basis)
+    }
+    if(s.id==='answer'&&answer?.source)lines.push('原文第 '+answer.source.paragraph+' 段　「'+md(answer.source.excerpt)+'」')
+    if(s.id==='citations'&&citations?.valid){
+      if(citations.brand)lines.push('品牌词　'+md(citations.brand)+'　·　'+(citations.questionType==='branded'?'带品牌问题':'无品牌问题'))
+      for(const g of citations.groups){
+        lines.push('- '+md([g.engine,g.date,g.region,g.mode].join(' · '))+'　引用目标页 '+g.cited+'/'+g.valid+'，品牌提及 '+(g.mentioned==null?'未测':g.mentioned+'/'+g.valid)+'，标注正确 '+g.correct+'，有误 '+g.incorrect+'，待核 '+g.unverified)
+      }
+      lines.push('引用按完整网址比对，仅忽略片段。正确性取自输入标注，未独立验证。')
+    }
+    lines.push('复核　'+s.check)
+  }
+  if(warnings.length)lines.push('## 范围与限制',warnings.map(w=>'- '+w).join('\n'))
+  return lines.join('\n\n')
+}
+
+export function handoff(result) {
+  if(result.status!=='review')throw Error('材料不全，未提交给模型。')
+  if(result.markdown.length>85000)throw Error('报告超过模型上限，请导出并挑选必要的部分。')
+  const goal='复核所附'+workflows[result.workflow].name+'报告。'+result.next.instruction+
+    (result.next.action==='check_indexing'?' 仅列技术核实步骤，暂不改写。':' 依据报告列一处可回退的改动和验证方法，材料不足就列出缺口。')
+  return {material:result.markdown,goal,context:'星火工坊 · 本地报告',sample:result.sample,
+    url:result.focus.url||'',keyword:result.focus.keyword||'',deck:[...result.deck]}
+}
+
+export function runWorkflow(id,raw={}){
+  if(!Object.hasOwn(workflows,id))throw Error('未知流程，请先查看 flows。')
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('请提供 JSON 对象。')
+  const def=workflows[id],warnings=[],facts={}
+  if(Object.keys(raw).some(k=>!Object.hasOwn(def.inputs,k)))throw Error('输入包含不属于本流程的字段，请对照 flows 或示例。')
+  if(raw.sample!=null&&typeof raw.sample!=='boolean')throw Error('sample 需为布尔值。')
+  const data={}
+  for(const key of Object.keys(def.inputs)){
+    if(key==='observations'||key==='sample')continue
+    data[key]=text(raw[key],key,({url:2000,page:1000000,gsc:1000000,brand:120})[key])
+  }
+  if(data.url)data.url=address(data.url)
+  const missing=def.required.filter(k=>!data[k])
+  const sample=!!raw.sample||data.url===target||data.page===example.page||data.gsc===example.gsc||[data.page,data.gsc,data.scope].some(x=>/模拟/.test(x?.slice(0,500)))
+  const {url,question,brand}=data
+  if(data.page&&/^https?:\/\/\S+$/i.test(data.page))throw Error('page 需要页面源码或正文，网址只填入 url。')
+  if(data.page&&/^(?:top queries|queries|query|查询|热门查询)[,;\t]/i.test(data.page))throw Error('请把查询表放入 gsc，page 需要页面源码或正文。')
+  const doc=data.page?readPage(data.page):null
+  const steps=def.steps.map(step=>{
+    let state='done',finding=''
+    switch(step.id){
+      case 'queries':{
+        if(!data.gsc){
+          state=id==='queries'?'waiting':'unmeasured'
+          finding='未提供查询表。保留流量未知，不推定目标页排名。'
+          break
+        }
+        const q=facts.queries=searchEvidence(data.gsc,data.keyword,data.scope,warnings)
+        const r=q.focus
+        finding=`共 ${q.rows} 行，${q.zeroClick} 行有展示且零点击。`+(r?
+          `优先核对「${cut(r.query,130)}」，${r.clicks} 点击 / ${r.impressions} 展示。`:'没有可排序的目标行，先核对导出范围。')
+        if(!r)state='review'
+        if(!data.keyword&&r)data.keyword=cut(r.query,400)
+        warnings.push('仅按查询表可见行筛选。候选词与网址的归属、站内访问和成交需要分别取证。')
+        break
+      }
+      case 'page':{
+        if(!doc||!url){state='waiting';finding='请补齐网址和页面内容，才能对照规范页。';break}
+        const p=facts.page=pageEvidence(doc,url,data.keyword,warnings)
+        finding=`${p.format} · ${p.h1.length} 个 H1，${p.missingAlt} 张图缺 alt，${p.links.internal} 条同源或相对链接，${p.issues.length} 项待核。`
+        if(p.issues.length||p.gate)state='review'
+        warnings.push('源码检查无法确认公开响应、渲染、收录或排名。JSON-LD 能解析也需对照页面事实。')
+        break
+      }
+      case 'answer':{
+        if(!doc||!question){state='waiting';finding='请提供固定问题和可核对的页面正文。';break}
+        const a=facts.answer=answerEvidence(doc,question)
+        state='review'
+        finding=a.basis==='literal'?'找到字面相关的段落，请核实论据与适用条件。':a.basis==='missing'?
+          '没有找到正文段落，请补充可核实的原文。':'未发现明显字面匹配，展示首段供核对。'
+        if(!a.source&&!missing.includes('page'))missing.push('page')
+        warnings.push('段落匹配仅供选材。没有真实回答和来源记录时，AI 引用保持未测。')
+        break
+      }
+      case 'citations':{
+        if(!url||!question){state='waiting';finding='先固定问题和目标网址。';break}
+        const c=facts.citations=citationEvidence(raw.observations??[],question,url,brand,warnings)
+        state=c.valid?'done':'unmeasured'
+        finding=c.valid?`取得 ${c.valid} 条可核对的回答，按 ${c.groups.length} 组分别统计。`:
+          '尚未测量实际引用。用原问题在新会话采样，记录时间、模式、地区、回答原文及来源链接。'
+        if(c.groups.some(g=>g.incorrect))state='review'
+        break
+      }
+      case 'review':
+        state=missing.length?'waiting':'review'
+        finding=id==='queries'?'对候选词逐一核对落地页，再进入单页 SEO。':
+          '若有改动，先保留旧值与生效日期。'+(id!=='geo'?'第 14 天看方向，第 28 天按同长度窗口复查精确词页的展示、点击与站内行为。':'')+
+          (id!=='seo'?'用同一问题、引擎、模式和地区重新采样，单独记录引用、错误事实和转介。':'')
+        break
+    }
+    return {...step,state,finding}
+  })
+  const gate=facts.page?.gate
+  const next=missing.length?{action:'supply',fields:missing,instruction:'请补充 '+missing.map(k=>def.inputs[k]).join('、')+'，保留原有材料后重跑。'}:
+    gate?{action:'check_indexing',instruction:gate==='noindex'?'发现 noindex 或 none。先核实是否有意排除收录，并检查线上响应头，暂缓文案改动。':'先核对规范页与目标网址是否应当合并，暂缓文案改动。'}:
+    id==='queries'?{action:facts.queries.focus?'map_page':'check_export',instruction:facts.queries.focus?'用候选查询反查实际落地页，取得该页源码后运行 seo。':'请核对查询的导出范围、缺行和日期后再筛选。'}:
+    facts.citations?.groups.some(g=>g.incorrect)?{action:'verify_claim',instruction:'有回答被标为有误。先找出原话和来源，逐项对照页面事实，保留更正依据。'}:
+    facts.citations?.status==='unmeasured'?{action:'sample_answers',instruction:'先核实原文，再用固定问题采样。未取得真实回答时只交付准备度检查。'}:
+    {action:'review',instruction:facts.page?.changes.length?'核对下方差异稿与原文，确认页面意图一致再决定是否采用。':'结合原始材料逐项复核。仅在确有缺口时拟一处改动，保留回退值。'}
+  const result={schemaVersion:1,workflow:id,sample,usesModel:false,status:missing.length?'waiting':'review',
+    focus:{url:url||null,keyword:data.keyword||null,question:question||null},steps,facts,warnings,next,
+    deck:gate?['seo-technical']:id==='queries'?['seo-google','seo-cluster']:id==='geo'?['seo-geo','seo-site-review']:
+      id==='seo'?['seo-page','seo-site-review']:['seo-page','seo-geo','seo-site-review']}
+  result.markdown=renderReport(result)
+  return result
+}
