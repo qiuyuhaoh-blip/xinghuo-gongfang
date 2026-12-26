@@ -4,19 +4,32 @@
 
 [Project home](README.en.md) · [Agent guide](docs/en/agents.md) · [Skill reference](docs/en/skill.md)
 
-First determine whether the user wants an analysis or a change to the source code. For analysis, use only the specified site, goal and materials. Bookshop fixtures are fictional. Never fill in missing observations with sample data.
+First determine whether the user wants an analysis or a change to the source code. For analysis, use only the specified site, goal and materials. Bookshop and pottery class fixtures are fictional. Never fill in missing observations with sample data.
 
 ## Run a search task
 
-1. In the directory containing `guild.mjs`, run `node guild.mjs flows --json` to inspect required inputs, steps and verification criteria. The offline workflows run without a server, credentials or external manuals.
+1. In the directory containing `guild.mjs`, run `node guild.mjs flows --json --lang en` to inspect required inputs, steps and verification criteria. The offline workflows run without a server, credentials or external manuals.
 2. Choose `queries` for a query export, `seo` for a URL and page, `geo` for a page with a URL and a fixed question, or `search` for a combined review. See the [English input example](examples/search.en.json).
 3. Run `node guild.mjs flow search --stdin --json < input.json`, substituting the right workflow ID and input. Use `--raw` for one text source when appropriate. Reserve `--sample` for demonstrations.
 4. Inspect `status`, `steps`, `facts` and `next`. Exit code 3 means some evidence is missing. Preserve the available findings, obtain `next.fields` and rerun. If there are no valid answers, report only page readiness and mark citations unmeasured. For exit code 1, fix the input or environment first. If `next.action` is `check_indexing`, check indexing intent and canonical settings before suggesting copy changes.
 5. Answer in the user's language. Separate observations, hypotheses, original values, proposed edits, unresolved facts and verification steps. Visibility, indexing, clicks, citations and conversions need separate evidence.
 
+## From query selection to conversions
+
+1. Inspect `facts.queries.queue`, `limits`, `band` and `pageMatch`. The default first group requires a unique query with at least 50 impressions, average position ≤ 10 and CTR ≤ 1%. Within a group, higher impressions come first, then lower CTR for ties. Zero clicks are counted separately. Pass `minImpressions` and `maxCtr` as strings to change thresholds. For `maxCtr`, `"1"` means 1%. On `check_export`, investigate duplicate or missing rows and page filters.
+2. To move from `queries` to `seo`, verify the landing page, put the chosen row's `query` in `keyword` and supply `gsc`, `scope`, filter rules, `url` and `page`. For `search`, add a fixed `question` and optional `brand` and `observations`. Pass only fields listed by `flows` for the chosen workflow. Check `facts.page.gate`, `changes` and `facts.answer.source`. Verify candidate passages and edits against the original.
+3. Use the original answer numbers in `facts.citations.reviewRows`. Address errors flagged by `verify_claim` and follow `next` for missing sources, weak passages or citation gaps. Missing `citations` means unknown. Reserve `[]` for checked panels with no citations. Report `cited/valid`, `mentioned/valid` and supplied accuracy labels by engine, region, mode and date. Without a brand term, mentions are unmeasured. `sameSite`, `external` and `cited` can overlap. Use `topDomains` only to identify sources for review.
+4. For `seo` and `search`, supply `goal`, `sessions`, `convertingSessions` and `outcomeScope` together as strings, or omit all four if unknown. Use one set of landing sessions filtered by period, channel, device and page. Count each converting session once. `facts.outcomes.rate` is a fraction, or `null` when the denominator is zero. Keep search scope separate from session scope. These data cannot attribute a conversion to a query or citation. See the [marketing walkthrough](docs/en/marketing.md).
+
+## Process multiple tasks
+
+Try `node guild.mjs batch --sample --json --lang en`. For your own tasks use `node guild.mjs batch --stdin --json --lang en < data/batch.input.json`. Supply an array of 1–25 `{id,workflow,input}` objects, up to 16 MB total and 8 MB per input. Use a unique, non-identifying code for each ID, such as `weekend-01`. Use 1–64 ASCII characters, starting with a letter or digit. The remaining characters may also include periods, underscores and hyphens. Mark fictional inputs `sample: true` and keep real and simulated tasks in separate batches. Read `priority`, `status` and `next` in `items`. Use `id` to find the original `input` and rerun `flow` for detail. Use `compare` for a two-period comparison.
+
+Read the batch in priority order. `P0` flags an indexing directive or canonical issue. `P1` flags an answer marked incorrect. `P2` covers `waiting` and these actions requiring more evidence or verification — `check_export`, `sample_answers`, `check_sources`, `verify_answer`, `verify_sources` and `map_page`. `P3` covers the remaining reviews.
+
 ## Recheck an edit
 
-Follow [Compare two checks](docs/en/compare.md) to combine the two original input objects as `before` and `after`. Run `node guild.mjs compare search --stdin --json` with the appropriate workflow. Compare only sections marked `compared`. Include both denominators and each `skipped` reason. On exit 3, review the conditions before drawing conclusions. Two snapshots cannot establish causality. Offline `flow` and `compare` accept `--lang en` and eight other languages.
+Follow [Compare two checks](docs/en/compare.md) to combine the two original input objects as `before` and `after`. Run `node guild.mjs compare search --stdin --json` with the appropriate workflow. Compare only sections marked `compared`. Include both denominators and each `skipped` reason. On exit 3, review the conditions before drawing conclusions. Two snapshots cannot establish causality. On `sections.outcomes.followUp.action = inspect_path`, check buttons, forms and event tracking. For `sections.outcomes`, match the goal, channel, device and landing page. Both periods must have sessions and be equal in length, chronological and non-overlapping. For citations, use one group per period and match the question, engine, region and mode, with a later second sample. Offline `flow`, `compare` and `batch` accept `--lang en` and eight other languages.
 
 ## Permissions and privacy
 

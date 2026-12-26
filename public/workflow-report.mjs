@@ -1,4 +1,8 @@
 import {workflows,sampleInput,handoff} from './workflow.mjs'
+import {queryFields} from './opportunities.mjs'
+import {labels as outcomeLabels} from './i18n-outcomes.mjs'
+import {outcomeLimits} from './outcomes.mjs'
+import {marketingLines} from './marketing-report.mjs'
 import {locale,t} from './i18n.mjs'
 
 // Localize the built-in fixture only. Every edited field is opaque data after that.
@@ -33,7 +37,29 @@ export function localizedSample(id){
   return data
 }
 
-const labels={url:'目标网址',page:'页面材料',gsc:'GSC 查询表',question:'固定问题'}
+const labels={...queryFields,...outcomeLabels,keyword:'目标查询词',brand:'品牌词',scope:'数据范围',sample:'模拟数据',observations:'回答记录',url:'目标网址',page:'页面材料',gsc:'GSC 查询表',question:'固定问题'}
+// Keep JSON field names stable. Translate descriptions, never user evidence.
+export function workflowDirectory(){
+  const definitions=structuredClone(workflows)
+  if(locale()!=='zh-CN'){
+    const hints={url:'HTTP(S)',page:'HTML / Markdown',gsc:'CSV / TSV · query, clicks, impressions, position?',
+      scope:'YYYY-MM-DD..YYYY-MM-DD | US | mobile | /guide',
+      outcomeScope:'YYYY-MM-DD..YYYY-MM-DD | organic | mobile | /guide',
+      observations:'[{engine, date, answer, citations?, region?, mode?, correct?, id?, question?}]'}
+    for(const def of Object.values(definitions)){
+      def.name=t(def.name)
+      for(const k of Object.keys(def.inputs))def.inputs[k]=[t(labels[k]),hints[k]].filter(Boolean).join(' · ')
+      for(const step of def.steps)for(const k of ['title','action','check'])step[k]=t(step[k])
+    }
+  }
+  return {schemaVersion:1,usesModel:false,workflows:definitions,
+    inputRules:{defaultType:'string',maxLength:{...outcomeLimits,url:2000,page:1000000,gsc:1000000,brand:120},
+      sample:{type:'boolean',fictional:true},outcomeFields:{allOrNone:Object.keys(outcomeLimits),unit:'sessions'},
+      minImpressions:{default:'50',min:1},maxCtr:{default:'1',unit:'percent',min:0,max:100},
+      observations:{type:'array',maxItems:100,citations:{omitted:'unknown',emptyArray:'confirmed_none'},correct:{type:['boolean','null']}}},
+    exitCodes:{0:'review',1:'invalid',3:'waiting'}}
+}
+
 // Known diagnostics contain counts or a single, pre-escaped source heading.
 // Do not process raw evidence, a whole report or arbitrary user text as a translation key.
 function note(text){
@@ -87,7 +113,7 @@ function render(report,input){
   if(focus.keyword)lines.push(item('查询',focus.keyword))
   if(focus.question)lines.push(item('固定问题',focus.question))
   if(q?.scope)lines.push(item('数据范围',q.scope))
-  lines.push('## '+t('优先处理'),md(next.instruction))
+  lines.push('## '+t('优先处理'),md(next.instruction),...marketingLines(report,md,t))
   for(const [i,s] of steps.entries()){
     lines.push('## '+(i+1)+' · '+s.title,md(s.finding))
     if(s.id==='queries'&&q?.top.length){
@@ -135,6 +161,6 @@ export function localHandoff(report){
   const seed=handoff(report)
   if(locale()==='zh-CN')return seed
   const goal=[t('复核所附{0}报告。',t(workflows[report.workflow].name)),report.next.instruction,
-    t(report.next.action==='check_indexing'?'仅列技术核实步骤，暂不改写。':'依据报告列一处可回退的改动和验证方法，材料不足就列出缺口。')].join(' ')
+    report.next.action==='check_indexing'?t('仅列技术核实步骤，暂不改写。'):report.next.action==='review'?t('依据报告列一处可回退的改动和验证方法，材料不足就列出缺口。'):''].join(' ').trim()
   return {...seed,goal,context:t('星火工坊')+' · '+t('本机报告')}
 }

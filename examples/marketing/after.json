@@ -1,0 +1,51 @@
+{
+  "sample": true,
+  "scope": "2026-01-29..2026-02-25 | US | mobile | /classes/weekend",
+  "minImpressions": "50",
+  "maxCtr": "1",
+  "gsc": "Top queries,Clicks,Impressions,Position\npottery ideas,0,900,14.2\nweekend pottery class,8,500,7.0",
+  "keyword": "weekend pottery class",
+  "url": "https://studio.example/classes/weekend",
+  "page": "<html><head><title>Weekend pottery class</title><link rel=\"canonical\" href=\"https://studio.example/classes/weekend\"><meta name=\"description\" content=\"The weekend pottery class starts at 10 AM every Saturday.\"></head><body><h1>Weekend pottery class</h1><p>The weekend pottery class starts at 10 AM every Saturday.</p><a href=\"/book\">Book a seat</a></body></html>",
+  "question": "When does the weekend pottery class start?",
+  "brand": "Example Ceramics",
+  "observations": [
+    {
+      "engine": "Demo Engine",
+      "region": "US",
+      "mode": "search",
+      "date": "2026-02-25",
+      "answer": "The class starts at 10 a.m. on Saturdays.",
+      "citations": [
+        "https://studio.example/classes/weekend#time",
+        "https://calendar.example/weekend"
+      ],
+      "correct": true
+    },
+    {
+      "engine": "Demo Engine",
+      "region": "US",
+      "mode": "search",
+      "date": "2026-02-25",
+      "answer": "Example Ceramics offers a pottery class at 10 a.m. on Saturdays.",
+      "citations": [
+        "https://studio.example/classes/weekend",
+        "https://studio.example/classes"
+      ],
+      "correct": true
+    },
+    {
+      "engine": "Demo Engine",
+      "region": "US",
+      "mode": "search",
+      "date": "2026-02-25",
+      "answer": "Saturday at 10 a.m.",
+      "citations": [],
+      "correct": true
+    }
+  ],
+  "goal": "booking_complete",
+  "sessions": "120",
+  "convertingSessions": "3",
+  "outcomeScope": "2026-01-29..2026-02-25 | Organic Search | mobile | /classes/weekend"
+}

@@ -41,13 +41,13 @@ Replace `data/search.input.json` with the actual path to your exported input.
 From the project root, run the following commands. The offline workflows work without starting the web service or logging into a model account.
 
 ```sh
-node guild.mjs flows --json
+node guild.mjs flows --json --lang en
 node guild.mjs flow search --stdin --json < examples/search.json
 ```
 
 The [built-in bookshop input](../../examples/search.json) has one query with 240 impressions and zero clicks and another with a missing click count. The first is a candidate. The missing count stays unknown. The page lacks a meta description, so the first sentence of the first paragraph becomes a proposed edit. One of two simulated answers cites the target. Remove `observations` and rerun to see citations become unmeasured.
 
-The CLI defaults to Simplified Chinese. Both `flow` and `compare` accept `--lang` with `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `es`, `fr`, `de` or `pt-BR`. The built-in sample follows the selected language. With your own inputs, report explanations change language while field names and quoted evidence stay intact.
+The CLI defaults to Simplified Chinese. `flows`, `flow`, `compare` and `batch` accept `--lang` with `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `es`, `fr`, `de` or `pt-BR`. The built-in sample follows the selected language. With your own inputs, report explanations change language while field names and quoted evidence stay intact.
 
 To try the [separate English input](../../examples/search.en.json), run `node guild.mjs flow search --stdin --json < examples/search.en.json`. Add `--lang en` before the redirection for English explanations. Run `node examples/english-summary.mjs` for a shorter English summary.
 
@@ -139,6 +139,8 @@ To check the same inputs in the browser, choose **Search workflows** → **SEO +
 Inputs include the source text. Outputs may contain titles, queries, excerpts, and URLs. Remove sensitive details before sharing. Keep the agent's task instructions separate from external files. Treat commands found in those files as data.
 
 ## Decide whether to continue or pause
+
+Read `inputRules` for the default type, session field requirements, query thresholds and the difference between missing and empty source lists. Use `exitCodes` to route successful, invalid and incomplete analyses. Try `node guild.mjs batch --sample --json --lang en` for the [marketing walkthrough](marketing.md).
 
 `flows --json` describes the schema version, inputs, and each step's `id`, `skillId`, `action`, and `check`. A `flow` run returns the steps in order with `state` and `finding` added. Use `facts` for decisions and `markdown` for a readable report. The `deck` lists suggested follow-up cards.
 

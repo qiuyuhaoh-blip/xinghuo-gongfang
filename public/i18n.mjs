@@ -1,15 +1,18 @@
+import queries from './i18n-queries.mjs'
+import citations from './i18n-citations.mjs'
+import outcomes from './i18n-outcomes.mjs'
 import shell from './i18n-shell.mjs'
 import workflow from './i18n-workflow.mjs'
 import table from './i18n-table.mjs'
 
-// The order after zh-CN also defines the columns of the three local dictionaries.
+// The order after zh-CN also defines the columns of the local dictionaries.
 export const languages = Object.freeze({
   'zh-CN':'简体中文', 'zh-TW':'繁體中文', en:'English', ja:'日本語', ko:'한국어',
   es:'Español', fr:'Français', de:'Deutsch', 'pt-BR':'Português (Brasil)'
 })
 const codes = Object.keys(languages)
 const storageKey = 'xinghuo.language'
-const dictionary = Object.assign(Object.create(null), table, workflow, shell)
+const dictionary = Object.assign(Object.create(null), table, workflow, shell, queries, citations, outcomes)
 
 export function resolveLocale(preferences = []) {
   for (const preference of preferences) {

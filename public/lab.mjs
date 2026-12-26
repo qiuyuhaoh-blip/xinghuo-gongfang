@@ -437,10 +437,81 @@ function scanSchema(body,page) {
   }catch{page.invalid++}
 }
 const blockTag=/^(?:p|div|article|section|main|ul|ol|li|blockquote|address|figure|figcaption|br|hr|table|tr|td|dl|dt|dd|aside|h[1-6])$/;
+// Tag context only. The same tokenizer records technical evidence (links,
+// images, canonical URLs, etc.) even in regions excluded from the copy.
+const voidTag=/^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/;
+const chromeTag=/^(?:nav|aside|footer|dialog|button|select|textarea|option|label)$/;
+const chromeRole=/^(?:navigation|dialog|alertdialog|complementary|contentinfo|menu|menubar|toolbar|button|search)$/;
+const chromeUI=/(?:^|\s)(?:modal|popup|newsletter[_-]*(?:modal|popup)|site[_-]*(?:nav|footer)|navbar|announcement[_-]*bar|breadcrumbs?)(?:\s|$)/i;
+const consentUI=/(?:^|\s)(?:(?:cookie|consent|privacy|gdpr)[_-]*(?:banner|popup|modal|notice|bar|dialog|widget|overlay)|cookie[_-]*consent|onetrust-banner-sdk|shopify-pc__banner|CybotCookiebotDialog)(?:\s|$)/i;
+const cookies=/cookies?|クッキー|쿠키|饼干|餅乾/iu;
+const noticeStart=/^(?:we use|(?:our|this) (?:web)?site uses|by (?:using|continuing|clicking)|本(?:网|網)?站|我们使用|我們使用|当サイト|この(?:ウェブ)?サイト|본 (?:웹)?사이트|이 (?:웹)?사이트|사용자 경험|utilizamos|usamos|este (?:sitio|site)|nous utilisons|ce site|wir verwenden|wir nutzen|diese (?:web)?seite)/iu;
+const noticePurpose=/experience|personaliz|personalis|analytics|accept|体验|體驗|同意|利便性|快適|경험|동의|experiencia|experiência|expérience|erlebnis|erfahrung/iu;
+function consentNotice(text){
+  const s=decode(text).trim();
+  return s.length<600&&cookies.test(s)&&noticeStart.test(s)&&
+    (noticePurpose.test(s)||/^(?:we use|this (?:web)?site uses) cookies[.!]?$/i.test(s));
+}
+
+function contentReader(){
+  const blocks=[],open=new Map();
+  let frame={scope:0},scope=0,part='',prose=false;
+  function flush(){
+    const value=part.trim();
+    if(value&&(frame.heading||prose))blocks.push({value,heading:frame.heading,scope:frame.scope});
+    part='';prose=false;
+  }
+  function append(text){
+    if(frame.skip||frame.banner&&!frame.heading)return;
+    part+=text;
+    // A standalone navigation link is not an opening paragraph. Retain link
+    // text when it forms part of a sentence, or the text of a heading.
+    if(!frame.anchor&&/\p{L}|\p{N}/u.test(text))prose=true;
+  }
+  function start(tag,a,single){
+    const role=lower(a.role),classes=[a.id,a.class].join(' ');
+    const skip=frame.skip||chromeTag.test(tag)||chromeRole.test(role)||
+      Object.hasOwn(a,'hidden')||Object.hasOwn(a,'inert')||lower(a['aria-hidden'])==='true'||
+      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(a.style||'')||
+      Object.hasOwn(a,'popover')||lower(a['aria-modal'])==='true'||chromeUI.test(classes)||consentUI.test(classes);
+    const level=tag==='main'||role==='main'?2:tag==='article'||role==='article'?1:0;
+    // Hidden inline icons must not split a sentence into two paragraphs.
+    const boundary=blockTag.test(tag)||tag==='header'||role==='banner'||level||chromeTag.test(tag)||chromeRole.test(role);
+    if(boundary)flush();
+    if(single||voidTag.test(tag))return;
+    frame={tag,parent:frame,prior:open.get(tag),boundary,skip,
+      scope:Math.max(frame.scope,level),anchor:frame.anchor||tag==='a',
+      banner:frame.banner||tag==='header'&&!frame.scope||role==='banner',
+      heading:/^h[1-6]$/.test(tag)?Number(tag[1]):frame.heading};
+    open.set(tag,frame);
+    if(!skip)scope=Math.max(scope,frame.scope);
+  }
+  function end(tag){
+    // An unmatched closing tag must not end an enclosing modal. Recording
+    // the nearest open element per name also avoids repeated stack scans.
+    const match=open.get(tag);
+    if(!match)return;
+    while(frame!==match.parent){
+      if(frame.boundary)flush();
+      if(frame.prior)open.set(frame.tag,frame.prior);
+      else open.delete(frame.tag);
+      frame=frame.parent;
+    }
+  }
+  function finish(titles){
+    flush();
+    const cookieTopic=titles.some(title=>cookies.test(title))||
+      blocks.some(b=>b.heading===1&&cookies.test(b.value));
+    return blocks.filter(b=>b.heading||b.scope===scope&&(cookieTopic||!consentNotice(b.value)))
+      .map(b=>b.heading?'#'.repeat(b.heading)+' '+b.value:b.value).join('\n\n');
+  }
+  return {append,start,end,finish};
+}
+
 export function readPage(source) {
   const page={titles:[],desc:[],canonical:[],robots:[],types:new Set(),parsed:0,invalid:0,noType:0,links:[],images:[],meta:new Set(),body:'',base:''};
   source=source.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*$/gm,'\n');
-  const isHTML=/<(?:!doctype|html|body|head|p|h[1-6]|a|div|article|main|section|title|link|meta|img|script|ul|li|span|table|figure|nav|footer|header|svg)\b/i.test(source);
+  const isHTML=/<(?:!doctype|html|body|head|p|h[1-6]|a|div|article|main|section|title|link|meta|img|script|ul|li|span|table|figure|nav|footer|header|dialog|button|aside|select|textarea|label|svg)\b/i.test(source);
   page.format=isHTML?'HTML':/^#{1,6} |^---\s*$|\]\(/m.test(source)?'Markdown':'纯文本';
   page.hasHead=/<(?:head|html|!doctype)\b/i.test(source);
   let text=source;
@@ -454,17 +525,17 @@ export function readPage(source) {
       text=text.slice(front[0].length);page.format='Markdown';
     }
   }else{
-    text=text.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|svg|noscript|pre|code)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi,(_,tag,a,body)=>{
+    text=text.replace(/<!doctype[^>]*>/ig,'').replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|svg|noscript|pre|code)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi,(_,tag,a,body)=>{
       if(tag.toLowerCase()==='script'&&/^application\/ld\+json(?:\s*;|$)/i.test(attrs(a).type||''))scanSchema(body,page);
       return ' ';
     });
     // Limited source tokenizer. Do not create a DOM — parsing must not initiate
     // a request for any images, scripts or styles in the supplied document.
     const tokens=/<(\/?)([a-z][\w:-]*)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
-    const fragments=[];let last=0,inTitle=false,title='',head=false,ignored=0;
+    const reader=contentReader();let last=0,inTitle=false,title='',head=false;
     function append(s){
       if(inTitle)title+=s;
-      else if(!head&&!ignored)fragments.push(s);
+      else if(!head)reader.append(s);
     }
     for(const m of text.matchAll(tokens)){
       append(text.slice(last,m.index).replace(/\s+/gu,' '));last=m.index+m[0].length;
@@ -475,12 +546,9 @@ export function readPage(source) {
       }
       if(tag==='head'){head=!closing;continue}
       if(tag==='body'){head=false;continue}
-      if(tag==='nav'||tag==='footer')ignored=closing?Math.max(0,ignored-1):ignored+1;
-      if(blockTag.test(tag))append('\n\n');
-      if(closing)continue;
-      if(/^h[1-6]$/.test(tag))append('#'.repeat(Number(tag[1]))+' ');
-      if(!['a','img','meta','link','base'].includes(tag))continue;
+      if(closing){reader.end(tag);continue}
       const a=attrs(m[3]);
+      reader.start(tag,a,/\/\s*$/.test(m[3]));
       if(tag==='a'&&Object.hasOwn(a,'href'))page.links.push(a.href);
       if(tag==='base'&&!page.base)page.base=a.href||'';
       if(tag==='img')page.images.push({alt:a.alt,src:a.src||a.srcset||a['data-src']||''});
@@ -493,7 +561,7 @@ export function readPage(source) {
       }
     }
     append(text.slice(last).replace(/\s+/gu,' '));
-    text=fragments.join('').replace(/<!doctype[^>]*>/ig,'');
+    text=reader.finish(page.titles);
   }
   text=text.replace(/(!?)\[([^\]\n]{0,1000})\]\(\s*<?([^)\s>]{0,1800})>?(?:\s+"[^"\n]*")?\s*\)/gu,(_,img,label,href)=>{
     if(img){page.images.push({alt:label.trim(),src:href});return ' '}
@@ -503,6 +571,9 @@ export function readPage(source) {
   const heading=/^ {0,3}(#{1,6})[ \t]+([^\n]*)/gm;
   page.headings=[...page.body.matchAll(heading)].map(m=>({level:m[1].length,text:m[2].replace(/\s+#+\s*$/,'').trim()}));
   page.paragraphs=page.body.replace(heading,'\n\n').split(/\n[ \t]*\n+/).map(s=>s.replace(/\s+/gu,' ').trim()).filter(Boolean);
+  if(!isHTML&&!page.titles.some(t=>cookies.test(t))&&!page.headings.some(h=>h.level===1&&cookies.test(h.text))){
+    page.paragraphs=page.paragraphs.filter(p=>!consentNotice(p));
+  }
   return page;
 }
 

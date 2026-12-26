@@ -1,3 +1,4 @@
+import {outcomeLimits} from './outcomes.mjs'
 import {workflows,sampleInput} from './workflow.mjs'
 
 export const inputByteLimit=8_000_000
@@ -8,7 +9,7 @@ const requireValue=(ok,message=invalid)=>{if(!ok)throw Error(message)}
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
 const hasText=(v,limit=450)=>typeof v==='string'&&v.length<=limit&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(v)
 const responseFields=new Set(['engine','date','region','mode','answer','citations','correct','id','question'])
-const lengths={url:2000,page:1_000_000,gsc:1_000_000,brand:120,engine:100,region:80,mode:80,id:80,answer:16_000,date:10}
+const lengths={...outcomeLimits,url:2000,page:1_000_000,gsc:1_000_000,brand:120,engine:100,region:80,mode:80,id:80,answer:16_000,date:10}
 const example=sampleInput('search')
 
 function validAddress(value){

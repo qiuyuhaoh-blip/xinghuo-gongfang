@@ -1,6 +1,7 @@
 // Recompute both sides from raw inputs. A report supplied by a third party is
 // never trusted as evidence. Each section has its own comparability rules.
 import {runWorkflow, sampleInput} from './workflow.mjs'
+import {compareOutcomes} from './outcomes.mjs'
 import {queryRows} from './lab.mjs'
 
 function period(scope){
@@ -30,6 +31,7 @@ function pages(a,b){
 }
 
 function queries(a,b,first,second){
+  if(a?.pageMatch===false||b?.pageMatch===false)return skip('target')
   if(!a?.focus||!b?.focus)return skip('missing')
   if(a.focus.query!==b.focus.query)return skip('keyword')
   const query=a.focus.query
@@ -71,6 +73,7 @@ export function compareInputs(workflow,before,after){
   if(a.facts.page||b.facts.page)sections.page=pages(a.facts.page,b.facts.page)
   if(a.facts.queries||b.facts.queries)sections.queries=queries(a.facts.queries,b.facts.queries,before,after)
   if(a.facts.citations||b.facts.citations)sections.citations=citations(a,b)
+  if(a.facts.outcomes||b.facts.outcomes)sections.outcomes=compareOutcomes(a.facts.outcomes,b.facts.outcomes,b.focus.url)
   const available=Object.values(sections).some(s=>s.state==='compared')
   return {...common,status:available?'review':'waiting',url:b.focus.url,sections}
 }

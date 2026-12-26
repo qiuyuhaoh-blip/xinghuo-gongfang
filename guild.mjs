@@ -3,10 +3,11 @@
 // read account credentials, launch models itself, or proxy requests elsewhere.
 import {workflows, runWorkflow, handoff} from './public/workflow.mjs'
 import {compareInputs,samplePair} from './public/comparison.mjs'
+import {runBatch,batchText,batchByteLimit,BatchError} from './public/batch.mjs'
 import {comparisonText} from './public/comparison-view.mjs'
 import {parseWorkflowInput,uniqueKeys} from './public/workflow-input.mjs'
-import {languages,locale,setLocale} from './public/i18n.mjs'
-import {localizedSample,localReport,workflowError} from './public/workflow-report.mjs'
+import {languages,locale,setLocale,t} from './public/i18n.mjs'
+import {localizedSample,localReport,workflowError,workflowDirectory} from './public/workflow-report.mjs'
 import {request} from 'node:http'
 import {randomUUID} from 'node:crypto'
 import {parseArgs,stripVTControlCharacters} from 'node:util'
@@ -15,13 +16,16 @@ import {existsSync,realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
 const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使用模型）
-  node guild.mjs flows [--json]
+  node guild.mjs flows [--json] [--lang en]
   node guild.mjs flow search|seo|geo|queries --sample
   node guild.mjs flow search --sample --lang en
   node guild.mjs compare search --sample
   node guild.mjs compare 工作流ID --stdin --json < pair.json
   pair.json 格式为 {"before":{...},"after":{...}}，各为一份输入。
-  flow 和 compare 可用 --lang zh-CN|zh-TW|en|ja|ko|es|fr|de|pt-BR
+  node guild.mjs batch --sample --lang en
+  node guild.mjs batch --stdin --json < batch.json
+  batch.json 为 1–25 个 {id,workflow,input} 的数组，最多 16 MB。id 请用唯一代号，示例和实际任务分开运行。
+  flow、compare 和 batch 可用 --lang zh-CN|zh-TW|en|ja|ko|es|fr|de|pt-BR
   node guild.mjs flow 工作流ID --template
   node guild.mjs flow 工作流ID --stdin --json < input.json
   node guild.mjs flow seo --raw --url 'https://example.org/' < page.html
@@ -43,10 +47,10 @@ const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使
   node guild.mjs stop 任务ID
 
 所有命令支持 --json。demo 仅触发虚构示范。play 会把目标和指定材料交给本机登录的 Codex，消耗账号用量。
---sample 仅标记虚构材料，仍会调用模型。watch 退出不会停止任务。`
+仅 play 的 --sample 会把示例材料交给模型。watch 退出不会停止任务。`
 const isId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
 const flags={
- flows:[],compare:['sample','stdin','lang'],flow:['lang','template','sample','stdin','raw','url','question','keyword','brand','scope'],
+ flows:['lang'],batch:['sample','stdin','lang'],compare:['sample','stdin','lang'],flow:['lang','template','sample','stdin','raw','url','question','keyword','brand','scope'],
  status:[],list:['query','limit'],demo:[],
  play:['flow','goal','deck','stdin','article','use-gsc','nonce','confirm','sample','brand','market'],
  watch:['timeout'],get:[],stop:[],help:[]
@@ -73,6 +77,12 @@ function parse(argv){
  if(['get','watch','stop'].includes(cmd)){
   ensure(rest.length===1&&isId(rest[0]),'请使用 play 或 status 返回的任务 ID。')
   if(cmd==='watch')v.timeout=number(v.timeout??'1800',1,86400)
+ }else if(cmd==='flows'){
+  ensure(!rest.length,'出现多余参数，请用引号包住目标。')
+  ensure(v.lang===undefined||Object.hasOwn(languages,v.lang),'请用 --lang 选择支持的语言。')
+ }else if(cmd==='batch'){
+  ensure(!rest.length&&!!v.sample!==!!v.stdin,'batch 请选 --sample 演示或 --stdin 读取任务数组。')
+  ensure(v.lang===undefined||Object.hasOwn(languages,v.lang),'请用 --lang 选择支持的语言。')
  }else if(cmd==='flow'||cmd==='compare'){
   const id=rest[0]
   ensure(v.lang===undefined||Object.hasOwn(languages,v.lang),'请用 --lang 选择支持的语言。')
@@ -276,8 +286,9 @@ function jobLine(j){
 }
 function format(result){
  if(result.help)return result.help
- if(result.workflows)return Object.entries(result.workflows).map(([id,d])=>id+' · '+d.name+'　必填 '+d.required.join(', ')+'\n  '+d.steps.map(s=>s.title).join(' → ')).join('\n')
+ if(result.workflows)return Object.entries(result.workflows).map(([id,d])=>id+' · '+d.name+'　'+t('必填')+' '+d.required.join(', ')+'\n  '+d.steps.map(s=>s.title).join(' → ')).join('\n')
  if(result.template)return JSON.stringify(result.template,null,2)
+ if(result.kind==='batch')return stripVTControlCharacters(batchText(result))
  if(result.kind==='comparison')return stripVTControlCharacters(comparisonText(result))
  if(result.workflow)return stripVTControlCharacters(result.markdown)
  if(result.demo)return '已发出牌桌示范指令，序号 '+result.serial+'。仅使用虚构数据，不调用模型。'
@@ -324,7 +335,12 @@ async function compare(id,v,stdin){
 async function execute(parsed,{port,stdin,progress}){
  const {cmd,v,rest}=parsed
  if(cmd==='help')return {help:usage}
- if(cmd==='flows')return {schemaVersion:1,usesModel:false,workflows}
+ if(cmd==='flows')return inLanguage(v.lang,workflowDirectory)
+ if(cmd==='batch'){
+  const source=v.stdin?await readMaterial(stdin,batchByteLimit):null
+  try{return inLanguage(v.lang,()=>runBatch(source))}
+  catch(error){throw new ClientError(error instanceof BatchError?error.message:'无法生成本批任务清单。')}
+ }
  if(cmd==='compare')return compare(rest[0],v,stdin)
  if(cmd==='flow'||(cmd==='play'&&v.flow)){
   const id=v.flow||rest[0]
@@ -393,7 +409,7 @@ export async function runCLI(argv,{port=Number(process.env.GUILD_PORT||4330),std
   if(e instanceof UnconfirmedPlay&&e.nonce)data.nonce=e.nonce
  }
  if(json)stdout(JSON.stringify({ok:code===0,...data}))
- else (code&&!data.id&&!data.workflow?stderr:stdout)(inLanguage(lang,()=>format(data)))
+ else (code&&!data.id&&!data.workflow&&data.kind!=='batch'?stderr:stdout)(inLanguage(lang,()=>format(data)))
  return code
 }
 if(process.argv[1]&&existsSync(process.argv[1])&&pathToFileURL(realpathSync(process.argv[1])).href===import.meta.url)

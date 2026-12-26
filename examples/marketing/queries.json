@@ -1,0 +1,7 @@
+{
+  "sample": true,
+  "scope": "2026-01-01..2026-01-28 | US | mobile | /classes/weekend",
+  "minImpressions": "50",
+  "maxCtr": "1",
+  "gsc": "Top queries,Clicks,Impressions,Position\npottery ideas,0,900,14.2\nweekend pottery class,2,400,7.2"
+}

@@ -26,13 +26,15 @@ flowchart TD
 From the project root, use Node.js 22.15 or later to run the commands below. The first lists each workflow's inputs, steps and verification instructions. The second reads the [bookshop fixture](../../examples/search.json). Both work without a server or model configuration.
 
 ```sh
-node guild.mjs flows --json
+node guild.mjs flows --json --lang en
 node guild.mjs flow search --stdin --json < examples/search.json
 ```
 
 1. **Read the input.** The [CLI](../../guild.mjs) reads standard input in `execute`. The local server delivers the [web form](../../public/workflow-ui.mjs) for **Search workflows (搜索流程)**. The browser runs the analysis and holds the input and results in the current tab's memory. Both entry points call `runWorkflow` from [workflow.mjs](../../public/workflow.mjs).
-2. **Run the checks.** `workflows.search` defines the order of query selection, page checks, answer evidence, citation review and follow-up. [lab.mjs](../../public/lab.mjs) parses pages and query tables. In the workflow module, `searchEvidence` excludes rows with missing counts, `pageEvidence` checks indexing directives and canonical URLs, `answerEvidence` looks for matching words in paragraphs and `citationEvidence` counts the supplied observations. The URL field is used for comparison. Entering a URL here does not fetch a page.
+2. **Run the checks.** `workflows.search` defines the order of query selection, page checks, answer evidence, citation review and follow-up. [lab.mjs](../../public/lab.mjs) parses pages and query tables. In [opportunities.mjs](../../public/opportunities.mjs), `searchEvidence` screens by impressions, position and CTR. In the workflow module, `pageEvidence` checks indexing directives and canonical URLs, `answerEvidence` looks for matching words in paragraphs and [citationEvidence](../../public/citation-evidence.mjs) groups the supplied observations. [outcomes.mjs](../../public/outcomes.mjs) validates session denominators and comparison windows separately. The URL field is used for comparison. Entering a URL here does not fetch a page.
 3. **Choose the next action.** `steps[].state` describes each step. `status` describes the report as a whole. If required inputs are missing, `status` is `waiting` and `facts` still contains completed checks. Once the inputs are complete, inspect `next.action` before drafting an edit. `renderReport` produces the default Markdown. Use structured fields for program logic so it works in every language.
+
+The CLI uses [batch.mjs](../../public/batch.mjs) to run each task through the same input checks and workflow. The queue keeps task IDs, summary metrics, row numbers and next steps. With Playwright and Chrome available, run `node tools/marketing-check.mjs` to exercise the browser journey from query selection to conversion follow-up in an isolated directory.
 
 ## Trace input import and language changes
 

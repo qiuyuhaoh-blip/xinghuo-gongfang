@@ -2,13 +2,13 @@
 
 # Check one page for SEO and AI citations
 
-[Project home](../../README.en.md) · [User guide](README.md) · [Bookshop walkthrough](bookshop.md) · [Agent guide](agents.md)
+[Project home](../../README.en.md) · [User guide](README.md) · [Bookshop walkthrough](bookshop.md) · [Marketing walkthrough](marketing.md) · [Agent guide](agents.md)
 
 ## Choose a page and a question
 
 Pick one URL and write down a question a reader would expect that page to answer. If all you have is a query export, use it to identify a query and check which page appeared for it. If you already have the page and the question, **SEO + GEO** combines all five steps in one report.
 
-Start the [local service](quick-start.md) and open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Choose **English** from the globe menu. Each workflow tab has its own inputs. Use the matching tab to reopen saved material.
+Start the [local service](quick-start.md) and open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Choose **English** from the globe menu. Each workflow tab has its own inputs. To carry them forward, choose **Continue to single-page SEO** in a query report, then **Continue to SEO + GEO** in the page report. Export any draft you want to keep in the destination workflow first.
 
 | What you have | Select | What you need to enter |
 | --- | --- | --- |
@@ -39,7 +39,19 @@ If you lack access to Google Search Console (GSC), skip to step 2 and leave sear
 3. Export the query table with its header row. If you get several files, choose the one with one search query per row. Keep daily totals, page-level rows, and different date ranges separate.
 4. Compare a zero-click row with the original report. As [Google's performance report guide](https://support.google.com/webmasters/answer/7576553?hl=en) explains, values displayed as `~` or `-` can appear as zero in a download. If the original value is unknown, leave it blank in your working copy and retain the original export.
 
-**Query screening (查询筛选)** skips rows with missing or invalid counts, including negative numbers and clicks greater than impressions. It lists queries with impressions and zero clicks first, in descending order of impressions, followed by queries with clicks. If you enter a target query, only an exact match can become the focus.
+**Query screening (查询筛选)** skips rows with missing queries or invalid counts, including negative numbers and clicks greater than impressions. Only rows with positive impressions enter the queue. Expand **Filter rules** to adjust the minimum impressions (default 50) and maximum click-through rate (default 1%). CTR is clicks divided by impressions. Enter `1` for a 1% cap. These rules help decide what to inspect first. They cannot predict traffic gains.
+
+| Order | Group | Default criteria and next check |
+| --- | --- | --- |
+| 1 | Review the search snippet | Average position ≤ 10, CTR ≤ 1%. Compare the search result with the page. |
+| 2 | Fill a content gap | Position > 10 and ≤ 20. Check for unanswered questions. |
+| 3 | Check position first | Position is missing. Verify the position and page filter. |
+| 4 | Check indexing and search intent | Position > 20. Check indexability and relevance. |
+| 5 | Monitor performance | Position ≤ 10, CTR > 1%. Track clicks and conversions. |
+| 6 | Small sample | Below the impression threshold. Collect more observations. |
+| 7 | Check duplicate rows before merging | Same query appears more than once. Separate devices, markets or date ranges. |
+
+Duplicate checks run first, followed by the impression threshold. Only unique queries meeting the threshold enter groups 1–5. Within each group, more impressions come first, followed by lower CTR for ties. Zero-click rows are counted separately. The report lists up to 25 candidates. Click **Select this query** to change the focus or return to editing and enter an exact **Target query** to put it first. If that query has no valid impressions, its performance stays unknown.
 
 Paste CSV or TSV into **GSC query table (GSC 查询表)** or click **Import file (导入文件)**. In the combined workflow, expand **Add GSC query table (添加 GSC 查询表)** first. Try this practice CSV in **Query screening (查询筛选)**.
 
@@ -52,7 +64,7 @@ lamp base size,,42,
 
 Enter `模拟 · Jan 1–28 · mobile · target page filter applied` in **Data scope (数据范围)**. The Chinese word `模拟` marks the practice data as simulated. Leave **Target query (目标查询词)** blank and click **Run local check (运行本地检查)**. Look for the first row with 240 impressions and zero clicks. Check the warnings at the end of the report for the skipped row with a missing click count.
 
-Replace the practice data and scope before using a real export. Preserve the original query text. Verify the actual landing page before proposing an edit. If you only have a page or date table, try a local check in the [Skills (技能图鉴)](workbench.md).
+For a comparison, use a scope such as `2026-01-01..2026-01-28 | US | mobile | /guide`. The four parts are the date range, market, device and page filter. Verify the actual landing page and resolve any mismatch before proposing an edit. Replace the practice data and scope before using a real export. Preserve the original query text. If you only have a page or date table, try a local check in the [Skills (技能图鉴)](workbench.md).
 
 ## 2. Inspect the target page
 
@@ -83,13 +95,24 @@ Expand **Record AI answers (记录 AI 回答)** and click **Add answer (添加�
 | Source URLs, one per line (来源网址，每行一条) | One URL per line, taken from the sources shown with that reply |
 | Fact check (事实核对) | After checking the evidence, select Correct (正确), Incorrect (有误), or Unverified (未核实) |
 
-For **Brand term (品牌词)**, enter the name you want to find in the answer text. Check aliases manually. A brand mention, a link to the target page, and factual accuracy are three separate observations.
+For **Brand term (品牌词)**, enter the name you want to find in the answer text. Matching ignores case and excludes names in explicit URLs. Check aliases manually. A brand mention, a link to the target page, and factual accuracy are three separate observations.
 
 - **Sources listed.** A citation counts when the full URL matches the target, ignoring the fragment after `#`. Review other pages, differing query parameters, and redirect links separately.
 - **Sources checked and none listed.** Tick **I checked the sources panel and found no citations (已核对来源面板，确认没有引用)**. An answer with a confirmed empty source list can count toward the denominator.
 - **Sources unchecked.** Leave the source field empty and the box unchecked. That record stays out of the denominator.
-- **Repeated answers.** Identical answers with the same sources in a group are deduplicated by default. To preserve independent repeats, give each record a distinct `id` in the input JSON. If a record includes `question`, it must match the main question.
+- **Review by row.** Use answer numbers to revisit mentions without a target citation, errors, unverified facts and excluded records. Other URLs on the same hostname are counted separately from outside hosts. An answer may cite several types of sources. Each group shows up to five leading external domains, counting each domain once per answer. A cited source may have no commercial interest in the topic.
+- **Repeated answers.** Identical answers with the same sources in a group are deduplicated by default. To preserve independent repeats, give each record a distinct `id` in the input JSON. Resolve inconsistent records with the same ID or conflicting accuracy labels on duplicate anonymous records. If a record includes `question`, it must match the main question.
 - **Comparing results.** The denominator is the number of answers with text and confirmed source information for the same engine, region, mode, and date. Unsampled engines remain unmeasured. Check site analytics separately for referral visits and conversions.
+
+## Optional · Check conversions on the landing page
+
+In **Single-page SEO** or **SEO + GEO**, expand **Add on-site conversions**. Supply all four fields together or leave all four blank. Use one analytics report with the same date, channel, device and landing page filters for both counts.
+
+- Use `goal` for the conversion goal, such as `booking_complete`. Supply `sessions` for sessions that began on this page, such as `"100"`. Use `convertingSessions` for sessions that met the goal at least once, such as `"3"`. Counting each session once gives a conversion rate of 3%.
+- For `outcomeScope`, use a value like `2026-01-01..2026-01-28 | Organic Search | mobile | /guide`. The second part is a channel. The final part must match the target path or full URL, including query parameters.
+- Write the counts as strings of nonnegative whole numbers. Converting sessions cannot exceed landing sessions. Zero landing sessions leave the rate unmeasured. Search clicks and event counts cannot substitute for sessions. These figures cannot establish that a query or citation caused a conversion.
+
+[Try two periods of booking data](marketing.md) to see how clicks can rise while the number of converting sessions stays flat.
 
 ## 5. Save the evidence and plan a follow-up
 

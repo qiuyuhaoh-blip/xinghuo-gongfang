@@ -15,6 +15,7 @@ Open **Search workflows**, choose **SEO + GEO** and click **Run the bookshop exa
 | Meta description | Missing | Present | The supplied page source changed |
 | Same query | 240 impressions, 0 clicks | 250 impressions, 3 clicks | CTR moved from 0% to 1.2% |
 | Answers citing the page | 1/2 | 1/2 | One answer in each sample cited the page |
+| Reading list requests by session | 3 / 100 (3%) | 3 / 150 (2%) | More landing sessions, with the same number of sessions that requested the list. Check the mobile form and event tracking |
 
 ![Sample comparison highlighting a new description and changes in search metrics.](../images/compare-en.png)
 
@@ -39,7 +40,15 @@ The numbers are fictional. Two observations like these cannot establish whether 
 2026-01-29..2026-02-25 | US | mobile | /guide
 ```
 
+For on-site goals, keep the goal, channel, device and landing page fixed. Use equal, consecutive or separated windows in chronological order with no overlap. Zero sessions in either window prevents a rate comparison. The denominator is landing sessions. Query clicks and AI answers have their own counts. See the [class booking walkthrough](marketing.md).
+
 ## CLI and agents
+
+The CLI `compare --sample` shows page, search and citation checks. The browser demo adds fictional reading list requests. To compare bookings from the terminal, run this pair of inputs.
+
+```sh
+node -e "const [before,after]=['before','after'].map(x=>require('./examples/marketing/'+x+'.json')); console.log(JSON.stringify({before,after}))" | node guild.mjs compare search --stdin --lang en
+```
 
 These examples run offline without starting a server.
 

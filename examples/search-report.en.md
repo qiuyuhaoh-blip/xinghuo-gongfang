@@ -17,7 +17,7 @@ This is an English translation of the [built-in sample report](search-report.md)
 
 ## 1. Screen the queries
 
-Three rows were supplied. One query has impressions and zero clicks. Investigate that query first.
+Three rows were supplied. One query has impressions and zero clicks. That row meets the default filter of at least 50 impressions, average position 10 or better and CTR at or below 1%. Confirm the landing page and review the search snippet. Use these thresholds to triage work, never to forecast clicks.
 
 | Query, translated | Clicks | Impressions | CTR | Average position |
 | --- | ---: | ---: | ---: | ---: |
@@ -69,6 +69,8 @@ Two answers had enough information to compare. They belong to one group. The nam
 | Engine · date · region label · mode | Cited target | Mentioned name | Correct | Incorrect | Unverified |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Example engine · Jan 29, 2026 · 中文 · Search | 1/2 | 1/2 | 1 | 0 | 1 |
+
+Answer 1 cited the target page. Answer 2 cited `other.example` and still needs a fact check. No answer cited another page on the same host or had a confirmed empty source list. One answer may contain several kinds of sources.
 
 The URL comparison ignores the fragment after `#`. Accuracy reflects the labels supplied by the reviewer. Check each answer and its source panel to confirm that the citation supports the claim.
 

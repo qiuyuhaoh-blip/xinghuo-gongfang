@@ -32,7 +32,9 @@ RUNTIME = {
     'world.mjs', 'workflow.mjs', 'workflow-ui.mjs', 'workflow.css',
     'i18n.mjs', 'i18n-shell.mjs', 'i18n-catalog.mjs', 'i18n-table.mjs',
     'i18n-workflow.mjs', 'workflow-input.mjs', 'workflow-report.mjs',
-    'comparison.mjs', 'comparison-view.mjs', 'i18n.css',
+    'batch.mjs', 'comparison.mjs', 'comparison-view.mjs', 'opportunities.mjs',
+    'outcomes.mjs', 'citation-evidence.mjs', 'marketing-report.mjs',
+    'i18n-queries.mjs', 'i18n-citations.mjs', 'i18n-outcomes.mjs', 'i18n.css',
 )}
 NOTICES = {'LICENSE', 'THIRD_PARTY_NOTICES.md'}
 

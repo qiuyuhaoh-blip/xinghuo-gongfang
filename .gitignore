@@ -26,6 +26,7 @@ dist/
 *.input*.json
 *.result*.json
 *.comparison*.json
+/batch*.json
 /pair.json
 /before.json
 /after.json

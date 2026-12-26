@@ -1,15 +1,23 @@
 // A deterministic, offline protocol shared by the browser and command-line agents.
-import {readPage, inspectPage, queryRows, isSearchTable, resolveCanonical} from './lab.mjs'
+import {searchEvidence,queryFields,bands,scopeWarning,thresholds} from './opportunities.mjs'
+import {citationEvidence} from './citation-evidence.mjs'
+import {outcomeLimits,evaluateOutcomes} from './outcomes.mjs'
+import {labels as outcomeLabels} from './i18n-outcomes.mjs'
+import {marketingLines} from './marketing-report.mjs'
+import {readPage, inspectPage, isSearchTable, resolveCanonical} from './lab.mjs'
 
 const stages = {
-  queries: ['查询筛选','seo-google','查找有展示的查询，优先看零点击且展示较多的行。','记录查询、期间、市场和设备，再用精确页过滤验证归属。'],
+  queries: ['查询筛选','seo-google','按展示、排名与点击率筛选，指定查询优先。','记录查询、期间、市场和设备，再用精确页过滤验证归属。'],
   page: ['页面诊断','seo-page','读标题、摘要、H1、链接、图片、索引指令和结构化数据。','对照实际渲染、HTTP 响应头和站点选定的规范页。'],
   answer: ['答案依据','seo-geo','固定原问题，找一段可追溯的原文，标出适用条件。','逐句核实是否真的回答问题。原文未支持的结论留空。'],
   citations: ['引用核对','seo-mk-ai','按引擎、地区、模式和日期对比回答里的来源网址。','逐条回看实际回答与来源面板，检查引用是否支持该说法。'],
   review: ['复查计划','seo-drift','先核实证据，每次仅试一处可回退的改动。','保留原值和差异稿。经批准并确认生效后，按相同口径复查。']
 }
 
+const outcomeFields=Object.keys(outcomeLimits)
+const rules=Object.keys(queryFields)
 const inputs = {
+  ...queryFields,...outcomeLabels,
   url:'目标页完整 HTTP(S) URL，仅用于匹配，不会访问',
   page:'HTML 源码或 Markdown 正文，最多 100 万字符',
   keyword:'目标查询词，缺省时按查询表选候选',
@@ -29,10 +37,10 @@ function define(name, required, optional, ids) {
     })}
 }
 export const workflows = {
-  search:define('SEO + GEO',['url','page','question'],['keyword','gsc','scope','brand','observations'],['queries','page','answer','citations','review']),
-  seo:define('单页 SEO',['url','page'],['keyword','gsc','scope'],['queries','page','review']),
+  search:define('SEO + GEO',['url','page','question'],['keyword','gsc','scope',...rules,...outcomeFields,'brand','observations'],['queries','page','answer','citations','review']),
+  seo:define('单页 SEO',['url','page'],['keyword','gsc','scope',...rules,...outcomeFields],['queries','page','review']),
   geo:define('GEO 引用',['url','page','question'],['brand','observations'],['answer','citations','review']),
-  queries:define('查询筛选',['gsc'],['scope','keyword'],['queries','review'])
+  queries:define('查询筛选',['gsc'],['scope','keyword',...rules],['queries','review'])
 }
 
 const target='https://bookshop.example/guides/reading-lamp'
@@ -77,21 +85,16 @@ function address(raw) {
     return u.href
   }catch{throw Error('请检查网址，需为不含账号和密码的完整 HTTP(S) 地址。')}
 }
-function searchEvidence(gsc,keyword,scope,warnings){
-  const rows=queryRows(gsc,warnings)
-  const usable=rows.filter(r=>r.query&&Number.isSafeInteger(r.clicks)&&Number.isSafeInteger(r.impressions)&&r.clicks<=r.impressions)
-  const skipped=rows.length-usable.length
-  if(skipped)warnings.push(skipped+' 行缺少查询、数字无效或不完整，未参与筛选。')
-  if(!scope)warnings.push('未提供查询时段和筛选条件，先确认数据范围。')
-  const ranked=usable.filter(r=>r.impressions>0).sort((a,b)=>Number(b.clicks===0)-Number(a.clicks===0)||b.impressions-a.impressions)
-  const matches=keyword?ranked.filter(r=>r.query===keyword):ranked
-  const best=matches[0]
-  if(keyword&&!best)warnings.push('指定查询未见有效展示行，表现未知。')
-  if(best&&ranked.filter(r=>r.query===best.query).length>1)warnings.push('同一查询有多行，当前只列单行。请核实筛选范围，不要直接相加。')
-  const candidate=r=>({...r,ctr:r.clicks/r.impressions})
-  return {scope:scope||null,rows:rows.length,skipped,zeroClick:ranked.filter(r=>r.clicks===0).length,
-    focus:best?candidate(best):null,top:ranked.slice(0,5).map(candidate)}
+function firstSentence(paragraph){
+  // Preserve common abbreviations, times and decimal amounts in the source.
+  for(const match of paragraph.slice(0,192).matchAll(/[。！？]|[.!?](?=\s|$)/gu)){
+    const text=paragraph.slice(0,match.index+1)
+    if(match[0]==='.'&&/(?:^|\s)(?:(?:\p{L}\.)+|Dr\.|Prof\.|Mrs?\.|Ms\.|vs\.|etc\.)$/iu.test(text))continue
+    return text
+  }
+  return paragraph
 }
+
 function pageEvidence(page,url,keyword,warnings){
   const {issues,h1,links,missingAlt}=inspectPage(page,warnings,{url,keyword})
   const noindex=page.robots.some(s=>/(^|[\s,;:])(?:noindex|none)\b/i.test(s))
@@ -104,8 +107,9 @@ function pageEvidence(page,url,keyword,warnings){
     const title=page.titles[0]||''
     if(!title&&page.titles.length<=1&&h1.length===1)changes.push({field:'title',before:title,after:cut(h1[0].text,140),basis:'H1'})
     if(!page.desc[0]&&page.paragraphs[0]&&page.desc.length<=1){
-      const excerpt=page.paragraphs[0].split(/(?<=[。！？])|(?<=[.!?])\s+/u)[0]
-      if(excerpt.length<=190)changes.push({field:'description',before:page.desc[0]||'',after:excerpt,basis:'正文第 1 段首句'})
+      const excerpt=firstSentence(page.paragraphs[0])
+      const units=excerpt.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{Script=Latin}\p{Script=Hangul}\p{Script=Cyrillic}]+/gu)
+      if(units?.length>=4&&excerpt.length<=190&&!/^(?:立即购买|立即預訂|立即購買|加入购物车|加入購物車|了解更多|查看更多|立即注册|今すぐ購入)[！。!]*$/u.test(excerpt))changes.push({field:'description',before:page.desc[0]||'',after:excerpt,basis:'正文第 1 段首句'})
     }
   }
   return {format:page.format,hasHead:page.hasHead,title:page.titles[0]||null,description:page.desc[0]||null,
@@ -149,43 +153,6 @@ function answerEvidence(page,question){
   return {question,source:best,basis:!best?'missing':best.shared.length?'literal':'first_paragraph',verified:false}
 }
 
-function citationEvidence(records,question,url,brand,warnings){
-  if(!Array.isArray(records)||records.length>100)throw Error('observations 应为同一问题的回答数组，每次最多 100 条。')
-  const seen=new Set(), groups=new Map(), observations=[]
-  let incomplete=0
-  for(const [i,row] of records.entries()){
-    if(!row||typeof row!=='object'||Array.isArray(row))throw Error('第 '+(i+1)+' 条回答格式不正确。')
-    const engine=text(row.engine,'engine',100),date=text(row.date,'date',10)
-    const region=text(row.region,'region',80)||'未指定',mode=text(row.mode,'mode',80)||'未指定'
-    const answer=text(row.answer,'answer',16000),id=text(row.id,'id',80)
-    if(row.question!==undefined&&text(row.question,'question')!==question)throw Error('回答与固定问题不一致，请拆分不同题目。')
-    if(row.correct!=null&&typeof row.correct!=='boolean')throw Error('correct 只能是 true、false 或 null。')
-    if(!engine||!answer||!date||row.citations==null){incomplete++;continue}
-    if(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)
-      throw Error('采样日期须为有效的 YYYY-MM-DD。')
-    if(!Array.isArray(row.citations)||row.citations.length>100)throw Error('citations 须为网址数组，无引用请填 []，未知时省略。')
-    const urls=[...new Set(row.citations.map(v=>address(text(v,'citations',2000))))]
-    const key=JSON.stringify([engine,date,region,mode])
-    const fingerprint=JSON.stringify([key,id||[answer,[...urls].sort()]])
-    if(seen.has(fingerprint)){warnings.push('同组内重复回答已跳过。独立的重复实验请提供不同的 id。');continue}
-    seen.add(fingerprint)
-    const cited=urls.includes(url)
-    const mentioned=brand?answer.toLowerCase().includes(brand.toLowerCase()):null
-    const source={engine,date,region,mode}
-    const group=groups.get(key)||{...source,valid:0,cited:0,mentioned:brand?0:null,correct:0,incorrect:0,unverified:0}
-    group.valid++
-    if(cited)group.cited++
-    if(mentioned)group.mentioned++
-    group[row.correct==null?'unverified':row.correct?'correct':'incorrect']++
-    groups.set(key,group)
-    observations.push({...source,id:id||null,row:i+1,cited,mentioned,correct:row.correct??null,urls})
-  }
-  if(incomplete)warnings.push(incomplete+' 条回答缺少引擎、日期、原文或来源记录，不计入分母。')
-  return {status:observations.length?'observed':'unmeasured',brand:brand||null,questionType:!brand?'unknown':
-    question.toLowerCase().includes(brand.toLowerCase())?'branded':'unbranded',
-    valid:observations.length||null,incomplete,groups:[...groups.values()],observations}
-}
-
 const md=s=>flat(String(s)).replace(/[\\`*_{}\[\]()<>|~!&#]/g,c=>'&#'+c.charCodeAt(0)+';')
 function renderReport(result){
   const {sample,workflow,steps,focus,facts,warnings,next}=result
@@ -196,7 +163,7 @@ function renderReport(result){
   if(focus.keyword)lines.push('查询　'+md(focus.keyword))
   if(focus.question)lines.push('固定问题　'+md(focus.question))
   if(queries?.scope)lines.push('数据范围　'+md(queries.scope))
-  lines.push('## 优先处理',md(next.instruction))
+  lines.push('## 优先处理',md(next.instruction),...marketingLines(result,md))
   for(const [i,s] of steps.entries()){
     lines.push('## '+(i+1)+' · '+s.title,md(s.finding))
     if(s.id==='queries'&&queries?.top.length){
@@ -227,7 +194,7 @@ export function handoff(result) {
   if(result.status!=='review')throw Error('材料不全，未提交给模型。')
   if(result.markdown.length>85000)throw Error('报告超过模型上限，请导出并挑选必要的部分。')
   const goal='复核所附'+workflows[result.workflow].name+'报告。'+result.next.instruction+
-    (result.next.action==='check_indexing'?' 仅列技术核实步骤，暂不改写。':' 依据报告列一处可回退的改动和验证方法，材料不足就列出缺口。')
+    (result.next.action==='check_indexing'?' 仅列技术核实步骤，暂不改写。':result.next.action==='review'?' 依据报告列一处可回退的改动和验证方法，材料不足就列出缺口。':'')
   return {material:result.markdown,goal,context:'星火工坊 · 本地报告',sample:result.sample,
     url:result.focus.url||'',keyword:result.focus.keyword||'',deck:[...result.deck]}
 }
@@ -241,7 +208,7 @@ export function runWorkflow(id,raw={}){
   const data={}
   for(const key of Object.keys(def.inputs)){
     if(key==='observations'||key==='sample')continue
-    data[key]=text(raw[key],key,({url:2000,page:1000000,gsc:1000000,brand:120})[key])
+    data[key]=text(raw[key],key,({url:2000,page:1000000,gsc:1000000,brand:120,...outcomeLimits})[key])
   }
   if(data.url)data.url=address(data.url)
   const missing=def.required.filter(k=>!data[k])
@@ -250,27 +217,36 @@ export function runWorkflow(id,raw={}){
   if(data.page&&/^https?:\/\/\S+$/i.test(data.page))throw Error('page 需要页面源码或正文，网址只填入 url。')
   if(data.page&&isSearchTable(data.page))throw Error('请把查询表放入 gsc，page 需要页面源码或正文。')
   const doc=data.page?readPage(data.page):null
+  if(url&&Object.hasOwn(def.inputs,'goal')){
+    const outcomes=evaluateOutcomes(raw,url)
+    if(outcomes)facts.outcomes=outcomes
+  }
+  if(id==='geo'&&doc&&url)facts.indexGate=pageEvidence(doc,url,'',[]).gate
   const steps=def.steps.map(step=>{
     let state='done',finding=''
     switch(step.id){
       case 'queries':{
         if(!data.gsc){
+          thresholds(data)
           state=id==='queries'?'waiting':'unmeasured'
           finding='未提供查询表。保留流量未知，不推定目标页排名。'
           break
         }
-        const q=facts.queries=searchEvidence(data.gsc,data.keyword,data.scope,warnings)
+        const q=facts.queries=searchEvidence(data,warnings)
         const r=q.focus
         finding=`共 ${q.rows} 行，${q.zeroClick} 行有展示且零点击。`+(r?
           `优先核对「${cut(r.query,130)}」，${r.clicks} 点击 / ${r.impressions} 展示。`:'没有可排序的目标行，先核对导出范围。')
-        if(!r)state='review'
-        if(!data.keyword&&r)data.keyword=cut(r.query,400)
+        if(!r||q.pageMatch===false||q.band==='duplicate')state='review'
+        if(!data.keyword&&r&&q.pageMatch!==false&&q.band!=='duplicate')data.keyword=cut(r.query,400)
         warnings.push('仅按查询表可见行筛选。候选词与网址的归属、站内访问和成交需要分别取证。')
         break
       }
       case 'page':{
         if(!doc||!url){state='waiting';finding='请补齐网址和页面内容，才能对照规范页。';break}
-        const p=facts.page=pageEvidence(doc,url,data.keyword,warnings)
+        const q=facts.queries
+        const unsafe=q&&(!q.focus||q.pageMatch===false||q.band==='duplicate')
+        const p=facts.page=pageEvidence(doc,url,unsafe?'':data.keyword,warnings)
+        if(unsafe||['position','sample','monitor','visibility'].includes(q?.band))p.changes=[]
         finding=`${p.format} · ${p.h1.length} 个 H1，${p.missingAlt} 张图缺 alt，${p.links.internal} 条同源或相对链接，${p.issues.length} 项待核。`
         if(p.issues.length||p.gate)state='review'
         warnings.push('源码检查无法确认公开响应、渲染、收录或排名。JSON-LD 能解析也需对照页面事实。')
@@ -288,11 +264,11 @@ export function runWorkflow(id,raw={}){
       }
       case 'citations':{
         if(!url||!question){state='waiting';finding='先固定问题和目标网址。';break}
-        const c=facts.citations=citationEvidence(raw.observations??[],question,url,brand,warnings)
+        const c=facts.citations=citationEvidence(raw.observations??[],question,url,brand,warnings,{text,address})
         state=c.valid?'done':'unmeasured'
         finding=c.valid?`取得 ${c.valid} 条可核对的回答，按 ${c.groups.length} 组分别统计。`:
           '尚未测量实际引用。用原问题在新会话采样，记录时间、模式、地区、回答原文及来源链接。'
-        if(c.groups.some(g=>g.incorrect))state='review'
+        if(c.reviewRows.incorrect.length||c.incomplete&&c.valid)state='review'
         break
       }
       case 'review':
@@ -304,12 +280,21 @@ export function runWorkflow(id,raw={}){
     }
     return {...step,state,finding}
   })
-  const gate=facts.page?.gate
+  const gate=facts.page?.gate||facts.indexGate
+  const {queries:q,citations:c,answer:a}=facts
   const next=missing.length?{action:'supply',fields:missing,instruction:'请补充 '+missing.map(k=>def.inputs[k]).join('、')+'，保留原有材料后重跑。'}:
     gate?{action:'check_indexing',instruction:gate==='noindex'?'发现 noindex 或 none。先核实是否有意排除收录，并检查线上响应头，暂缓文案改动。':'先核对规范页与目标网址是否应当合并，暂缓文案改动。'}:
+    c?.reviewRows.incorrect.length?{action:'verify_claim',instruction:'有回答被标为有误。先找出原话和来源，逐项对照页面事实，保留更正依据。'}:
+    q?.pageMatch===false?{action:'check_export',instruction:scopeWarning}:
+    q?.band==='duplicate'?{action:'check_export',instruction:bands.duplicate[1]}:
+    q&&!q.focus?{action:'check_export',instruction:'请核对查询的导出范围、缺行和日期后再筛选。'}:
     id==='queries'?{action:facts.queries.focus?'map_page':'check_export',instruction:facts.queries.focus?'用候选查询反查实际落地页，取得该页源码后运行 seo。':'请核对查询的导出范围、缺行和日期后再筛选。'}:
-    facts.citations?.groups.some(g=>g.incorrect)?{action:'verify_claim',instruction:'有回答被标为有误。先找出原话和来源，逐项对照页面事实，保留更正依据。'}:
+    c?.excluded.some(r=>r.missing.includes('citations'))?{action:'check_sources',instruction:'先补齐回答的来源记录。没有核实的来源不要填成零引用。'}:
     facts.citations?.status==='unmeasured'?{action:'sample_answers',instruction:'先核实原文，再用固定问题采样。未取得真实回答时只交付准备度检查。'}:
+    a?.basis==='first_paragraph'?{action:'verify_answer',instruction:'候选段落缺少问题关键词，先人工核实原文能否回答问题。'}:
+    c?.valid&&c.groups.every(g=>g.unverified===g.valid)?{action:'verify_sources',instruction:'回看来源页，逐句核实回答与原文，标出错误或缺失的条件。'}:
+    c?.valid&&!c.groups.some(g=>g.cited)?{action:'citation_gap',instruction:'对照实际引用的页面和自己的原文，为同题补一段有事实依据、可独立理解的答案，再按原条件复查。'}:
+    q?.band&&q.band!=='snippet'?{action:q.band==='position'?'check_export':q.band==='content'?'review':'observe',instruction:bands[q.band][1]}:
     {action:'review',instruction:facts.page?.changes.length?'核对下方差异稿与原文，确认页面意图一致再决定是否采用。':'结合原始材料逐项复核。仅在确有缺口时拟一处改动，保留回退值。'}
   const result={schemaVersion:1,workflow:id,sample,usesModel:false,status:missing.length?'waiting':'review',
     focus:{url:url||null,keyword:data.keyword||null,question:question||null},steps,facts,warnings,next,

@@ -62,7 +62,8 @@ try{
   for(const code of Object.keys(languages)){
     await lang(code)
     assert.equal(await at('html').getAttribute('lang'),code)
-    assert.equal(await at('#wfComparison table').count(),3)
+    assert.equal(await at('#wfComparison table').count(),4)
+    assert.match(await at('#wfComparison .wfNext').innerText(),/3 \/ 100 .+ → 3 \/ 150/)
     assert.equal(await at('.wfStats b').last().textContent(),'1 / 2')
     if(['en','fr','de','es','pt-BR','ko'].includes(code)){
       const text=await at('#app').innerText()
@@ -75,6 +76,8 @@ try{
   await lang('en')
   const trial=await download('exportDiff')
   assert.equal(trial.sample,true)
+  assert.equal(trial.sections.outcomes.followUp.action,'inspect_path')
+  assert.equal(trial.sections.outcomes.followUp.convertingDelta,0)
   assert.equal(trial.sections.queries.rows[1].after,3)
   await at('#wfComparison').evaluate(el=>el.scrollIntoView({block:'start'}))
   await shot('compare-en')

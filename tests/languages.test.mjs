@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Readable} from 'node:stream'
 import {languages,locale,resolveLocale,setLocale,t} from '../public/i18n.mjs'
+import queries from '../public/i18n-queries.mjs'
+import citations from '../public/i18n-citations.mjs'
+import outcomes from '../public/i18n-outcomes.mjs'
 import shell from '../public/i18n-shell.mjs'
 import table from '../public/i18n-table.mjs'
 import workflow from '../public/i18n-workflow.mjs'
@@ -28,7 +31,7 @@ test('preferred locales respect order, regional variants and explicit choices',(
 
 test('every translation has all eight alternatives and the expected substitutions',()=>{
   const slots=s=>s.match(/\{\d+\}/g)?.sort()||[]
-  for(const dictionary of [shell,table,workflow]){
+  for(const dictionary of [shell,table,workflow,queries,citations,outcomes]){
     for(const [key,values] of Object.entries(dictionary)){
       assert.equal(values.length,8,key)
       for(const value of values){
@@ -82,4 +85,20 @@ test('language selection affects the offline report only and does not leak betwe
   assert.equal(locale(),'zh-CN')
   assert.equal((await run('flow','search','--sample','--lang','none'))[0],1)
   assert.equal((await run('play','--confirm','--lang','ja'))[0],1)
+})
+
+test('agents can discover the same inputs and step IDs in all nine languages',async()=>{
+  for(const lang of Object.keys(languages)){
+    const lines=[]
+    const code=await runCLI(['flows','--lang',lang,'--json'],{port:-1,stdout:v=>lines.push(v),stderr:assert.fail})
+    assert.equal(code,0)
+    const {workflows:defs,inputRules,exitCodes}=JSON.parse(lines[0])
+    assert.equal(exitCodes[3],'waiting')
+    assert.equal(inputRules.minImpressions.default,'50')
+    assert.deepEqual(inputRules.outcomeFields.allOrNone,['goal','sessions','convertingSessions','outcomeScope'])
+    assert.deepEqual(defs.search.steps.map(s=>s.id),['queries','page','answer','citations','review'])
+    assert.ok(defs.search.inputs.goal)
+    if(!['zh-CN','zh-TW','ja'].includes(lang))assert.doesNotMatch(lines[0],/\p{Script=Han}/u,lang)
+    assert.equal(locale(),'zh-CN')
+  }
 })

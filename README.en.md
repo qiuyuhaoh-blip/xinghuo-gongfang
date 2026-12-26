@@ -2,9 +2,9 @@
 
 # Xinghuo Gongfang (星火工坊)
 
-**A local workbench for search engine optimization (SEO) and generative engine optimization (GEO).** Find queries that get impressions but no clicks, inspect the page that appeared, and check whether AI answers actually cite it. You and your AI agent can work from the same evidence.
+**A local workbench for search engine optimization (SEO) and generative engine optimization (GEO).** Prioritize search queries, inspect a landing page, check citations in AI answers and see how many sessions led to a booking or sale. You and your AI agent can review the same evidence.
 
-[User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [Compare two checks](docs/en/compare.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
+[User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [Marketing walkthrough](docs/en/marketing.md) · [Compare two checks](docs/en/compare.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
 
 ## Try it in English
 
@@ -35,6 +35,12 @@ node guild.mjs flow search --sample --lang en
 node guild.mjs compare search --sample --lang en
 ```
 
+## More clicks. More bookings?
+
+[Try the marketing walkthrough](docs/en/marketing.md) with a query table and two ready-to-import snapshots for a fictional pottery studio. A query with 400 impressions and two clicks outranks one with 900 impressions and no clicks. The first appears closer to the top of search results and has a click-through rate of just 0.5%. Choose it in **Query screening**, select **Continue to single-page SEO**, check the landing page and then select **Continue to SEO + GEO**.
+
+In the second period, clicks rise from 2 to 8 and AI citations from 1/3 to 2/3. Expand **Add on-site conversions** and check the booking goal. Exactly three sessions led to bookings in each period. The walkthrough explains how to decide between another copy edit and a check of the booking process.
+
 ## Choose a language
 
 Use the globe in the header or open **Settings → Language**. The app supports English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch and Português (Brasil). Your browser stores your choice locally. The interface, skills, unedited demo and search report explanations follow the selection. Source text, existing tasks, model answers and individual skill quick checks keep their original wording. The [English guide](docs/en/README.md) and [Chinese guide](docs/README.md) link to one another chapter by chapter.
@@ -57,7 +63,7 @@ Open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Keep **
 | **GEO** · One of two simulated answers cites the guide. | Compare the source URL with the target and read the answer against the original passage. Missing observations leave citations unmeasured. |
 | **Follow-up** · A local check can identify an edit worth testing. | Save the old value and effective date. Compare equivalent periods and repeat the same question under the same conditions. Use the [review log](examples/review-log.en.md). |
 
-Select **Try a before-and-after comparison** in the sample report. The second page has a description, clicks rise from 0 to 3 and citations stay at 1/2. These numbers are fictional. [Compare two checks](docs/en/compare.md) explains why a change in clicks alone cannot prove that your edit worked.
+Select **Try a before-and-after comparison** in the sample report. The second page has a description, clicks rise from 0 to 3 and citations stay at 1/2. Landing sessions rise from 100 to 150, but only three sessions in each period request a reading list. These numbers are fictional. [Compare two checks](docs/en/compare.md) explains why a change in clicks alone cannot prove that your edit worked.
 
 ## Choose a starting point
 
@@ -67,6 +73,7 @@ Select **Try a before-and-after comparison** in the sample report. The second pa
 | Review a page for search | [Single-page SEO (单页 SEO)](docs/en/search.md) | Full URL and HTML, or Markdown for a text-only review |
 | Separate name mentions, citations and factual accuracy | [GEO citations (GEO 引用)](docs/en/bookshop.md) | URL, page text and a fixed question. Add answers and their sources to measure citations. |
 | Work through all five steps | [SEO + GEO](docs/en/search.md) | URL, page and question. Query data and recorded answers are optional. |
+| Measure conversions on a landing page | [Single-page SEO or SEO + GEO](docs/en/marketing.md) | Conversion goal, landing sessions, converting sessions and the scope of those counts |
 | Recheck an edit | [Follow-up comparison](docs/en/compare.md) | Previous and current input JSON from the same workflow |
 | Review drafts, analyze ad exports or combine tasks | [Skills (技能图鉴) and AI table (AI 牌桌)](docs/en/workbench.md) | A draft, a report or the output of a previous check |
 | Reuse articles and exports | [Library (资料库)](docs/en/library.md) | Redacted local files in the [sample formats](examples/library/) |
@@ -75,13 +82,16 @@ Select **Try a before-and-after comparison** in the sample report. The second pa
 
 An agent with terminal access can run the offline workflow directly. Try this prompt from the repository root.
 
-> Read AGENTS.en.md and run `node guild.mjs flows --json`. Use the search workflow with examples/search.en.json. Explain in English which query to check first, quote the supporting passage, count answers that cite the target page, and propose one reversible edit. List what remains unknown and how to recheck it. This is a simulation. Stay offline and do not publish anything.
+> Read AGENTS.en.md and run `node guild.mjs flows --json --lang en`. Use the search workflow with examples/search.en.json. Explain in English which query to check first, quote the supporting passage, count answers that cite the target page, and propose one reversible edit. List what remains unknown and how to recheck it. This is a simulation. Stay offline and do not publish anything.
 
 To inspect the structured result yourself in a macOS or Linux shell, run the following command.
 
 ```sh
 node guild.mjs flow search --stdin --lang en --json < examples/search.en.json
+node guild.mjs batch --sample --json --lang en
 ```
+
+The second command runs a fictional batch. For your own batch, send 1 to 25 jobs through standard input. Keep real and simulated jobs in separate batches. See the [worked example](docs/en/marketing.md).
 
 The agent can follow `steps`, cite `facts` and read `next.action` to decide when to pause. See the [agent guide](docs/en/agents.md) for input formats, PowerShell instructions and exit codes, the [agent instructions](AGENTS.en.md) for operating rules and the [skill reference](docs/en/skill.md) for command examples.
 

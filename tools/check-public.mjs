@@ -11,7 +11,7 @@ const git = (...args) => execFileSync('git', args, {cwd: root, maxBuffer: 16 * 1
 const entries = git('ls-files', '--stage', '-z').toString().split('\0').filter(Boolean)
 const allowedData = new Set(['articles.jsonl', 'queries.csv', 'daily.csv', 'targets.csv'].map(f => 'examples/library/' + f))
 const sampleEmail = /^(?:test@example\.invalid|p@example\.org|private@example\.com|pass@bookshop\.example|password@example\.org)$/
-const privateFiles = /(^|\/)(?:data|qa|reports?|outputs?|downloads|backups?|node_modules|dist|[^/]+\.app)\/|(^|\/)\.env[^/]*$|\.(?:db(?:-wal|-shm)?|sqlite[^/]*|log|pem|p12|pfx|key|xlsx?|tsv|csv|jsonl|zip|dmg|numbers|tar|gz|(?:input|result|comparison)(?: \(\d+\))?\.json)$|^(?:pair|before|after)\.json$|^(?:search|seo|geo|queries)(?: \(\d+\))?\.md$/i
+const privateFiles = /(^|\/)(?:data|qa|reports?|outputs?|downloads|backups?|node_modules|dist|[^/]+\.app)\/|(^|\/)\.env[^/]*$|\.(?:db(?:-wal|-shm)?|sqlite[^/]*|log|pem|p12|pfx|key|xlsx?|tsv|csv|jsonl|zip|dmg|numbers|tar|gz|(?:input|result|comparison)(?: \(\d+\))?\.json)$|^(?:pair|before|after|batch[^/]*)\.json$|^(?:search|seo|geo|queries)(?: \(\d+\))?\.md$/i
 const rules = [
   ['personal path', /(?:\/(?:Users|Volumes)\/|\/home\/[\w.-]+\/|[a-z]:\\Users\\|\/(?:private\/)?var\/folders\/)/i],
   ['store hostname', /[a-z0-9-]+\.myshopify\.com\b/i],

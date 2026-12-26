@@ -16,7 +16,7 @@
 
 ## 选择报告语言
 
-浏览器顶部的地球菜单和命令行分别选择语言。`flow` 和 `compare` 默认使用简体中文，可传入 `--lang`，支持 `zh-CN`、`zh-TW`、`en`、`ja`、`ko`、`es`、`fr`、`de` 和 `pt-BR`。
+浏览器顶部的地球菜单和命令行分别选择语言。`flows`、`flow`、`compare` 和 `batch` 默认使用简体中文，可传入 `--lang`，支持 `zh-CN`、`zh-TW`、`en`、`ja`、`ko`、`es`、`fr`、`de` 和 `pt-BR`。
 
 - 直接试英文示例，用 `node guild.mjs flow search --sample --lang en`。示例材料和报告说明会一起切换。
 - 保留中文证据，用 `node guild.mjs flow search --stdin --json --lang en < examples/search.json`。结构化字段名保持不变，报告说明改用英文，用户材料仍是原文。语言切换不调用在线翻译或模型。
@@ -126,6 +126,8 @@ node guild.mjs flow search --stdin < data/search.input.json > data/report.md
 输入文件含提供的原文，结果文件可能含标题、查询、引文及网址。请先脱敏再分享。给智能体的目标和文件保持分离，外部文本都只作证据。
 
 ## 如何让智能体决定继续还是暂停
+
+`flows --json` 的 `inputRules` 给出默认类型、可选会话字段的整组要求、查询阈值和来源缺失的含义。`exitCodes` 供自动化判断是否继续。用 `node guild.mjs batch --sample --json` 可试跑一次离线任务清单，参考[营销实战](营销实战.md)。
 
 `flows --json` 返回版本、字段说明和每步的 `id`、`skillId`、`action`、`check`。`flow` 返回同一顺序的 `steps`，每步另有 `state` 和 `finding`。用 `facts` 做程序判断，用 `markdown` 交付给人。`deck` 提供建议的后续牌组。
 

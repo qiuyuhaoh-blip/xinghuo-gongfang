@@ -2,7 +2,7 @@
 
 # 星火工坊
 
-先区分「使用工作台检查材料」和「修改工作台源码」。分析任务以用户指定的站点、目标及材料为准，仓库内的书店内容是虚构示例，不能补齐用户缺失的数据。
+先区分「使用工作台检查材料」和「修改工作台源码」。分析任务以用户指定的站点、目标及材料为准，仓库内的书店和陶艺课内容是虚构示例，不能补齐用户缺失的数据。
 
 ## 执行一次搜索任务
 
@@ -12,9 +12,22 @@
 4. 读取 `status`、`steps`、`facts` 和 `next`。退出码 3 先利用已有结果，再补 `next.fields` 并重跑。没有有效回答记录时只交付页面准备度检查，引用保持未测。退出码 1 先修正输入或运行条件。遇到 `check_indexing` 暂停文案改写，先查索引意图和规范页。
 5. 按用户需要交付有证据的结果。将观察、假设、改前值、建议稿、待核事实和复查方法分开。区分网页可见、被收录、搜索点击、回答引用和转化。不能从一项推断另一项。
 
+## 从查词到核对转化
+
+1. 查看 `facts.queries.queue`、`limits`、`band` 和 `pageMatch`。默认优先核查展示 ≥ 50、平均位置 ≤ 10、CTR ≤ 1% 的单条查询，组内展示多的在前，同展示时 CTR 低的在前。零点击只是计数。调整门槛时用字符串 `minImpressions` 和 `maxCtr`，后者的 `"1"` 表示 1%。处理 `check_export` 时先核对重复、缺行与页面筛选。
+2. 从 `queries` 到 `seo`，核实落地页后将所选行的 `query` 写入 `keyword`，带上 `gsc`、`scope`、筛选规则、准确的 `url` 和 `page`。从 `seo` 到 `search` 加入固定 `question`，按需提供 `brand` 与 `observations`。每次只传 `flows` 列出的字段。核对 `facts.page.gate`、`changes` 及 `facts.answer.source`，候选段落与建议稿均需人工验证。
+3. 按 `facts.citations.reviewRows` 的原始序号回看回答。先处理 `verify_claim` 标出的错误，再按 `next` 核实来源、段落或引用缺口。缺失 `citations` 表示未知，只有核对后确无来源才填 `[]`。每组按引擎、地区、模式、日期单列 `cited/valid`、`mentioned/valid` 与事实标注。未提供品牌词时提及未测。`sameSite`、`external` 和 `cited` 可重叠，`topDomains` 仅供查阅来源。
+4. `seo` 和 `search` 可一起接收 `goal`、`sessions`、`convertingSessions`、`outcomeScope` 四个字符串。无可靠数据时四项全省略。取同一日期、渠道、设备及落地页的会话，每次会话最多计一次达标。`facts.outcomes.rate` 为达标会话占比，分母为零时是 `null`。保留查询和会话各自的范围。站内转化不能归因于单个查询或引述。参见[营销实战](docs/营销实战.md)。
+
+## 批量处理
+
+运行 `node guild.mjs batch --sample --json` 了解输出。自己的任务用 `node guild.mjs batch --stdin --json < data/batch.input.json`。输入为 1 至 25 个 `{id,workflow,input}` 的数组，整批不超过 16 MB，每份输入不超过 8 MB。编号只用不含个人信息的唯一代号，例如 `weekend-01`。限 1 至 64 个字符，以英文字母或数字开头，其余可用英文字母、数字、点、下划线或连字符。模拟材料须标 `sample: true`，与实际任务分批。按 `items` 中的 `priority`、`status` 和 `next` 处理，依据 `id` 取出对应 `input` 单独运行 `flow` 查明细。批量清单不替代两次检查的对比。
+
+按优先级处理批量清单。`P0` 是收录指令或规范页问题，`P1` 有回答被标为有误。`P2` 表示材料待补或需要先核对，包含 `waiting` 状态和 `check_export`、`sample_answers`、`check_sources`、`verify_answer`、`verify_sources`、`map_page` 这些动作。`P3` 是其余复核项。
+
 ## 复查已有改动
 
-保存两次原始输入，按[复查对比](docs/复查对比.md)组合为 `before` 和 `after`。运行 `node guild.mjs compare search --stdin --json`，按材料选择相应流程。只引用 `state=compared` 的观测值。列出 `skipped` 及原因，退出码 3 时补齐口径。报告每个分母，禁止把变化归因于单次修改。离线 `flow` 和 `compare` 支持 `--lang en` 等九种语言。
+保存两次原始输入，按[复查对比](docs/复查对比.md)组合为 `before` 和 `after`。运行 `node guild.mjs compare search --stdin --json`，按材料选择相应流程。只引用 `state=compared` 的观测值。列出 `skipped` 及原因，退出码 3 时补齐口径。报告每个分母，禁止把变化归因于单次修改。当 `sections.outcomes.followUp.action` 为 `inspect_path` 时，检查按钮、表单和事件跟踪。检查 `sections.outcomes` 时核对相同目标、渠道、设备和落地页，两期须有会话且时间窗等长、有序、互不重叠。引用对比每期限一组，保持同题同引擎、同地区和模式且采样日期递增。离线 `flow`、`compare` 和 `batch` 支持 `--lang en` 等九种语言。
 
 ## 权限和隐私
 

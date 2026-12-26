@@ -1,0 +1,50 @@
+{
+  "sample": true,
+  "scope": "2026-01-01..2026-01-28 | US | mobile | /classes/weekend",
+  "minImpressions": "50",
+  "maxCtr": "1",
+  "gsc": "Top queries,Clicks,Impressions,Position\npottery ideas,0,900,14.2\nweekend pottery class,2,400,7.2",
+  "keyword": "weekend pottery class",
+  "url": "https://studio.example/classes/weekend",
+  "page": "<html><head><title>Weekend pottery class</title><link rel=\"canonical\" href=\"https://studio.example/classes/weekend\"></head><body><h1>Weekend pottery class</h1><p>The weekend pottery class starts at 10 AM every Saturday.</p><a href=\"/book\">Book a seat</a></body></html>",
+  "question": "When does the weekend pottery class start?",
+  "brand": "Example Ceramics",
+  "observations": [
+    {
+      "engine": "Demo Engine",
+      "region": "US",
+      "mode": "search",
+      "date": "2026-01-28",
+      "answer": "The class starts at 10 a.m. on Saturdays.",
+      "citations": [
+        "https://studio.example/classes/weekend#time",
+        "https://calendar.example/weekend"
+      ],
+      "correct": true
+    },
+    {
+      "engine": "Demo Engine",
+      "region": "US",
+      "mode": "search",
+      "date": "2026-01-28",
+      "answer": "Example Ceramics runs a weekend class.",
+      "citations": [
+        "https://studio.example/classes"
+      ],
+      "correct": null
+    },
+    {
+      "engine": "Demo Engine",
+      "region": "US",
+      "mode": "search",
+      "date": "2026-01-28",
+      "answer": "Saturday at 10 a.m.",
+      "citations": [],
+      "correct": true
+    }
+  ],
+  "goal": "booking_complete",
+  "sessions": "100",
+  "convertingSessions": "3",
+  "outcomeScope": "2026-01-01..2026-01-28 | Organic Search | mobile | /classes/weekend"
+}
