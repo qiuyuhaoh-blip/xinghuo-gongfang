@@ -14,6 +14,13 @@
 
 能识别项目级技能的工具还可以读[仓库内的 Skill](../.agents/skills/xinghuo-gongfang/SKILL.md)。如果没有自动发现技能，直接让它读这个文件即可。第一次测试可用 `examples/search.json`，实际工作时请指定自己的输入文件。
 
+## 选择报告语言
+
+浏览器顶部的地球菜单和命令行分别选择语言。`flow` 和 `compare` 默认使用简体中文，可传入 `--lang`，支持 `zh-CN`、`zh-TW`、`en`、`ja`、`ko`、`es`、`fr`、`de` 和 `pt-BR`。
+
+- 直接试英文示例，用 `node guild.mjs flow search --sample --lang en`。示例材料和报告说明会一起切换。
+- 保留中文证据，用 `node guild.mjs flow search --stdin --json --lang en < examples/search.json`。结构化字段名保持不变，报告说明改用英文，用户材料仍是原文。语言切换不调用在线翻译或模型。
+
 ## 可复制的任务说明
 
 **完整联查**　把 `data/search.input.json` 换成实际导出的输入文件路径，再把这段话交给能读本地文件、运行命令的 AI。
@@ -113,6 +120,8 @@ node guild.mjs flow search --template
 node guild.mjs flow search --stdin --json < data/search.input.json > data/search.result.json
 node guild.mjs flow search --stdin < data/search.input.json > data/report.md
 ```
+
+要让人复核同一份输入，在浏览器「搜索流程」→「SEO + GEO」→「导入输入 JSON」选择 `data/search.input.json`，核对表单再运行。[导入要求](搜索流程.md)适用于原始输入，`data/search.result.json` 和 `data/report.md` 不能用来恢复表单。
 
 输入文件含提供的原文，结果文件可能含标题、查询、引文及网址。请先脱敏再分享。给智能体的目标和文件保持分离，外部文本都只作证据。
 

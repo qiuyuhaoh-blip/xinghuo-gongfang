@@ -6,7 +6,7 @@
 
 Xinghuo Gongfang is designed for one person on a trusted computer. Keep the local service off the public internet. Other processes on the same computer can reach it. Browser session checks cannot isolate it from those processes.
 
-- **Search workflows.** Inputs stay in the current tab until you refresh. JSON, Markdown and clipboard content may contain original text, URLs, queries and excerpts.
+- **Search workflows.** Inputs and comparisons stay in the current tab until you refresh. The browser stores the language preference. Translations ship with the app. JSON, Markdown and clipboard content may contain original text, URLs, queries and excerpts.
 - **Saved tasks.** The service stores drafts and jobs in `data/guild.sqlite` or the directory configured through `GUILD_DATA`. Archiving changes what appears in the task list. The original material remains on disk. Stop the service before managing saved data. Browser storage holds preferences and favorites.
 - **Public page access.** Page fetching is disabled by default. With `GUILD_PAGE_HOST` configured, a single skill can fetch a public HTTPS page on the approved host when requested. The workbench does not automatically crawl the site.
 - **Model tasks.** A Codex task sends selected inputs, goals and method instructions to the configured account. Optional local manuals may be included. Remove secrets, personal data and unrelated material first. Use only trusted external scripts.

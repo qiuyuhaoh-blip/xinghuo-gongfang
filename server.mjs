@@ -16,7 +16,7 @@ import { autoPlay, stopPlay, validateDeck } from './autoplay.mjs'
 const root=fileURLToPath(new URL('.',import.meta.url))
 const now=()=>new Date().toISOString()
 const kinds=['draft','quick','engine','math','codex','brief','auto']
-const assets=new Set(['app.mjs','world.mjs','intent.mjs','relics.mjs','markdown.mjs','lab.mjs','icons.mjs','styles.css','routes.mjs','favicon.svg','table.mjs','art.mjs','theater.mjs','deck.css','grimoire.mjs','weather.mjs','fringe.mjs','familiar.mjs','enchanted.css','material-match.mjs','workflow.mjs','workflow-ui.mjs','workflow.css'])
+const assets=new Set(['app.mjs','world.mjs','intent.mjs','relics.mjs','markdown.mjs','lab.mjs','icons.mjs','styles.css','routes.mjs','favicon.svg','table.mjs','art.mjs','theater.mjs','deck.css','grimoire.mjs','weather.mjs','fringe.mjs','familiar.mjs','enchanted.css','material-match.mjs','workflow.mjs','workflow-ui.mjs','workflow.css','i18n.mjs','i18n-shell.mjs','i18n-catalog.mjs','i18n-workflow.mjs','i18n-table.mjs','comparison.mjs','comparison-view.mjs','workflow-input.mjs','workflow-report.mjs','i18n.css'])
 const asText=(v,max=500)=>{
  if(v==null)return ''
  if(typeof v!=='string'||v.length>max||v.includes('\0'))throw Error('输入格式不正确或过长，上限 '+max+' 个字符。')

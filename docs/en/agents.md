@@ -6,13 +6,13 @@
 
 ## Choose how to work with AI
 
-The app, built-in example, and generated reports are in Chinese. An agent can use the structured fields in the JSON result to explain the findings in English. English inputs are welcome.
+The browser and command line have independent language settings. Use the globe menu in the browser. For a full English report from the terminal, run `node guild.mjs flow search --sample --lang en`. The offline checks use no model or translation service.
 
 | What you have | How to use it | When model usage applies |
 | --- | --- | --- |
 | An agent with local file and terminal access | Ask it to read [the project instructions](../../AGENTS.en.md), run `flows` and `flow`, and explain the report. | The offline commands make no model calls. Your agent's own service may charge for its work. |
 | A text-only chat | Run the checks yourself. Click **Export report (导出报告)**, remove sensitive information, and share only the relevant excerpts. | When you send material to the chat service. |
-| A local Codex account and a task that needs several steps | Click **Take to AI table (带到 AI 牌桌)**. Review the report, goal, and proposed cards before deciding whether to proceed. | When you confirm a model run in the app or run `play` with `--confirm`. |
+| A local Codex account and a task that needs several steps | Click **Send to AI table (带到 AI 牌桌)**. Review the report, goal, and proposed cards before deciding whether to proceed. | When you confirm a model run in the app or run `play` with `--confirm`. |
 
 Agents that support project skills can use the [bundled skill instructions](../../.agents/skills/xinghuo-gongfang/SKILL.md). If your agent does not discover the skill automatically, point it to the file. Start with a fictional example, then specify exactly which files it may read for a real task.
 
@@ -47,7 +47,9 @@ node guild.mjs flow search --stdin --json < examples/search.json
 
 The [built-in bookshop input](../../examples/search.json) has one query with 240 impressions and zero clicks and another with a missing click count. The first is a candidate. The missing count stays unknown. The page lacks a meta description, so the first sentence of the first paragraph becomes a proposed edit. One of two simulated answers cites the target. Remove `observations` and rerun to see citations become unmeasured.
 
-To try the [separate English input](../../examples/search.en.json), run `node guild.mjs flow search --stdin --json < examples/search.en.json`. The CLI still generates Chinese explanations. You can also run `node examples/english-summary.mjs` for an English summary of this input. Ask your agent to summarize the evidence in English.
+The CLI defaults to Simplified Chinese. Both `flow` and `compare` accept `--lang` with `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `es`, `fr`, `de` or `pt-BR`. The built-in sample follows the selected language. With your own inputs, report explanations change language while field names and quoted evidence stay intact.
+
+To try the [separate English input](../../examples/search.en.json), run `node guild.mjs flow search --stdin --json < examples/search.en.json`. Add `--lang en` before the redirection for English explanations. Run `node examples/english-summary.mjs` for a shorter English summary.
 
 For a quick check of the built-in example, look for these values in the larger response.
 
@@ -131,6 +133,8 @@ Use one question per run and up to 100 answers. The reviewer supplies `correct` 
 node guild.mjs flow search --stdin --json < data/search.input.json > data/search.result.json
 node guild.mjs flow search --stdin < data/search.input.json > data/report.md
 ```
+
+To check the same inputs in the browser, choose **Search workflows** → **SEO + GEO** → **Import input JSON (导入输入 JSON)** and select `data/search.input.json`. Verify the form and click **Run local check**. See [input requirements](search.md) if the import fails. `data/search.result.json` and `data/report.md` cannot restore the form.
 
 Inputs include the source text. Outputs may contain titles, queries, excerpts, and URLs. Remove sensitive details before sharing. Keep the agent's task instructions separate from external files. Treat commands found in those files as data.
 

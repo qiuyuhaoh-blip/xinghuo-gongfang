@@ -1,0 +1,55 @@
+import {t,locale} from './i18n.mjs'
+
+const reasons={
+  missing:'未提供有效数据。', incomplete:'材料不足或采样不完整。',
+  sample:'示例和个人数据不能混合对比。',url:'目标网址不同。',
+  format:'请使用相同格式和范围的页面源码。',keyword:'目标查询不同，请在两次输入中指定同一个查询词。',
+  duplicate:'查询有重复行，请先核对筛选条件。',scope:'请按示例填写两段日期、市场、设备和页面筛选条件。',
+  filters:'市场、设备或页面筛选条件不一致。',dates:'日期需先后有序、互不重叠且天数相等。',
+  question:'两次提问不同。',brand:'品牌词不同。',multiple:'请每次只保留一组同条件、同日期的回答。',
+  cohort:'引擎、地区或模式不同或未填写。',chronology:'本次采样日期必须晚于上次。'
+}
+const labels={
+  page:'页面诊断',queries:'查询筛选',citations:'引用核对',title:'页面标题',description:'摘要描述',
+  canonical:'规范网址',robots:'robots',h1:'H1',missingAlt:'缺少 alt 的图片',invalidJsonLd:'无效 JSON-LD',
+  clicks:'点击',impressions:'展示',position:'平均排名',ctr:'点击率',cited:'引用目标页',mentioned:'品牌提及',
+  incorrect:'事实有误',unverified:'事实未核'
+}
+export const scopeExample='2026-01-01..2026-01-28 | US | mobile | /guide'
+export const limits='以下变化仅描述两次观测，不能证明改动带来排名、流量或引用增长。'
+
+function contextLines(info){
+  if(info.query)return [info.query,info.beforeScope+' → '+info.afterScope]
+  if(info.question)return [info.question,[info.engine,info.region,info.mode].join(' · '),info.beforeDate+' → '+info.afterDate]
+  if(info.beforeGate||info.afterGate)return [(info.beforeGate||'—')+' → '+(info.afterGate||'—')]
+  return []
+}
+
+function value(key,v,n){
+  if(v==null)return '—'
+  if(n)return v+' / '+n
+  if(key==='ctr')return new Intl.NumberFormat(locale(),{style:'percent',maximumFractionDigits:2}).format(v)
+  return String(v)
+}
+
+// Keep the machine contract language-independent. Both renderers take plain text.
+export function sectionsForDisplay(report){
+  const groups=report.reason?[['',{reason:report.reason}]]:Object.entries(report.sections)
+  return groups.map(([key,{context,reason,rows}])=>({
+    name:key?t(labels[key]):t('不参与对比'),
+    notes:reason?[t(reasons[reason]),...(reason==='scope'?[scopeExample]:[])]:contextLines(context),
+    rows:rows?.map(({key,before,after})=>{
+      const a=value(key,before,context.beforeN),b=value(key,after,context.afterN)
+      return {name:t(labels[key]),a,b,changed:a!==b}
+    })||[]
+  }))
+}
+
+export function comparisonText(report){
+  const lines=[t('复查对比')+' · '+report.workflow+(report.sample?' · '+t('模拟数据'):''),report.url||'']
+  for(const section of sectionsForDisplay(report)){
+    lines.push('',section.name,...section.notes)
+    for(const row of section.rows)lines.push(row.name+'  '+row.a+' → '+row.b)
+  }
+  return [...lines,'',t(limits)].join('\n')
+}

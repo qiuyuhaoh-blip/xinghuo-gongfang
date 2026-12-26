@@ -1,3 +1,4 @@
+import {t as tr} from './i18n.mjs'
 import {cardArt} from './art.mjs'
 import {icon as ic} from './icons.mjs'
 import {groups} from './routes.mjs'
@@ -21,7 +22,7 @@ export function face(s,{position='',tag='',description='',action='',state='',bac
 export function spellButton(s,n,{doName='skill',extra='',foot,body,number=true,tag=''}={}){
  return `<article class="skillcard playing ${s.group} ${s.provider?'source-'+esc(s.provider):''}">
  <button class="faceHit" data-do="${doName}" data-value="${esc(s.id)}" aria-label="${esc(s.title)}">
- ${face(s,{description:body??s.description,tag,position:number?'Nº '+String(n).padStart(3,'0'):'',action:foot||((s.available?'使用技能':'查看说明')+ic('arrow',12))})}</button>${extra}</article>`
+ ${face(s,{description:body??s.description,tag,position:number?'Nº '+String(n).padStart(3,'0'):'',action:foot||((tr(s.available?'使用技能':'查看说明'))+ic('arrow',12))})}</button>${extra}</article>`
 }
 export function feature(id,g,title,sub,copy=''){
  return `<div class="bookFeature ${g}"><div class="coverArt">${art(id,g)}</div><div><small>${esc(sub)}</small><h1>${esc(title)}</h1>${copy?'<p>'+esc(copy)+'</p>':''}</div></div>`

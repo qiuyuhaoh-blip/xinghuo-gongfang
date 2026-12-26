@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 // Offline analysis and a loopback workbench client. This process does not open the database,
 // read account credentials, launch models itself, or proxy requests elsewhere.
-import {workflows, runWorkflow, sampleInput, handoff} from './public/workflow.mjs'
+import {workflows, runWorkflow, handoff} from './public/workflow.mjs'
+import {compareInputs,samplePair} from './public/comparison.mjs'
+import {comparisonText} from './public/comparison-view.mjs'
+import {parseWorkflowInput,uniqueKeys} from './public/workflow-input.mjs'
+import {languages,locale,setLocale} from './public/i18n.mjs'
+import {localizedSample,localReport,workflowError} from './public/workflow-report.mjs'
 import {request} from 'node:http'
 import {randomUUID} from 'node:crypto'
 import {parseArgs,stripVTControlCharacters} from 'node:util'
@@ -12,6 +17,11 @@ import {pathToFileURL} from 'node:url'
 const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使用模型）
   node guild.mjs flows [--json]
   node guild.mjs flow search|seo|geo|queries --sample
+  node guild.mjs flow search --sample --lang en
+  node guild.mjs compare search --sample
+  node guild.mjs compare 工作流ID --stdin --json < pair.json
+  pair.json 格式为 {"before":{...},"after":{...}}，各为一份输入。
+  flow 和 compare 可用 --lang zh-CN|zh-TW|en|ja|ko|es|fr|de|pt-BR
   node guild.mjs flow 工作流ID --template
   node guild.mjs flow 工作流ID --stdin --json < input.json
   node guild.mjs flow seo --raw --url 'https://example.org/' < page.html
@@ -36,7 +46,7 @@ const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使
 --sample 仅标记虚构材料，仍会调用模型。watch 退出不会停止任务。`
 const isId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
 const flags={
- flows:[],flow:['template','sample','stdin','raw','url','question','keyword','brand','scope'],
+ flows:[],compare:['sample','stdin','lang'],flow:['lang','template','sample','stdin','raw','url','question','keyword','brand','scope'],
  status:[],list:['query','limit'],demo:[],
  play:['flow','goal','deck','stdin','article','use-gsc','nonce','confirm','sample','brand','market'],
  watch:['timeout'],get:[],stop:[],help:[]
@@ -63,11 +73,16 @@ function parse(argv){
  if(['get','watch','stop'].includes(cmd)){
   ensure(rest.length===1&&isId(rest[0]),'请使用 play 或 status 返回的任务 ID。')
   if(cmd==='watch')v.timeout=number(v.timeout??'1800',1,86400)
- }else if(cmd==='flow'){
+ }else if(cmd==='flow'||cmd==='compare'){
   const id=rest[0]
+  ensure(v.lang===undefined||Object.hasOwn(languages,v.lang),'请用 --lang 选择支持的语言。')
   ensure(rest.length===1&&Object.hasOwn(workflows,id),'请运行 flows 查看可用流程。')
+  if(cmd==='compare'){
+   ensure(!!v.sample!==!!v.stdin,'请选 --sample 演示或 --stdin 读取对比输入。')
+   return {cmd,v,rest}
+  }
   ensure([v.sample,v.template,v.stdin,v.raw].filter(Boolean).length===1,'请选 --sample 演示、--template 取模板、--stdin 读 JSON 或 --raw 读原文。')
-  for(const k of names.filter(k=>!booleans.has(k)))ensure(v.raw&&Object.hasOwn(workflows[id].inputs,k),'仅 --raw 可添加本流程允许的文本字段。')
+  for(const k of names.filter(k=>k!=='lang'&&!booleans.has(k)))ensure(v.raw&&Object.hasOwn(workflows[id].inputs,k),'仅 --raw 可添加本流程允许的文本字段。')
  }else if(cmd==='list'){
   ensure(rest.length<=1&&(!rest.length||rest[0]==='articles'||v.query===undefined),'只需指定一个关键词。')
   v.limit=number(v.limit??(rest[0]==='articles'?'25':'500'),1,1000)
@@ -166,7 +181,7 @@ async function readMaterial(stream,limit=340000){
  for await(const data of stream){
   const chunk=Buffer.isBuffer(data)?data:Buffer.from(data)
   bytes+=chunk.length
-  ensure(bytes<=limit,limit===340000?'材料过长，请先精简到 85,000 字符。':'材料最大为 8 MB。')
+  ensure(bytes<=limit,limit===340000?'材料过长，请先精简到 85,000 字符。':'材料最大为 '+limit/1000000+' MB。')
   chunks.push(chunk)
  }
  try{return new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)).trim()}
@@ -263,9 +278,10 @@ function format(result){
  if(result.help)return result.help
  if(result.workflows)return Object.entries(result.workflows).map(([id,d])=>id+' · '+d.name+'　必填 '+d.required.join(', ')+'\n  '+d.steps.map(s=>s.title).join(' → ')).join('\n')
  if(result.template)return JSON.stringify(result.template,null,2)
+ if(result.kind==='comparison')return stripVTControlCharacters(comparisonText(result))
  if(result.workflow)return stripVTControlCharacters(result.markdown)
  if(result.demo)return '已发出牌桌示范指令，序号 '+result.serial+'。仅使用虚构数据，不调用模型。'
- if(result.skills)return ['星火工坊 v4 · 本机技能 '+result.skills.available+' / '+result.skills.total,
+ if(result.skills)return ['星火工坊 v5 · 本机技能 '+result.skills.available+' / '+result.skills.total,
    '本机工具文件  '+Object.entries(result.tools).map(([k,x])=>k+' '+(x?'已找到':'缺失')).join(' · '),
    '资料  '+Object.entries(result.library).map(([k,x])=>k+' '+(x??'未知')).join(' · '),
    '任务  '+Object.entries(result.jobs).map(([k,x])=>k+' '+x).join(' · '),
@@ -283,19 +299,42 @@ function format(result){
  return result.error
 }
 
+// Never hold a global locale across an await. Separate callers can share the module.
+function inLanguage(lang,fn){
+ const previous=locale()
+ setLocale(lang??'zh-CN')
+ try{return fn()}finally{setLocale(previous)}
+}
+async function compare(id,v,stdin){
+ const source=v.stdin?await readMaterial(stdin,16000000):null
+ return inLanguage(v.lang,()=>{
+  try{
+   let pair
+   if(v.sample)pair=samplePair(id,localizedSample(id))
+   else{
+    try{pair=JSON.parse(source)}catch{throw new ClientError('请提供 before 和 after 两份输入 JSON。')}
+    ensure(pair&&typeof pair==='object'&&Object.keys(pair).length===2&&Object.hasOwn(pair,'before')&&Object.hasOwn(pair,'after'),'请提供 before 和 after 两份输入 JSON。')
+    uniqueKeys(source)
+    for(const side of ['before','after'])parseWorkflowInput(id,JSON.stringify(pair[side]))
+   }
+   return compareInputs(id,pair.before,pair.after)
+  }catch(error){throw new ClientError(clean(workflowError(error.message)))}
+ })
+}
 async function execute(parsed,{port,stdin,progress}){
  const {cmd,v,rest}=parsed
  if(cmd==='help')return {help:usage}
  if(cmd==='flows')return {schemaVersion:1,usesModel:false,workflows}
+ if(cmd==='compare')return compare(rest[0],v,stdin)
  if(cmd==='flow'||(cmd==='play'&&v.flow)){
   const id=v.flow||rest[0]
-  if(v.template)return {template:sampleInput(id)}
+  if(v.template)return {template:inLanguage(v.lang,()=>localizedSample(id))}
   let input
-  if(v.sample)input=sampleInput(id)
+  if(v.sample)input=inLanguage(v.lang,()=>localizedSample(id))
   else {
    const source=await readMaterial(stdin,8000000)
    if(v.raw){
-    input=Object.fromEntries(Object.entries(v).filter(([k])=>!booleans.has(k)))
+    input=Object.fromEntries(Object.entries(v).filter(([k])=>k!=='lang'&&!booleans.has(k)))
     input[id==='queries'?'gsc':'page']=source
    }else {
     try{input=JSON.parse(source)}catch{throw new ClientError('请输入单个 JSON 对象。HTML、Markdown 或查询表请改用 --raw。')}
@@ -303,10 +342,10 @@ async function execute(parsed,{port,stdin,progress}){
   }
   try{
    const result=runWorkflow(id,input)
-   if(cmd==='flow'||result.status==='waiting')return result
+   if(cmd==='flow'||result.status==='waiting')return inLanguage(v.lang,()=>localReport(result,input))
    const {deck,goal,sample,...attachment}=handoff(result)
    Object.assign(v,{deck,goal,sample,handoff:attachment})
-  }catch(error){throw new ClientError(clean(error.message))}
+  }catch(error){throw new ClientError(clean(inLanguage(v.lang,()=>workflowError(error.message))))}
  }
  const client=local(port)
  await client.connect()
@@ -340,9 +379,10 @@ async function execute(parsed,{port,stdin,progress}){
 // Only the loopback port is configurable. The host is fixed.
 export async function runCLI(argv,{port=Number(process.env.GUILD_PORT||4330),stdin=process.stdin,stdout=console.log,stderr=console.error}={}){
  const json=argv.includes('--json')
- let data,code=0
+ let data,code=0,lang
  try{
   const parsed=parse(argv)
+  lang=parsed.v.lang
   data=await execute(parsed,{port,stdin,progress:stderr})
   if(data.timedOut)code=4
   else if(data.status==='failed'||(data.status==='cancelled'&&parsed.cmd!=='stop'))code=1
@@ -353,7 +393,7 @@ export async function runCLI(argv,{port=Number(process.env.GUILD_PORT||4330),std
   if(e instanceof UnconfirmedPlay&&e.nonce)data.nonce=e.nonce
  }
  if(json)stdout(JSON.stringify({ok:code===0,...data}))
- else (code&&!data.id&&!data.workflow?stderr:stdout)(format(data))
+ else (code&&!data.id&&!data.workflow?stderr:stdout)(inLanguage(lang,()=>format(data)))
  return code
 }
 if(process.argv[1]&&existsSync(process.argv[1])&&pathToFileURL(realpathSync(process.argv[1])).href===import.meta.url)

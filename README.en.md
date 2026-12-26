@@ -4,7 +4,7 @@
 
 **A local workbench for search engine optimization (SEO) and generative engine optimization (GEO).** Find queries that get impressions but no clicks, inspect the page that appeared, and check whether AI answers actually cite it. You and your AI agent can work from the same evidence.
 
-[User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
+[User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [Compare two checks](docs/en/compare.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
 
 ## Try it in English
 
@@ -28,7 +28,16 @@ Page checks to review — 4
 Answers citing the target page — 1/2
 ```
 
-**Language support.** The app interface and standard reports are in Chinese. The guide pairs English instructions with the Chinese labels you will see. The example reader prints an English summary of the combined `search` workflow. To use your own exported input, run `node examples/english-summary.mjs data/search.input.json`. Quoted material stays in its original language.
+For the full report and a comparison of two fictional snapshots, run these commands.
+
+```sh
+node guild.mjs flow search --sample --lang en
+node guild.mjs compare search --sample --lang en
+```
+
+## Choose a language
+
+Use the globe in the header or open **Settings → Language**. The app supports English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch and Português (Brasil). Your browser stores your choice locally. The interface, skills, unedited demo and search report explanations follow the selection. Source text, existing tasks, model answers and individual skill quick checks keep their original wording. The [English guide](docs/en/README.md) and [Chinese guide](docs/README.md) link to one another chapter by chapter.
 
 ## Use the browser
 
@@ -38,15 +47,17 @@ In the project folder, start the local server.
 node server.mjs
 ```
 
-Open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Keep **SEO + GEO** selected and click **Run the bookshop example (运行书店示例)**. The built-in example uses the [Chinese sample](examples/search.json). Click **Back to my materials (回到我的材料)** to start your own check. Press Ctrl+C in the terminal to stop the foreground server. On a Mac you can also [use the launcher or build the app](docs/en/macos.md).
+Open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Keep **SEO + GEO** selected and click **Run the bookshop example (运行书店示例)**. The built-in example follows your language. Click **Back to my materials (回到我的材料)** to start your own check. Press Ctrl+C in the terminal to stop the foreground server. On a Mac you can also [use the launcher or build the app](docs/en/macos.md).
 
-[![A bookshop report. One zero-click query, four page checks and one citation in two answers. The column on the right shows how to verify each step.](docs/images/report.png)](docs/en/bookshop.md)
+[![A bookshop report. One zero-click query, four page checks and one citation in two answers. The column on the right shows how to verify each step.](docs/images/report-en.png)](docs/en/bookshop.md)
 
 | What the report tells you | What to do next |
 | --- | --- |
 | **SEO** · The sample is missing a meta description. The first sentence is a candidate. | Check which page appeared for the query. Look at reader intent and search results before attributing zero clicks to the missing description. |
 | **GEO** · One of two simulated answers cites the guide. | Compare the source URL with the target and read the answer against the original passage. Missing observations leave citations unmeasured. |
 | **Follow-up** · A local check can identify an edit worth testing. | Save the old value and effective date. Compare equivalent periods and repeat the same question under the same conditions. Use the [review log](examples/review-log.en.md). |
+
+Select **Try a before-and-after comparison** in the sample report. The second page has a description, clicks rise from 0 to 3 and citations stay at 1/2. These numbers are fictional. [Compare two checks](docs/en/compare.md) explains why a change in clicks alone cannot prove that your edit worked.
 
 ## Choose a starting point
 
@@ -56,7 +67,8 @@ Open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Keep **
 | Review a page for search | [Single-page SEO (单页 SEO)](docs/en/search.md) | Full URL and HTML, or Markdown for a text-only review |
 | Separate name mentions, citations and factual accuracy | [GEO citations (GEO 引用)](docs/en/bookshop.md) | URL, page text and a fixed question. Add answers and their sources to measure citations. |
 | Work through all five steps | [SEO + GEO](docs/en/search.md) | URL, page and question. Query data and recorded answers are optional. |
-| Review drafts, analyze ad exports or combine tasks | [Skill catalog (技能图鉴) and AI table (AI 牌桌)](docs/en/workbench.md) | A draft, a report or the output of a previous check |
+| Recheck an edit | [Follow-up comparison](docs/en/compare.md) | Previous and current input JSON from the same workflow |
+| Review drafts, analyze ad exports or combine tasks | [Skills (技能图鉴) and AI table (AI 牌桌)](docs/en/workbench.md) | A draft, a report or the output of a previous check |
 | Reuse articles and exports | [Library (资料库)](docs/en/library.md) | Redacted local files in the [sample formats](examples/library/) |
 
 ## Give an AI agent a task
@@ -68,7 +80,7 @@ An agent with terminal access can run the offline workflow directly. Try this pr
 To inspect the structured result yourself in a macOS or Linux shell, run the following command.
 
 ```sh
-node guild.mjs flow search --stdin --json < examples/search.en.json
+node guild.mjs flow search --stdin --lang en --json < examples/search.en.json
 ```
 
 The agent can follow `steps`, cite `facts` and read `next.action` to decide when to pause. See the [agent guide](docs/en/agents.md) for input formats, PowerShell instructions and exit codes, the [agent instructions](AGENTS.en.md) for operating rules and the [skill reference](docs/en/skill.md) for command examples.

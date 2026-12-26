@@ -14,6 +14,8 @@ function hasKey(text,key){
 const normURL=s=>fold(s).split(/[?#]/,1)[0].replace(/\/+$/,'')
 export function namedMaterial(goal,lib) {
  const q=fold(goal)
+ // An opt-out takes precedence over every title, URL and shorthand.
+ if(/請勿|请勿|不要|不使用|無需|不用|不讀取|使わず|使わない|使用しない|読み込まない|除外|사용하지|읽지|제외|don't|do not|never use|ignore |sin usar|sin utilizar|no (?:uses|usar|utilices)|sans |ne pas |n'utilise|nicht |ohne |não |sem usar/i.test(q))return null
  if(!q||/不使用|不用|不要(?:读取|引用|使用|加入|载入|选取|分析|看)|不看|无需|别(?:使用|读取|选)|禁止使用|do not use|without (using )?/i.test(q))return null
  const articles=lib.articles||[],targets=lib.targets||[]
  const quoted=[...q.matchAll(/[《“「"]([^》”」"]{2,190})[》”」"]/gu)].map(m=>fold(m[1]))

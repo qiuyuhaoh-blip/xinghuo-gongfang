@@ -9,7 +9,7 @@ body[data-view="table"] .gameBoard{filter:drop-shadow(0 12px 14px #030511bd)}
 body:not([data-view="table"]) main{position:relative}
 body:not([data-view="table"]) #outerWorld{opacity:.56}
 body:not([data-view="table"]) #lowMist{opacity:.82}
-.familiarFX{position:absolute;z-index:5;overflow:visible}
+.familiarFX{position:absolute;z-index:5;overflow:visible;max-width:calc(100% + 24px)}
 .felt .held.watched:not(.inPlay):not(:hover):not(:disabled){transform:translateY(calc(var(--rise) - 5px)) rotate(var(--lean)) scale(1.017);filter:drop-shadow(0 7px 0 #090b1a) drop-shadow(0 0 9px var(--edge))}
 .held.watched .painting i{animation:polish 2s ease both}
 .felt .runes{opacity:1}

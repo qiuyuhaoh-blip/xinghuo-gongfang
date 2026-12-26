@@ -1,5 +1,5 @@
 // A deterministic, offline protocol shared by the browser and command-line agents.
-import {readPage, inspectPage, queryRows} from './lab.mjs'
+import {readPage, inspectPage, queryRows, isSearchTable, resolveCanonical} from './lab.mjs'
 
 const stages = {
   queries: ['查询筛选','seo-google','查找有展示的查询，优先看零点击且展示较多的行。','记录查询、期间、市场和设备，再用精确页过滤验证归属。'],
@@ -97,7 +97,7 @@ function pageEvidence(page,url,keyword,warnings){
   const noindex=page.robots.some(s=>/(^|[\s,;:])(?:noindex|none)\b/i.test(s))
   const canonical=page.canonical[0]
   let mismatch=false
-  if(canonical)try{mismatch=address(canonical)!==url}catch{mismatch=true}
+  if(canonical)try{mismatch=resolveCanonical(page,url)!==url}catch{mismatch=true}
   const gate=noindex?'noindex':mismatch||page.canonical.length>1?'canonical':null
   const changes=[]
   if(!gate&&page.hasHead){
@@ -113,16 +113,38 @@ function pageEvidence(page,url,keyword,warnings){
     jsonLd:{types:[...page.types],parsed:page.parsed,invalid:page.invalid},issues,gate,changes}
 }
 
+// Match Latin words on boundaries. Adjacent character pairs work without spaces
+// in CJK text. Common question words alone should not outrank subject terms.
+const filler=new Set((
+  'the and for with from you your this that how what which where when why are does can should would is do of in it to on at an or as be my we '+
+  'le la les de des du en et une un dans est que qui comment quel quelle pour sur au '+
+  'el los las una del por para con como cómo qué es se en lo da das dos do um uma os as qual '+
+  'der die das den dem ein eine von mit für ist sind wie wo was und im zu an '+
+  '如何 怎么 什么 哪些 是否 怎样 有什么 可以 需要 です ます する 方法 には 이다 어떤 하는 방법'
+).split(' '))
+function wordsOf(text){
+  const words=new Set()
+  const tokens=flat(text).normalize('NFC').toLowerCase().match(/[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}\p{Script=Hangul}]+|[\p{Script=Latin}\p{M}\d]+|[\p{L}\d]+/gu)||[]
+  for(const word of tokens){
+    if(/^[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}\p{Script=Hangul}]/u.test(word)){
+      const chars=Array.from(word)
+      for(let i=1;i<chars.length;i++)words.add(chars[i-1]+chars[i])
+    }else if(word.length>1)words.add(word)
+  }
+  return words
+}
+
 function answerEvidence(page,question){
-  // Literal overlap only. A lexical match is a review lead, never a truth score.
-  const parts=(s)=>flat(s).toLowerCase().match(/[\p{Script=Han}]{2,}|[\p{L}\d]+/gu)||[]
-  const words=new Set(parts(question).flatMap(w=>/^\p{Script=Han}/u.test(w)
-    ?Array.from({length:w.length-1},(_,i)=>w.slice(i,i+2)):[w]).filter(w=>w.length>1))
-  let best=null
+  const words=[...wordsOf(question)].filter(word=>!filler.has(word))
+  let best=null,score=-1
   for(const [i,raw] of page.paragraphs.entries()){
-    const s=cut(raw,350).toLowerCase()
-    const shared=[...words].filter(w=>s.includes(w))
-    if(!best||shared.length>best.shared.length)best={paragraph:i+1,excerpt:cut(raw,350),shared:shared.slice(0,25)}
+    const excerpt=cut(raw,350)
+    const terms=wordsOf(excerpt)
+    const shared=words.filter(term=>terms.has(term))
+    if(shared.length>score){
+      score=shared.length
+      best={paragraph:i+1,excerpt,shared:shared.slice(0,25)}
+    }
   }
   return {question,source:best,basis:!best?'missing':best.shared.length?'literal':'first_paragraph',verified:false}
 }
@@ -226,7 +248,7 @@ export function runWorkflow(id,raw={}){
   const sample=!!raw.sample||data.url===target||data.page===example.page||data.gsc===example.gsc||[data.page,data.gsc,data.scope].some(x=>/模拟/.test(x?.slice(0,500)))
   const {url,question,brand}=data
   if(data.page&&/^https?:\/\/\S+$/i.test(data.page))throw Error('page 需要页面源码或正文，网址只填入 url。')
-  if(data.page&&/^(?:top queries|queries|query|查询|热门查询)[,;\t]/i.test(data.page))throw Error('请把查询表放入 gsc，page 需要页面源码或正文。')
+  if(data.page&&isSearchTable(data.page))throw Error('请把查询表放入 gsc，page 需要页面源码或正文。')
   const doc=data.page?readPage(data.page):null
   const steps=def.steps.map(step=>{
     let state='done',finding=''

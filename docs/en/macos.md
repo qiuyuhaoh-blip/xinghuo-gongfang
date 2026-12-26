@@ -6,7 +6,7 @@
 
 Install Node.js 22.15 or later with `node:sqlite` support. If you have several versions installed, use `node --version` to see which one your terminal runs. The launcher checks `PATH`, common local installation directories, Homebrew, Volta and nvm for a compatible version.
 
-The interface is in Chinese. The commands below use the exact filenames from the repository. You can copy them directly, including the Chinese characters.
+Use the globe menu in the browser to [select English](README.md). This works both from source and in the app bundle. A different browser or port may have its own language preference. Keep the Chinese filenames exactly as shown in the commands below, regardless of your interface language.
 
 ## Start from the source folder
 

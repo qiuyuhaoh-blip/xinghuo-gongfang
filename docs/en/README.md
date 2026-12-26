@@ -2,11 +2,17 @@
 
 # Xinghuo Gongfang (星火工坊) user guide
 
-[Project home](../../README.en.md) · [Interface preview](../images/workflow.png) · [English sample report](../../examples/search-report.en.md) · [Troubleshooting](troubleshooting.md)
+[Project home](../../README.en.md) · [Interface preview](../images/workflow-en.png) · [English sample report](../../examples/search-report.en.md) · [Troubleshooting](troubleshooting.md)
 
 Start with the [bookshop walkthrough](bookshop.md) if you want to see how the app works before installing it. It follows one search query from a zero-click row to a proposed edit and a plan for checking the result.
 
-The interface and the built-in example use Chinese. Each chapter pairs the English action with the text to look for on screen. Click **简体中文** at the top of any chapter to read that same chapter in Chinese. Select **English** to switch back.
+## Choose your language
+
+Use **简体中文** or **English** at the top of a chapter to read the same guide in the other language. To change the app itself, use the globe in the header or open **Settings (工作台设置)** → **Language (界面语言)**. The Chinese labels in parentheses help you follow the screenshots.
+
+On first use, the app selects the first supported language in your browser preferences. Choices are 简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch and Português (Brasil). If none match, the app opens in Simplified Chinese. When local storage is available, your browser remembers your choice for this address.
+
+The menus, skill descriptions, untouched bookshop example and search report explanations follow your selection. Your own text, imported files, existing model responses and individual skill quick-check reports keep their original language. All translations ship with the app. Switching languages makes no request to a translation service or AI model.
 
 ## Follow the guide
 
@@ -21,10 +27,11 @@ The interface and the built-in example use Chinese. Each chapter pairs the Engli
 | 07 · [Use the macOS app](macos.md) | Build a movable app bundle, locate saved files and manage the background process. |
 | 08 · [Troubleshooting](troubleshooting.md) | Diagnose startup errors, rejected inputs, missing citations and interrupted jobs. |
 | 09 · [Developer guide](development.md) | Trace one request through the code, extend a rule and test the result. |
+| 10 · [Compare two checks](compare.md) | Compare before and after inputs for the same page and identify what still needs verification. |
 
 ## Choose how to work
 
-**Start with English data.** After [downloading the source](quick-start.md), run `node examples/english-summary.mjs` in the project folder. It reads the [fictional English input](../../examples/search.en.json) and prints selected findings in English. For your own material, pass the path to a combined `search.input.json` file as the first argument.
+**Run an English report in the terminal.** After [downloading the source](quick-start.md), run `node guild.mjs flow search --sample --lang en` in the project folder. The CLI defaults to Simplified Chinese independently of the browser. For a shorter summary of the [fictional English input](../../examples/search.en.json), run `node examples/english-summary.mjs`.
 
 **Work in the browser.** Follow [chapter 1](quick-start.md), try [chapter 2](bookshop.md) and switch to your own materials in [chapter 4](search.md). You can do this without a model account.
 
@@ -43,7 +50,8 @@ The interface and the built-in example use Chinese. Each chapter pairs the Engli
 | 运行本地检查 · 复核方法 | Run local check · How to verify a finding |
 | 零点击查询 · 页面待核 · 引用目标页 | Queries with zero clicks · Page checks to review · Answers citing the target page |
 | 未测 · 待补充 · 待复核 | Unmeasured · Missing input · Needs review |
-| 输入 JSON · 结果 JSON · 导出报告 | Inputs to rerun · Structured results for automation · Readable Markdown report |
+| 输入 JSON · 导入输入 JSON | Input JSON saves the original material. Import input JSON reopens it in the matching workflow. |
+| 结果 JSON · 导出报告 | Result JSON for automation · Export report for a readable Markdown copy |
 | 带到 AI 牌桌 · 确认出牌 | Prepare a draft at the AI table · Confirm a model task that uses your account |
 
 ## Terms you will see in reports

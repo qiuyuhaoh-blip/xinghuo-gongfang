@@ -30,6 +30,9 @@ RUNTIME = {
     'icons.mjs', 'intent.mjs', 'lab.mjs', 'markdown.mjs', 'material-match.mjs',
     'relics.mjs', 'routes.mjs', 'table.mjs', 'theater.mjs', 'weather.mjs',
     'world.mjs', 'workflow.mjs', 'workflow-ui.mjs', 'workflow.css',
+    'i18n.mjs', 'i18n-shell.mjs', 'i18n-catalog.mjs', 'i18n-table.mjs',
+    'i18n-workflow.mjs', 'workflow-input.mjs', 'workflow-report.mjs',
+    'comparison.mjs', 'comparison-view.mjs', 'i18n.css',
 )}
 NOTICES = {'LICENSE', 'THIRD_PARTY_NOTICES.md'}
 

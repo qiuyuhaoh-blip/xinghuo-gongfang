@@ -13,7 +13,7 @@ server.listen(0,'127.0.0.1')
 await once(server,'listening')
 const url='http://127.0.0.1:'+server.address().port+'/'
 const browser=await chromium.launch({channel:'chrome',headless:true})
-const page=await browser.newPage({viewport:{width:1400,height:1020},reducedMotion:'reduce'})
+const page=await browser.newPage({locale:'zh-CN',viewport:{width:1400,height:1020},reducedMotion:'reduce'})
 const problems=[]
 page.on('pageerror',e=>problems.push(e.message))
 page.on('console',m=>{if(m.type()==='error')problems.push(m.text())})
@@ -37,6 +37,8 @@ try{
  await shot('report')
  for(const w of [1121,1024,960,896,800,741,700,390,320])await width(w)
  await width(390,844)
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+ assert.equal(await page.locator('header.top').count(),1)
  await shot('mobile')
  await width(1400,920)
  await act('handoff')

@@ -2,9 +2,9 @@
 
 # 星火工坊
 
-**一款在本机运行的中文 SEO / GEO 工作台。** 从一张搜索查询表或一页原文开始，找出值得检查的搜索词和页面。再给它同一问题的 AI 回答和来源，就能逐条核对哪些回答提到了你，哪些引用了你的页面。你可以在浏览器里逐步检查，也可以让能运行命令的 AI 按同一套规则完成分析。
+**星火工坊是一款人和 AI 都能用的本地 SEO / GEO 工作台。** 从一张搜索查询表或一页原文开始，找出值得检查的搜索词和页面。再给它同一问题的 AI 回答和来源，就能逐条核对哪些回答提到了你，哪些引用了你的页面。你可以在浏览器里逐步检查，也可以让能运行命令的 AI 按同一套规则完成分析。
 
-[使用手册](docs/README.md) · [下载安装](docs/快速开始.md) · [跟做一次](docs/书店实战.md) · [AI 操作](docs/AI操作.md) · [常见问题](docs/常见问题.md) · [开发指南](docs/开发指南.md)
+[使用手册](docs/README.md) · [下载安装](docs/快速开始.md) · [跟做一次](docs/书店实战.md) · [复查对比](docs/复查对比.md) · [AI 操作](docs/AI操作.md) · [常见问题](docs/常见问题.md) · [开发指南](docs/开发指南.md)
 
 ## 先看一次实际操作
 
@@ -18,7 +18,13 @@
 
 无需安装就能查看[原始输入](examples/search.json)、[完整报告](examples/search-report.md)和[三次对照练习](docs/书店实战.md)。
 
-要用英文阅读，可以从[英文介绍](README.en.md)进入[英文教程](docs/en/README.md)。英文示例命令 `node examples/english-summary.mjs` 用英文汇总离线检查结果。应用界面和默认报告使用中文。
+**改完以后怎么验收？** 在模拟报告点「试跑改前改后对比」。示例的两份源码中，第二份新增了摘要。点击从 0 变成 3，AI 引用仍是 1/2。用自己的材料时，先导出「输入 JSON」，下次在新报告点「对比上次输入 JSON」。[查看可比条件和完整演练](docs/复查对比.md)。
+
+## 选择语言
+
+点右上角地球图标，或打开「工作台设置」→「界面语言」。支持简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch、Português (Brasil)。浏览器会在本机记住选择。切换后，搜索流程、图鉴、未编辑的示例和搜索报告说明会随之更新。原始材料、历史任务、模型回复和单项技能快检保留原文。
+
+GitHub 的[英文介绍](README.en.md)和[英文教程](docs/en/README.md)可逐页切换。命令行默认简体中文，例如 `node guild.mjs flow search --sample --lang en` 可以输出完整英文报告。
 
 ## 在自己的电脑上运行
 
@@ -40,6 +46,7 @@ node server.mjs
 | 检查一页的标题、摘要、图片和索引指令 | [单页 SEO](docs/搜索流程.md) | 完整网址与 HTML 源码，只有 Markdown 时可先查正文 |
 | 区分提及、引用和回答准确性 | [GEO 引用](docs/书店实战.md) | 网址、原文、固定问题，可选同题回答与来源 |
 | 从查询一路做到改稿和复查 | [SEO + GEO](docs/搜索流程.md) | 网址、原文、固定问题，按需加查询表和回答 |
+| 判断两次检查有哪些可比变化 | [复查对比](docs/复查对比.md) | 同一流程的两份输入 JSON，保留原始采样条件 |
 | 审阅文章、分析广告报表或串联多个任务 | [技能图鉴与 AI 牌桌](docs/工作台导览.md) | 文章草稿、页面、报表或已生成的检查报告 |
 | 反复使用自己的文章和报表 | [资料库](docs/资料库.md) | 脱敏后的本地文件，附[可用样例](examples/library/) |
 
@@ -53,9 +60,10 @@ node server.mjs
 
 ```sh
 node guild.mjs flow search --sample --json
+node guild.mjs compare search --sample --json
 ```
 
-智能体按 `steps` 逐步核对，用 `facts` 引用证据，按 `next` 决定补材料、查技术问题或交给人复核。[操作指南](docs/AI操作.md)提供输入格式、自动化示例和退出码。仓库也包含 [AGENTS.md](AGENTS.md) 与 [Skill](.agents/skills/xinghuo-gongfang/SKILL.md)。
+首轮检查时，智能体按 `steps` 逐步核对，用 `facts` 引用证据，按 `next` 决定补材料、查技术问题或交给人复核。复查时，只对比 `sections` 中状态为 `compared` 的项目，单列跳过原因。[操作指南](docs/AI操作.md)提供输入格式、自动化示例和退出码。仓库也包含 [AGENTS.md](AGENTS.md) 与 [Skill](.agents/skills/xinghuo-gongfang/SKILL.md)。
 
 ## 哪些功能需要账号
 

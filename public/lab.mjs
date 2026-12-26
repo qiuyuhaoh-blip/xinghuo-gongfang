@@ -66,12 +66,33 @@ function result(title, metrics, content, warnings, opts) {
 
 // Keep aliases exact. In particular, rates, conversion value, results and clicks
 // are different columns. Binding "results" to purchases would inflate sales.
+// The export locale can differ from the interface language. Match query
+// fields explicitly so page, date and device reports cannot supply keywords.
+const queryHeaders = [
+  'Top queries','Query','Queries','Search query','Keyword',
+  '热门查询','热门搜索查询','查询','查询字词','搜索查询','关键词','关键字','示例主查询',
+  '熱門查詢','熱門搜尋查詢','熱門查詢項目','查詢','查詢字詞','搜尋查詢','關鍵字','關鍵詞',
+  '上位のクエリ','検索クエリ','クエリ','人気のクエリ',
+  '인기 검색어','상위 검색어','검색어','검색 쿼리','쿼리',
+  'Consultas principales','Principales consultas','Consultas más frecuentes','Consulta','Consultas',
+  'Requêtes les plus fréquentes','Requêtes principales','Principales requêtes','Requêtes','Requête',
+  'Häufigste Suchanfragen','Häufige Suchanfragen','Top-Suchanfragen','Suchanfragen','Suchanfrage',
+  'Principais consultas','Consultas mais frequentes','Principais pesquisas','Pesquisas','Consulta de pesquisa'
+];
+const queryNames = new Set(queryHeaders.map(norm));
 const alias = {
-  dim:['Top queries','Top pages','Query','Queries','Page','Pages','Landing page','Search query','Keyword','热门查询','热门搜索查询','热门网页','熱門查詢','熱門網頁','查询','查询字词','搜索查询','网页','页面','关键词','关键字','示例主查询','URL','Date','日期','Country','国家/地区','Device','设备'],
-  imp:['Impressions','Impression','Impr.','展示','展示次数','展示量','曝光','曝光量','曝光次数','曝光數','曝光次數','显示次数','主查询GSC展示（仅可见行）'],
-  clicks:['Clicks','Clicks (all)','Total clicks','点击','点击量','点击次数','点击次数（全部）','点击量（全部）','总点击次数','點擊次數','點擊數','主查询GSC点击（仅可见行）'],
-  pos:['Average position','Position','平均排名','平均位置','排名','主查询GSC平均位置'],
-  ctr:['CTR','Click through rate','点击率','平均点击率','點閱率'],
+  dim:[...queryHeaders,'Top pages','Page','Pages','Landing page','热门网页','熱門網頁','网页','页面','網頁','頁面',
+    '上位のページ','ページ','인기 페이지','상위 페이지','페이지','Páginas principales','Páginas','Página',
+    'Pages les plus populaires','Pages les plus fréquentes','Pages principales','Häufigste Seiten','Die häufigsten Seiten','Seiten','Seite','Principais páginas',
+    'URL','Date','日期','日付','날짜','Fecha','Datum','Data','Country','国家/地区','國家/地區','国','국가','País','Pays','Land',
+    'Device','设备','裝置','デバイス','기기','Dispositivo','Appareil','Gerät'],
+  imp:['Impressions','Impression','Impr.','Total impressions','展示','展示次数','展示量','曝光','曝光量','曝光次数','曝光數','曝光次數','显示次数','顯示次數','主查询GSC展示（仅可见行）',
+    '表示回数','合計表示回数','노출수','총 노출수','Impresiones','Impressionen','Impressões'],
+  clicks:['Clicks','Clicks (all)','Total clicks','点击','点击量','点击次数','点击次数（全部）','点击量（全部）','总点击次数','點擊次數','點擊數','點擊','主查询GSC点击（仅可见行）',
+    'クリック数','合計クリック数','클릭수','총 클릭수','Clics','Klicks','Cliques'],
+  pos:['Average position','Position','平均排名','平均位置','排名','主查询GSC平均位置','掲載順位','平均掲載順位','順位',
+    '게재순위','평균 게재순위','순위','Posición','Posición media','Position moyenne','Durchschnittliche Position','Durchschnittliche Platzierung','Posição','Posição média'],
+  ctr:['CTR','Click through rate','点击率','平均点击率','點閱率','點擊率','クリック率','클릭률'],
   campaign:['Campaign name','Campaign','Ad set name','Ad name','Ad group','Campaign ID','Name','广告系列名称','广告系列','广告活动','广告活动名称','广告组名称','广告名称','广告计划','推广计划','广告','名称'],
   spend:['Amount spent','Spend','Spent','Cost','Ad spend','Total cost','花费金额','花费','已花费金额','消耗','金额','费用','广告花费','总费用','总花费','广告消耗','總花費','花費金額'],
   currency:['Currency','Currency code','Account currency','币种','货币','帐号币种','账户币种','账户货币','货币代码','帳戶幣別','幣別'],
@@ -140,6 +161,10 @@ function detect(text,group) {
       if (Object.keys(idx).length<2)continue;
       const ads=idx.spend!=null || idx.purchases!=null || idx.conv!=null || idx.campaign!=null;
       const gsc=idx.dim!=null && (idx.imp!=null || idx.clicks!=null || idx.pos!=null);
+      if(group==='probe'){
+        if(gsc)return true;
+        continue;
+      }
       if(!gsc&&!ads){
         if(idx.imp!=null&&idx.clicks!=null&&group==='seo')throw Error('请补充查询、日期或页面列，才能定位搜索机会。');
         continue;
@@ -149,10 +174,22 @@ function detect(text,group) {
       if(group==='seo' && (!gsc||idx.clicks==null||idx.imp==null))throw Error('搜索快检需要查询或网页、点击次数、展示次数三列。');
       if(group==='ads' && idx.spend==null)throw Error('请提供花费列，例如 Amount spent、Cost 或花费金额。');
       const [headers,...rows]=parseCSV(text.split('\n').slice(n).join('\n'),sep);
-      return {headers,rows,idx,sep};
+      if(group==='seo'){
+        const names=headers.map(norm);
+        const ambiguous=keys=>names.filter(h=>keys.has(h)).length>1;
+        if(ambiguous(queryNames)||['imp','clicks','pos'].some(k=>ambiguous(new Set(alias[k].map(norm))))) {
+          throw Error('有重复列名，请检查表头并只保留同一口径的一组数据。');
+        }
+      }
+      return {headers,rows,idx,sep,search:group==='seo'};
     }
   }
   return null;
+}
+
+// Header-only check for misplaced exports, without parsing the whole page as CSV.
+export function isSearchTable(text) {
+  return !!detect(text.replace(/^\uFEFF/,''),'probe');
 }
 
 const missing = /^(?:|--?|—|–|n\/a|na|null|none|unknown|未知|未见于导出|不可用|无数据|\(not set\))$/i;
@@ -167,17 +204,39 @@ function number(s,decimalComma=false) {
   return Number.isFinite(n)&&n<=Number.MAX_SAFE_INTEGER?n:null;
 }
 
+// Search counts are whole numbers, never currency or percentages. A position
+// can have decimal places even in a quoted CSV or a tab-delimited export.
+const dotGroupHeaders=new Set(['Impresiones','Impressionen','Impressões'].map(norm));
+function searchNumber(raw,position,dotGroups) {
+  const value=raw.replace(/[０-９，．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/[\u00a0\u202f]/g,' ');
+  if(position){
+    if(!/^\d+(?:[.,]\d+)?$/.test(value))return null;
+    const rank=Number(value.replace(',','.'));
+    return rank>=1 && rank<=Number.MAX_SAFE_INTEGER ? rank : null;
+  }
+  let digits=value;
+  if(!/^\d+$/.test(value)){
+    const group=value.match(/^[1-9]\d{0,2}([., ])\d{3}(?:\1\d{3})*$/);
+    if(!group || (group[1]==='.'&&!dotGroups) || (group[1]===','&&dotGroups))return null;
+    digits=value.replace(/[., ]/g,'');
+  }
+  const n=Number(digits);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
 function records(csv,warnings) {
-  const {headers,rows,idx,sep}=csv;
+  const {headers,rows,idx,sep,search}=csv;
+  const dotGroups=search && dotGroupHeaders.has(norm(headers[idx.imp]));
   const names=headers.map(norm);
   if(new Set(names.filter(Boolean)).size!==names.filter(Boolean).length)throw Error('有重复列名，请检查表头并只保留同一口径的一组数据。');
   let total=0,invalid=0,dupes=0;
   const clean=[], seen=new Set();
-  const dim=idx.campaign??idx.dim;
+  const dim=search ? idx.dim : idx.campaign??idx.dim;
   for(const row of rows){
     if (row.length!==headers.length)throw Error('有行的列数与表头不同。请将含千分位逗号、换行或逗号的单元格用双引号括起来。');
     const label=row[dim] || row[0];
-    if(/^(?:(?:grand )?total|summary|合计|总计|汇总|總計|總和|共计|全部)(?:$|[:：])/i.test(label??'')){total++;continue}
+    if(/^(?:(?:grand )?total|summary|合计|总计|汇总|總計|總和|共计|全部)(?:$|[:：])/i.test(label??'') ||
+      (search && /^(?:合計|総計|전체|합계|총계|gesamt|gesamtsumme|insgesamt|total général|total general|total geral)(?:$|[:：])/i.test(label??''))){total++;continue}
     if (row.every((c,i)=>norm(c)===names[i]))continue;
     const fingerprint=JSON.stringify(row);
     if(seen.has(fingerprint))dupes++;
@@ -187,7 +246,7 @@ function records(csv,warnings) {
       const s=row[i];
       if(['dim','campaign','platform','currency','window','ctr'].includes(k))obj[k]=s;
       else {
-        obj[k]=number(s,sep===';');
+        obj[k]=search ? searchNumber(s,k==='pos',dotGroups) : number(s,sep===';');
         if(obj[k]==null&&!missing.test(s))invalid++;
       }
     }
@@ -206,8 +265,7 @@ export function queryRows(text, warnings=[]) {
   const csv=detect(text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'),'seo');
   if(!csv)throw Error('请提供带查询、点击和展示列的 GSC 查询表。');
   const dimension=norm(csv.headers[csv.idx.dim]);
-  const validHeaders=alias.dim.filter(v=>/quer|keyword|查询|查詢|关键词|关键字/i.test(v)).map(norm);
-  if(!validHeaders.includes(dimension))throw Error('请使用查询维度的导出，不能用网页、日期或设备代替查询词。');
+  if(!queryNames.has(dimension))throw Error('请使用查询维度的导出，不能用网页、日期或设备代替查询词。');
   const rows=records(csv,warnings);
   return rows.map(({dim,clicks,imp,pos})=>({query:dim,clicks,impressions:imp,position:pos>0?pos:null}));
 }
@@ -215,21 +273,20 @@ export function queryRows(text, warnings=[]) {
 function searchReport(csv,warnings,opts) {
   const rows=records(csv,warnings);
   if(rows.every(r=>r.imp==null&&r.clicks==null))throw Error('无法读取点击或展示数据，请检查 GSC 导出。');
-  const clicks=sum(rows,'clicks'), imp=sum(rows,'imp'), ctr=ratio(clicks,imp);
+  const inconsistent=rows.some(r=>r.clicks!=null&&r.imp!=null&&r.clicks>r.imp);
+  const clicks=sum(rows,'clicks'), imp=sum(rows,'imp'), ctr=inconsistent?null:ratio(clicks,imp);
   const pos=imp>0&&rows.every(r=>r.imp===0||r.pos>0)?rows.reduce((a,r)=>a+r.imp*(r.pos??0),0)/imp:null;
   const dimension=quote(csv.headers[csv.idx.dim]);
   const missingRows=rows.filter(r=>r.imp==null||r.clicks==null).length;
   if(missingRows)warnings.push('有 '+missingRows+' 行缺少点击或展示，相关合计和比率保留未知，完整行仍可单独评估。');
   if(pos==null)warnings.push('缺少有效排名或展示权重，未推算平均位置。');
-  if(rows.some(r=>r.clicks!=null&&r.imp!=null&&r.clicks>r.imp))warnings.push('存在点击大于展示的记录，请核对维度及统计口径后再用 CTR。');
+  if(inconsistent)warnings.push('存在点击大于展示的记录，请核对维度及统计口径后再用 CTR。');
   if(rows.some(r=>!r.dim))warnings.push('有行缺少查询或页面名，请先补全维度。');
-  const noClick=rows.filter(r=>r.clicks===0&&r.imp>0);
-  const ranked=rows.filter(r=>r.imp>0&&r.clicks!=null&&r.dim).sort((a,b)=>b.imp-a.imp);
-  const top=ranked.filter(r=>r.clicks===0);
+  const ranked=rows.filter(r=>r.imp>0&&r.clicks!=null&&r.clicks<=r.imp&&r.dim).sort((a,b)=>b.imp-a.imp);
+  const noClick=ranked.filter(r=>r.clicks===0);
   const rest=ranked.filter(r=>r.clicks!==0);
-  const chosen=top.slice(0,5).concat(rest.slice(0,5));
+  const chosen=noClick.slice(0,5).concat(rest.slice(0,5));
   function tip(r) {
-    if(r.clicks>r.imp)return '先对齐统计口径';
     if(r.pos==null||r.pos<=0)return '补同一词页的平均排名和设备条件';
     if(r.pos>10)return '先检查承接页、意图和站内入口';
     if(!r.clicks)return '抽查搜索摘要是否准确回答买家问题';
@@ -469,6 +526,15 @@ function linkStats(page,opts) {
   }
   return detail;
 }
+// Resolve a relative canonical against the document's base, as for links.
+// URL parsing is local. The source string remains unchanged in the report.
+export function resolveCanonical(page,url) {
+  const base=page.base?new URL(page.base,url||undefined):url||undefined;
+  const target=new URL(page.canonical[0],base);
+  if(!/^https?:$/.test(target.protocol)||target.username||target.password)throw Error('请检查网址，需为不含账号和密码的完整 HTTP(S) 地址。');
+  target.hash='';
+  return target.href;
+}
 export function inspectPage(page,warnings,opts) {
   const {titles,desc,canonical,images,headings,robots}=page;
   const h1=headings.filter(h=>h.level===1),missingAlt=images.filter(i=>i.alt===undefined).length;
@@ -484,11 +550,10 @@ export function inspectPage(page,warnings,opts) {
   if(!page.hasHead)warnings.push('所给内容没有完整 HTML 页头。未见的标题、摘要或规范网址可能由站点模板提供。');
   if(canonical[0]){
     try{
-      const canon=new URL(canonical[0]);
-      if(!/^https?:$/.test(canon.protocol))throw Error();
+      const canon=resolveCanonical(page,opts.url);
       if(opts.url){
-        const target=new URL(opts.url);target.hash='';canon.hash='';
-        if(canon.href!==target.href)issues.push('规范网址与目标网址不同。核对参数、变体及预期归并页，避免把有效内容指向另一页。');
+        const target=new URL(opts.url);target.hash='';
+        if(canon!==target.href)issues.push('规范网址与目标网址不同。核对参数、变体及预期归并页，避免把有效内容指向另一页。');
       }
     }catch{issues.push('核实规范网址与目标网址，建议提供完整的 HTTP 或 HTTPS 地址。')}
   }

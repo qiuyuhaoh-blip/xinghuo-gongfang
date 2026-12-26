@@ -10,9 +10,11 @@ Use the same evidence for both questions. Then change one input at a time to see
 
 ## Open the built-in example
 
-In **Search workflows (搜索流程)**, choose **SEO + GEO** and click **Run the bookshop example (运行书店示例)**. The app, built-in example, and generated report are in Chinese. The labels below match the screen. You can also read the [original inputs](../../examples/search.json) alongside the [English translation of the report](../../examples/search-report.en.md) on GitHub.
+Select **English** from the globe menu. In **Search workflows (搜索流程)**, choose **SEO + GEO** and click **Run the bookshop example (运行书店示例)**. An untouched example follows the selected language. Once you edit it, the app keeps your wording.
 
-To reproduce the built-in example in a terminal, run this from the project root.
+If you want the exact Chinese text shown in the screenshots, choose **简体中文** before starting, or click **Import input JSON (导入输入 JSON)**, select [examples/search.json](../../examples/search.json) from the downloaded project and click **Run local check (运行本地检查)**. You can read the [English report](../../examples/search-report.en.md) on GitHub.
+
+For the English example in a terminal, run `node guild.mjs flow search --sample --lang en`. The original Chinese example uses the default language.
 
 ```sh
 node guild.mjs flow search --sample
@@ -48,13 +50,13 @@ Look at the image before describing it. Check which structured data fits the pag
 | Field | What the example shows |
 | --- | --- |
 | Before | The HTML head has no meta description. |
-| Suggested text, translated | Place the book where you normally read, then turn the lamp head and look for bright spots on the page. |
+| Suggested text in English | Place the book where you normally read, then turn the lamp head and look for bright spots on the page. |
 | Evidence | The first sentence of the first paragraph. |
 | Editorial decision | Does that sentence describe the whole guide? Read the next sentence if the description should also explain how to reduce glare. |
 
 ### 3. Which passage answers the reader's question?
 
-The question is “How can I check for glare on the page when reading at night?” The suggested passage translates as follows.
+The question is “How can I check for glare on the page when reading at night?” Read the suggested passage in the English example.
 
 > Place the book where you normally read, then turn the lamp head and look for bright spots on the page. If you see glare, try moving the lamp to one side and check again from your usual seat.
 
@@ -79,11 +81,13 @@ For each trial, start from the original demo report. Click **Back to editing (�
 
 | Trial | What to do | Expected result |
 | --- | --- | --- |
-| Add the description | In **Page content (页面材料)**, paste only the first HTML line below immediately before `</head>`. | **Page items to review (页面待核)** drops from **4 to 3**. Queries and citations stay the same. The effect on ranking and clicks remains unknown. |
+| Add the description | In **Page content (页面材料)**, insert the description for your sample language just before `</head>`. | **Page items to review (页面待核)** drops from **4 to 3**. Queries and citations stay the same. The effect on ranking and clicks remains unknown. |
 | Remove the answer records | Expand **Record AI answers (记录 AI 回答)**. Click **Remove this entry (移除此条)** on each answer. | **Target page cited (引用目标页)** changes to **Unmeasured (未测)**. You can still check the passage against the question. |
-| Add an indexing directive | In the original HTML, paste only the second line below before `</head>`. | The report asks you to verify why indexing is blocked. It pauses copy suggestions until you know whether the page should be indexed. |
+| Add an indexing directive | In the original HTML, paste only the `noindex` line below before `</head>`. | The report asks you to verify why indexing is blocked. It pauses copy suggestions until you know whether the page should be indexed. |
 
-The first line uses the exact sentence from the original Chinese sample.
+For the English example, use `<meta name="description" content="Place the book where you normally read, then turn the lamp head and look for bright spots on the page.">` for the first trial.
+
+The first line below matches the original Simplified Chinese sample. The second line works in every language for the third trial.
 
 ```html
 <meta name="description" content="将书放在日常阅读的位置，转动灯头，观察书页上是否出现亮斑。">
@@ -94,4 +98,4 @@ The first line uses the exact sentence from the original Chinese sample.
 
 > The simulated mobile query about positioning a reading lamp had 240 impressions and zero clicks. We still need to investigate why. Review the first sentence as a possible meta description and record the previous value and rollout date. One of two simulated answers cited the page. The other still needs a fact check. Compare the local versions before proposing a live edit.
 
-**Next** · [Check your own site](search.md) · [Have an agent reproduce the analysis](agents.md) · [Explore the Skill catalog and AI table](workbench.md)
+**Next** · [Check your own site](search.md) · [Have an agent reproduce the analysis](agents.md) · [Explore Skills and the AI table](workbench.md)

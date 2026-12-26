@@ -13,6 +13,14 @@ test('recommendations keep a specific goal and start article reuse with facts',(
  assert.deepEqual(routeIntent(' '),[])
  assert.deepEqual(routeIntent('我的工作'),[])
 })
+test('common goals in all nine languages lead to relevant choices without executing tasks',()=>{
+ for(const [goal,skill] of [
+   ['检查引用','seo-geo'],['核對關鍵字','seo-cluster'],['Audit the meta description','seo-page'],
+   ['クリック数を調べる','seo-google'],['광고 예산','ads-budget'],['Comparar las impresiones','seo-google'],
+   ['Vérifier les mots-clés','seo-cluster'],['KI-Zitate prüfen','seo-geo'],['Conferir as impressões','seo-google']
+ ])assert.equal(routeIntent(goal)[0],skill,goal)
+ assert.ok(!routeIntent('Review the meta description').some(id=>id.startsWith('ads-')))
+})
 test('route steps, related links and local shortcuts point to existing skills',()=>{
  const ids=new Set(getCatalog().map(s=>s.id))
  const check=id=>assert.ok(ids.has(id),id)

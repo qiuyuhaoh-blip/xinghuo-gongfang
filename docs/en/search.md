@@ -8,7 +8,7 @@
 
 Pick one URL and write down a question a reader would expect that page to answer. If all you have is a query export, use it to identify a query and check which page appeared for it. If you already have the page and the question, **SEO + GEO** combines all five steps in one report.
 
-Start the [local service](quick-start.md) and open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). The app and its reports are in Chinese. Use the labels in parentheses to find controls. Each workflow tab keeps its own inputs, so supply the relevant material again when switching tabs.
+Start the [local service](quick-start.md) and open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Choose **English** from the globe menu. Each workflow tab has its own inputs. Use the matching tab to reopen saved material.
 
 | What you have | Select | What you need to enter |
 | --- | --- | --- |
@@ -18,6 +18,17 @@ Start the [local service](quick-start.md) and open [Search workflows (搜索流�
 | Enough material to review the page and propose one change | SEO + GEO | URL, content, and question. Optionally add queries, answers, and sources. |
 
 To explore without using your own data, click **Run the bookshop example (运行书店示例)** and **Back to editing (返回编辑)**. Click **Back to my materials (回到我的材料)** to exit the example. The app keeps your inputs separate from the example.
+
+## Reopen a saved input
+
+1. Match the workflow to the file. Use **SEO + GEO** for `search.input.json`, **Single-page SEO** for `seo.input.json`, **GEO citations** for `geo.input.json` and **Query screening** for `queries.input.json`.
+2. Click **Import input JSON (导入输入 JSON)** at the top of the input form or below the report. To try it in English, open **SEO + GEO** and load [examples/search.json](../../examples/search.json) from the downloaded project. The report explanations will be in English. The original page, queries and answers stay in Chinese.
+3. If the selected workflow contains different edited inputs, the app asks before replacing them. Cancel to keep them, export a copy, then import again. Recognized examples open separately from personal material.
+4. Import fills the form locally. It does not run checks, fetch the URL or call a model. Verify the target URL, question, query table and source records. Fill missing required fields and click **Run local check (运行本地检查)**.
+
+Use a UTF-8 `.json` file up to 8,000,000 bytes containing one input object. A nonempty draft can be incomplete. Keep field names unchanged and remove duplicate, unknown or unrelated fields. Page content and the query table can each contain up to 1,000,000 characters. Supply up to 100 answers with at most 100 source URLs per answer. Use full HTTP(S) URLs without credentials and valid `YYYY-MM-DD` sampling dates.
+
+**Choose the right file.** A `*.result.json` file, comparison output or Markdown report cannot restore the original form. For a single HTML, text, CSV or TSV file, use **Import file (导入文件)** beside its field. To compare two runs, keep the current report open and follow [Compare two checks](compare.md) to load the earlier input.
 
 ## 1. Find a query worth investigating
 
@@ -41,7 +52,7 @@ lamp base size,,42,
 
 Enter `模拟 · Jan 1–28 · mobile · target page filter applied` in **Data scope (数据范围)**. The Chinese word `模拟` marks the practice data as simulated. Leave **Target query (目标查询词)** blank and click **Run local check (运行本地检查)**. Look for the first row with 240 impressions and zero clicks. Check the warnings at the end of the report for the skipped row with a missing click count.
 
-Replace the practice data and scope before using a real export. Preserve the original query text. Verify the actual landing page before proposing an edit. If you only have a page or date table, try a local check in the [Skill catalog (技能图鉴)](workbench.md).
+Replace the practice data and scope before using a real export. Preserve the original query text. Verify the actual landing page before proposing an edit. If you only have a page or date table, try a local check in the [Skills (技能图鉴)](workbench.md).
 
 ## 2. Inspect the target page
 
@@ -69,7 +80,7 @@ Expand **Record AI answers (记录 AI 回答)** and click **Add answer (添加�
 | Engine (引擎), sampling date (采样日期) | The AI service and date of the answer |
 | Region (地区), mode (模式) | Optional context, such as the country and whether search was enabled |
 | Answer text (回答原文) | The actual reply to the fixed question |
-| Source URLs (来源网址，每行一条) | One URL per line, taken from the sources shown with that reply |
+| Source URLs, one per line (来源网址，每行一条) | One URL per line, taken from the sources shown with that reply |
 | Fact check (事实核对) | After checking the evidence, select Correct (正确), Incorrect (有误), or Unverified (未核实) |
 
 For **Brand term (品牌词)**, enter the name you want to find in the answer text. Check aliases manually. A brand mention, a link to the target page, and factual accuracy are three separate observations.
@@ -88,7 +99,7 @@ Click **Run local check (运行本地检查)**. Read the priority recommendation
 | --- | --- | --- |
 | Export report (导出报告) | `search.md` | Share a readable record of the evidence and proposed change. |
 | Result JSON (结果 JSON) | `search.result.json` | Read the steps, findings, counts, and next action in software. |
-| Input JSON (输入 JSON) | `search.input.json` | Save the original material securely to [rerun the analysis](agents.md). |
+| Input JSON (输入 JSON) | `search.input.json` | Save the original material securely to reopen the form or [rerun with an agent](agents.md). |
 
 For the other workflows, file names begin with `seo`, `geo`, or `queries`. If you take the report to the **AI table (AI 牌桌)**, review what would be sent before confirming a model call.
 

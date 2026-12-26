@@ -14,13 +14,15 @@ node server.mjs
 
 打开本机工作台，验证修改涉及的流程。检查手机宽度、键盘操作和减少动效模式。macOS 运行文件有变化时，再执行 `python3 tools/build-macos.py --check`。
 
-可选的端到端检查依赖 Playwright 和本机 Google Chrome。让项目能解析 `playwright` 包后运行 `node tools/browser-check.mjs`。它会使用独立的临时数据库和模拟模型。若需保留截图，可将 `XH_SCREENSHOTS` 设置为已创建的仓库外目录。
+可选的端到端检查依赖 Playwright 和本机 Google Chrome。让项目能解析 `playwright` 包后运行 `node tools/browser-check.mjs` 和 `node tools/language-check.mjs`。两个脚本都使用独立的临时数据库和模拟模型。后者检查九种语言、六个页面、导出后恢复、复查对比与窄屏布局。若需保留截图，可将 `XH_SCREENSHOTS` 设置为已创建的仓库外目录。
 
 ## 代码位置
 
 | 文件 | 用途 |
 | --- | --- |
 | `public/workflow.mjs`、`public/lab.mjs` | 离线流程、材料校验、页面与查询分析 |
+| `public/comparison.mjs`、`public/comparison-view.mjs` | 复查条件、证据对比和呈现 |
+| `public/i18n.mjs`、`public/i18n-*.mjs` | 语言选择、词库和技能本地化 |
 | `public/workflow-ui.mjs`、`public/workflow.css` | 搜索流程界面 |
 | `guild.mjs`、`server.mjs` | 命令行和本机 HTTP 服务 |
 | `catalog.mjs`、`plugin-cards.mjs` | 方法说明和可选手册选择 |

@@ -58,7 +58,21 @@ node server.mjs
 
 Open the [workbench on port 4331](http://127.0.0.1:4331/#workflow). Set the same `GUILD_PORT` in any other terminal you use for server commands such as `status` or `list`. PowerShell retains the variables for that session. Open a new session to return to your usual settings.
 
+## Language settings
+
+### Why do I still see another language in my report?
+
+Use the globe in the header or **Settings (工作台设置)** → **Language (界面语言)** to switch between [nine languages](README.md). The first visit uses your browser preferences. Your choice is stored locally when the browser allows it. You may need to select it again if you switch ports, use another browser or clear site data.
+
+Search report explanations follow the interface. Edited examples, imported material, individual skill quick-check reports and past model responses keep their original language. For a fresh localized example, export your edits, use **Clear inputs** in the demo, confirm and select **Run the bookshop example** again. No material is sent to a translation service or model during a language change. The CLI defaults to Simplified Chinese. For English, try `node guild.mjs flow search --sample --lang en`.
+
 ## Pages and reports
+
+### Why was my JSON rejected, or why did no report appear?
+
+Match the workflow to the input. For `search.input.json`, choose **SEO + GEO** → **Import input JSON (导入输入 JSON)**. Use a UTF-8 `.json` file up to 8,000,000 bytes. Result files, duplicate keys, invalid dates and fields belonging to a different workflow are rejected. See the [input requirements](search.md).
+
+Import only restores the form. A nonempty draft may still have missing fields. Review the inputs, complete the required fields and click **Run local check**. Recognized samples open in the demo area. Click **Back to my materials** to return to your own inputs.
 
 ### Why does the app need page content after I entered a URL?
 
@@ -68,7 +82,7 @@ Open the [workbench on port 4331](http://127.0.0.1:4331/#workflow). Set the same
 
 1. Check that the first row contains query, click, and impression headers. For example, `Top queries,Clicks,Impressions,CTR,Position` is supported. Keep page, date, and device reports separate. Export spreadsheets to UTF-8 CSV or TSV first.
 2. Clear **Target query (目标查询词)** and run again. If specified, the query must match exactly. Check that the row has impressions and that clicks are present and do not exceed impressions.
-3. Each file imported through the search form must meet both limits of 4,000,000 bytes and 1,000,000 decoded characters. Split larger reports by market, device, or date range. Keep the header row and record the filters for each file.
+3. Each file loaded via **Import file** beside the page or query field must meet both limits of 4,000,000 bytes and 1,000,000 decoded characters. Split larger reports by market, device, or date range. Keep the header row and record the filters for each file.
 
 ### Why does the bookshop report show 240 impressions while the Library shows 120?
 
@@ -87,23 +101,23 @@ Read the priority message at the top. If you see `noindex`, `none`, or a canonic
 | Unmeasured (未测) | No eligible answer was recorded. Check the engine, date, original answer, and source records. |
 | 0 / 1 | One eligible answer was recorded, but it did not cite the target URL. Another page, a homepage on the same domain, or a URL with different query parameters does not count as a match. |
 | 1 / 1 | One eligible answer cited the target page. Verify its wording and whether the cited page actually supports the claim. |
-| View by group (按组查看) | The date, engine, region, or mode differs across records. Check the numerator and denominator for each group under **Citation check (引用核对)**. |
+| By group (按组查看) | The date, engine, region, or mode differs across records. Check the numerator and denominator for each group under **Citation check (引用核对)**. |
 
-If you haven’t checked the source panel, leave the sources blank. Select **I checked the sources and found no citations (已核对来源面板，确认没有引用)** only after verifying that the panel lists none. The optional brand name is used for text matching.
+If you haven’t checked the source panel, leave the sources blank. Select **I checked the sources panel and found no citations (已核对来源面板，确认没有引用)** only after verifying that the panel lists none. The optional brand name is used for text matching.
 
 ### Can I use the app without Codex? Why didn’t my agent receive the inputs?
 
-The four offline search workflows and built-in quick checks work without Codex. **Copy task instructions for AI (复制给 AI 的任务说明)** copies instructions only. Give a terminal-capable agent the path to **Input JSON (输入 JSON)**, or share a redacted Markdown report with a chat assistant. **Result JSON (结果 JSON)** uses a different set of fields and will fail validation if supplied as input.
+The four offline search workflows and built-in quick checks work without Codex. **Copy instructions for AI (复制给 AI 的任务说明)** copies instructions only. Give a terminal-capable agent the path to **Input JSON (输入 JSON)**, or share a redacted Markdown report with a chat assistant. **Result JSON (结果 JSON)** uses a different set of fields and will fail validation if supplied as input.
 
 ### The AI table hasn’t returned anything. Should I submit again?
 
-Open the original task in **Task log (任务日志)** first. With the server running, use `node guild.mjs status --json` to inspect active jobs and `tools.codex`. A task may still be running after your wait times out. Keep its ID and [check the task status](agents.md) before retrying to avoid duplicate model usage.
+Open the original task in **Tasks (任务日志)** first. With the server running, use `node guild.mjs status --json` to inspect active jobs and `tools.codex`. A task may still be running after your wait times out. Keep its ID and [check the task status](agents.md) before retrying to avoid duplicate model usage.
 
 ## Storage and feedback
 
 ### I refreshed the browser and my inputs are gone. Can I recover them?
 
-Standalone search inputs and reports live in the current tab. After a refresh, the Task log can’t restore those forms. Check your downloads for `*.input.json`, `*.result.json`, or `*.md`. You can find saved card drafts and actual tasks in **Task log (任务日志)**, including **Archived (归档)** entries.
+Standalone search inputs and reports live in the current tab. After a refresh, check your downloads for `*.input.json`. Choose the same workflow and click **Import input JSON** to restore that form. `*.result.json` and `*.md` preserve results but cannot reconstruct the form. You can find saved card drafts and past tasks under **Tasks (任务日志)**, including entries in **Archive (归档)**.
 
 Running from source uses `data/` by default. The Mac app bundle has its own [storage location](macos.md). Stop the corresponding server before backing up the entire data directory. Keep databases and exports containing real inputs out of public repositories.
 

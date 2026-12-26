@@ -6,7 +6,7 @@
 
 Try the built-in bookshop example without a website, an account, or a paid AI service. When it works, you’ll see **1 query with zero clicks, 4 page checks to review, and 1 of 2 answers citing the target page**.
 
-The app and its built-in report are in Chinese. This guide pairs each action with its on-screen label. You can also [read the example report in English](../../examples/search-report.en.md) before installing anything.
+You can [read the example report in English](../../examples/search-report.en.md) before installing anything. The labels in parentheses match the Simplified Chinese screenshots.
 
 ## 1. Check Node.js
 
@@ -49,7 +49,7 @@ You only need to clone once. For later sessions, open a terminal in the same fol
 
 ### Prefer an English summary?
 
-From the project folder, run `node examples/english-summary.mjs`. It uses a separate [English sample](../../examples/search.en.json) with the same counts. You can also pass the path to a combined workflow's exported input, for example `node examples/english-summary.mjs data/search.input.json`. The reader summarizes selected fields and keeps quoted evidence in the source language. The browser walkthrough below uses the original Chinese bookshop example.
+From the project folder, run `node examples/english-summary.mjs`. It uses a separate [English sample](../../examples/search.en.json) with the same counts. You can also pass the path to a combined workflow's exported input, for example `node examples/english-summary.mjs data/search.input.json`. The reader summarizes selected fields and keeps quoted evidence in the source language. For the full English report, use the bookshop example in step 4.
 
 ## 3. Start the server
 
@@ -63,18 +63,20 @@ Wait for the ready message (`星火工坊已就绪`). Leave the terminal open an
 
 ## 4. Run and save the example
 
+Use the globe in the header to select **English**. The app initially follows your browser preferences and offers [nine languages](README.md). Switching uses built-in translations and keeps your own material and existing task results in their original language.
+
 1. Leave **SEO + GEO** selected. Click the yellow **Run the bookshop example (运行书店示例)** button near the top. Check the three figures below.
-2. In **Progress (检查进度)**, expand **How to verify (复核方法)** under any step. Click **Back to editing (返回编辑)** to see the page, query table, and two sample answers.
+2. In **Check progress (检查进度)**, expand **How to verify (复核方法)** under any step. Click **Back to editing (返回编辑)** to see the page, query table, and two sample answers.
 3. Click **Run local check (运行本地检查)** to return to the report. Choose **Export report (导出报告)** to save `search.md`. Open it in any text editor. To let an agent repeat the analysis, also download **Input JSON (输入 JSON)**.
-4. Click **Back to my materials (回到我的材料)** to leave the example. The app keeps your inputs and sample data separate in the current tab. Export anything you need before refreshing.
+4. Click **Back to my materials (回到我的材料)** to leave the example. The app keeps your inputs and sample data separate in the current tab. Export anything you need before refreshing. To resume, open **SEO + GEO** → **Import input JSON (导入输入 JSON)**, select `search.input.json` and check the form. Click **Run local check** when ready. See the [import requirements](search.md).
 
 | On-screen label | What it counts | Expected result |
 | --- | --- | --- |
-| 零点击查询 | Queries with impressions and zero clicks | 1 行 |
-| 页面待核 | Page findings to review | 4 项 |
-| 引用目标页 | Answers that cite this page out of all answers with checked sources | 1 / 2 |
+| Zero-click queries (零点击查询) | Queries with impressions and zero clicks | 1 |
+| Page items to review (页面待核) | Page findings to review | 4 |
+| Target page cited (引用目标页) | Answers that cite this page out of all answers with checked sources | 1 / 2 |
 
-If you only want the text report, skip the server in step 3 and run this command from the project folder.
+To print the full English report without starting the server, run `node guild.mjs flow search --sample --lang en` in the project folder. The CLI defaults to Simplified Chinese regardless of your browser setting. To reproduce the original Chinese example, omit the language option.
 
 ```sh
 node guild.mjs flow search --sample

@@ -23,8 +23,12 @@ dist/
 /reports/
 /downloads/
 /backups/
-*.input.json
-*.result.json
+*.input*.json
+*.result*.json
+*.comparison*.json
+/pair.json
+/before.json
+/after.json
 *.csv
 *.tsv
 *.jsonl
@@ -39,6 +43,10 @@ dist/
 /seo.md
 /geo.md
 /queries.md
+/search (*).md
+/seo (*).md
+/geo (*).md
+/queries (*).md
 
 # Only the deliberately fictional library fixtures
 !/examples/library/articles.jsonl

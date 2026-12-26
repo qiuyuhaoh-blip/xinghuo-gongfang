@@ -4,7 +4,9 @@
 
 [Project home](../../README.en.md) · [User guide](README.md) · [Workbench tour](workbench.md) · [Sample files](../../examples/library/)
 
-For a single check, paste your material into the form or import a file. If you often work with the same articles, queries or target pages, keep a copy of each dataset in the **Library (资料库)**. Xinghuo Gongfang (星火工坊) has a Chinese interface. The labels in parentheses are the ones to look for on screen.
+For a single check, paste your material into the form or import a file. If you often work with the same articles, queries or target pages, keep a copy of each dataset in the **Library (资料库)**. The globe menu changes the interface language. Articles, query text and field names stay in the original language.
+
+To reopen a `search.input.json` export, go to [Search workflows](search.md) → **SEO + GEO** → **Import input JSON (导入输入 JSON)**. This file can stay outside the Library.
 
 Remove sensitive information and save your files in `data/library/` under the project root. If you set `GUILD_DATA`, use the `library/` subfolder of that directory instead. In **Library (资料库)**, select **Reload (重新读取)**. You can supply the files independently. Missing files leave their corresponding lists empty.
 

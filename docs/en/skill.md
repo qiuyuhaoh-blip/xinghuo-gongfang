@@ -15,6 +15,8 @@ Use Node.js 22.15 or later. In the folder containing `guild.mjs`, run `node guil
 | Page, URL and a fixed question | `node guild.mjs flow geo --stdin --json < input.json` |
 | Combined SEO and GEO review | `node guild.mjs flow search --stdin --json < input.json` |
 
+The CLI defaults to Simplified Chinese. Add `--lang en` to the `flow` command for English report explanations, for example `node guild.mjs flow search --sample --lang en`. Preserve the original input text and read the structured fields for decisions.
+
 Substitute the user's files and URL. Use `node guild.mjs flow search --template` to inspect the input format. Replace all simulated material before analyzing a real page. A URL alone does not fetch any content. If necessary, obtain the page from an authorized source or explain what is missing.
 
 ## Decide what to do next
