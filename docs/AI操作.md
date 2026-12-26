@@ -1,8 +1,34 @@
 # 让 AI 操作星火工坊
 
-可以把这段话直接交给能读本地文件、运行命令的 AI。
+[项目首页](../README.md) · [使用手册](README.md) · [输入样例](../examples/search.json) · [示例报告](../examples/search-report.md)
 
-> 请在星火工坊仓库里读 AGENTS.md，按我的目标选择流程。用我指定的材料离线检查，先说最影响判断的问题，列出对应的原始证据。材料足够时给出一处改前和改后的差异以及复查办法。没有真实 AI 回答就写未测。不要调用其他模型或修改网站。
+## 先选一种接手方式
+
+| 你手上的 AI | 操作方式 | 哪一步可能产生模型用量 |
+| --- | --- | --- |
+| 能读取项目、运行终端的智能体 | 让它读 [AGENTS.md](../AGENTS.md)，自行运行 `flows` 与 `flow`，然后解释报告 | 工坊离线命令不调模型，智能体自身按你使用的服务计量 |
+| 只能在聊天窗口收发文字的 AI | 自己运行网页流程，点「导出报告」，检查并移除敏感内容后，向它提供所需段落 | 你把材料发给聊天服务时 |
+| 想在应用内让多张牌接力 | 在报告上点「带到 AI 牌桌」，先看材料、目标和选牌，再决定是否确认 | 确认出牌，或运行带 `--confirm` 的 `play` 命令时 |
+
+能识别项目级技能的工具还可以读[仓库内的 Skill](../.agents/skills/xinghuo-gongfang/SKILL.md)。如果没有自动发现技能，直接让它读这个文件即可。第一次测试可用 `examples/search.json`，实际工作时请指定自己的输入文件。
+
+## 可复制的任务说明
+
+**完整联查**　把 `data/search.input.json` 换成实际导出的输入文件路径，再把这段话交给能读本地文件、运行命令的 AI。
+
+> 请在星火工坊仓库里读 AGENTS.md，按我的目标选择流程。读取 `data/search.input.json`，运行 `search` 离线检查，先说最影响判断的问题，列出对应的原始证据。材料足够时给出一处改前和改后的差异以及复查办法。没有真实 AI 回答就写未测。不要调用其他模型或修改网站。
+
+**只有查询表**
+
+> 在星火工坊项目中，用 queries 检查我指定的查询 CSV。按展示量列出最值得核实的零点击词，保留原始行数据和统计条件。缺数字时写未知。没有词与落地页的对应证据，就告诉我要补哪张表，暂缓改稿。
+
+**只核对 AI 引用**
+
+> 用 geo 检查我指定的页面、固定问题和回答记录。指出一段可以支撑回答的原文，按引擎、地区、模式和日期列出有效样本数、提及数、目标页引用数和待核事实。没有来源记录时写未测。请勿自行向外部服务提问。
+
+**只能使用聊天窗口**
+
+> 请只解读下面的星火工坊报告。列出证据最充分的一条发现、最容易被误读的一个数字、下一步该补的材料。不要把模拟数据、候选摘要或复查计划当成线上效果。
 
 ## 先看一份可以核对的结果
 
@@ -13,6 +39,20 @@ node guild.mjs flow search --stdin --json < examples/search.json
 
 [书店样例](../examples/search.json)中有一行 240 次展示、0 次点击，一行缺少点击数。前者进入候选，后者保留未知。页面没有摘要，报告把首段第一句列为待核草稿。两条模拟回答均有明确来源记录，其中一条引用目标页。删除 `observations` 再跑，实际引用会显示「未测」。
 
+如果智能体卡在起步阶段，让它先返回一个简短的执行回执。这里是书店示例结果中应当一致的几个字段。
+
+```json
+{
+  "workflow": "search",
+  "sample": true,
+  "usesModel": false,
+  "status": "review",
+  "next": { "action": "review" }
+}
+```
+
+命令示例中的 `<` 代表把文件送到标准输入，适用于 macOS 和 Linux 常见终端。Windows PowerShell 中可以把整条重定向命令交给 `cmd.exe`，例如 `cmd /c "node guild.mjs flow search --stdin --json < examples/search.json"`。只跑内置示例可直接执行 `node guild.mjs flow search --sample --json`。
+
 ## 选择最小够用的材料
 
 | 需求 | 流程 | 必填项 | 可选项 |
@@ -21,6 +61,8 @@ node guild.mjs flow search --stdin --json < examples/search.json
 | 核对一个页面 | `seo` | `url`、`page` | `gsc`、`scope`、`keyword` |
 | 循证核对 AI 回答 | `geo` | `url`、`page`、`question` | `brand`、`observations` |
 | 一次完成两类检查 | `search` | `url`、`page`、`question` | 上述所有可选字段 |
+
+下面的第一行可以直接读取仓库内的查询表。第二、三行分别演示使用 HTML 和 Markdown，请换成自己有权读取的本地文件、实际网址和问题。最后一行输出联查模板。
 
 ```sh
 node guild.mjs flow queries --raw --json < examples/library/queries.csv
@@ -31,9 +73,39 @@ node guild.mjs flow search --template
 
 `--raw` 读取单一 UTF-8 文件。`--stdin` 读取 JSON 对象。没有 `--json` 时输出可保存为 Markdown 的报告，`--template` 单独使用时输出完整示例输入。所有流程均接受布尔值 `sample`。页面和查询表分别限 100 万字符，命令行输入合计上限 8 MB。模板含模拟材料，真实任务请替换所有示例字段，移除不适用的可选项，确认 `sample` 对应真实情况。
 
+需要直接编辑输入时，用 `node guild.mjs flow geo --template` 取得纯 JSON 模板。若同时加 `--json`，模板在返回值的 `template` 属性内。只把该属性的值作为下一次 `--stdin` 输入。
+
+### 一条回答怎样写才算有效
+
+把下面的虚构内容保存为 `data/geo.input.json`，再执行 `node guild.mjs flow geo --stdin --json < data/geo.input.json`。如果没有 `data/`，可以先手动新建它，也可以将输入放在仓库外并调整路径。
+
+```json
+{
+  "sample": true,
+  "url": "https://example.org/desk",
+  "page": "# 小桌摆放\n\n使用前先测量桌面深度，再对照灯座尺寸。",
+  "question": "摆灯前要测量什么？",
+  "observations": [
+    {
+      "engine": "示例引擎",
+      "date": "2026-02-01",
+      "region": "中文",
+      "mode": "搜索",
+      "answer": "先测量桌面深度。",
+      "citations": ["https://example.org/desk#size"],
+      "correct": true
+    }
+  ]
+}
+```
+
+这个输入会得到 `facts.citations.groups[0].cited = 1`，`valid = 1`。把 `citations` 改为 `[]` 代表已核实没有来源，统计为 0 / 1。完全去掉 `citations` 字段代表还没核对来源，这条不进入分母，引用状态变成 `unmeasured`。
+
+每次一个问题，最多 100 条回答。`correct` 是记录人的核对结果，可为 `true`、`false` 或 `null`。同组内给不同的独立试验分配不同的 `id`。同一个 `id` 会被视为同一条记录。组内缺省 `id` 时按回答原文和来源集合去重。
+
 ### 从网页交给智能体
 
-在「搜索流程」选择路线并填好材料，点击「导出输入 JSON」。将文件存到仓库外或 `data/`。例如，在桌面浏览器导出完整流程的输入并放到 `data/search.input.json` 后，运行下列命令。
+在「搜索流程」选择路线并填好材料，点「AI 操作指南」→「复制给 AI 的任务说明」。复制的文字不含输入。另点「导出输入 JSON」，或从已生成报告中点「输入 JSON」。在项目中建好 `data/` 文件夹，或将文件存到仓库外。例如，在桌面浏览器导出完整流程的输入并放到 `data/search.input.json` 后，运行下列命令。
 
 ```sh
 node guild.mjs flow search --stdin --json < data/search.input.json > data/search.result.json
@@ -56,7 +128,9 @@ node guild.mjs flow search --stdin < data/search.input.json > data/report.md
 | `status=review`，退出 0 | 完成离线检查，交付待复核结果。结果不代表已经发布、收录或被引用。 |
 | 退出 1 | 输入、工具、连接错误或任务失败。修正后重试。 |
 
-程序调用可参考下列 JavaScript。直接传参可避免把网页内容插入 shell。
+`status=review` 表示本次流程完成。程序仍需检查 `next.action`。例如页面带有 `noindex` 时，即使退出码为 0，也应该优先核对收录意图。
+
+程序调用可参考下列 JavaScript。保存为项目目录中的 `data/read-report.mjs` 后，从项目根目录运行 `node data/read-report.mjs`。示例通过参数数组传递命令，页面内容只放进标准输入。
 
 ```js
 import {spawnSync} from 'node:child_process'
@@ -66,11 +140,20 @@ const proc = spawnSync(process.execPath, ['guild.mjs', 'flow', 'search', '--stdi
   input: readFileSync('examples/search.json'), encoding: 'utf8', maxBuffer: 16_000_000
 })
 if (proc.error) throw proc.error
+if (proc.status === null) throw Error('子进程提前结束，请检查运行环境')
 const result = JSON.parse(proc.stdout)
 if (proc.status === 3) console.log('缺少', result.next.fields)
 else if (proc.status !== 0) throw Error(result.error)
-else console.log(result.next.action, result.next.instruction, result.markdown)
+else if (result.next.action !== 'review') console.log(result.next.action, result.next.instruction)
+else console.log(result.markdown)
 ```
+
+### 交付前逐项核对
+
+1. 用 `facts.queries.focus` 说明候选词，带上点击、展示和 `facts.queries.scope`。没有页面筛选证据时，单列需要反查的落地页。
+2. 读 `facts.page.gate` 和 `facts.page.changes`，先说明技术疑点，再引用可以核实的原值、建议与依据。字段不存在时跳过对应项。
+3. 用 `facts.answer.source` 定位段落。用 `facts.citations.groups` 分组报告 `cited / valid`，未指定品牌时保留 `mentioned=null`。
+4. 将 `warnings` 中影响结论的限制写进报告，给出一项可验证的后续动作。用[复查记录](../examples/复查记录.md)留下改动和对照范围。
 
 ## 可选的 Codex 分析
 

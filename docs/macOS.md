@@ -1,5 +1,7 @@
 # 在 Mac 上使用星火工坊
 
+[项目首页](../README.md) · [使用手册](README.md) · [快速开始](快速开始.md) · [常见问题](常见问题.md)
+
 安装支持 `node:sqlite` 的 Node.js 22.15 或更高版本。电脑上已有多个版本时，可先用 `node --version` 确认终端中正在使用的版本。启动器会检查 PATH、常用的本地安装目录、Homebrew、Volta 和 nvm 的 Node.js。
 
 ## 从源码启动
