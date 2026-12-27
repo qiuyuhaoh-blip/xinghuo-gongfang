@@ -6,6 +6,7 @@ import {evidence,reviewForm,reviewFrame,reviewResult,template} from './view.mjs'
 import {readFiles} from './files.mjs'
 import {calendarHTML,mountPlans} from './follow-panel.mjs'
 import {mountInspection} from './inspect-panel.mjs'
+import {mountTracking} from './tracking-panel.mjs'
 import {mountCapture} from './geo-capture.mjs'
 import {syncMessage} from './messages.mjs'
 
@@ -21,7 +22,7 @@ export function openReview(seed={}){
   }
 }
 export function mountReview(host,ctx,{close,download}){
-  let pending=null,current=null,capture,inspection
+  let pending=null,current=null,capture,inspection,tracking
   const find=id=>host.querySelector('#rv-'+id)
   const save=(name,data)=>download(name+'.json',JSON.stringify(data,null,2),'application/json')
   const fail=text=>{
@@ -31,7 +32,8 @@ export function mountReview(host,ctx,{close,download}){
   function clearTools(){
     inspection?.destroy()
     capture?.destroy()
-    inspection=capture=null
+    tracking?.destroy()
+    tracking=inspection=capture=null
   }
   function load(entry){
     const hasDraft=Object.values(personal).some(value=>Array.isArray(value)?value.length:!!value)
@@ -45,6 +47,7 @@ export function mountReview(host,ctx,{close,download}){
   function mountTools(){
     if(find('plans'))mountPlans(find('plans'),{report:current,load,notify:ctx.notify})
     if(current)return
+    tracking=mountTracking(find('tracking'),{download})
     const lock=()=>{find('url').readOnly=!!personal.geo?.length}
     lock()
     inspection=mountInspection(find('inspect'),{url:()=>personal.url,sync:ctx.inspect,notify:ctx.notify})

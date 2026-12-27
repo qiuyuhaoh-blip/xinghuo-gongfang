@@ -1,7 +1,7 @@
 /* Language controls are separate from the periodically refreshed task counter. */
 .languageChoice,.utilities{display:flex;align-items:center;flex-shrink:0}
 .utilities{gap:10px;margin-left:auto}
-.languageChoice{position:relative;gap:7px;cursor:pointer;min-height:35px;padding:6px 9px;color:#dbdeef;background:#161e31;border:1px solid var(--border);border-radius:5px;font:600 13px/1.25 system-ui,sans-serif;white-space:nowrap}
+.languageChoice{position:relative;overflow:hidden;gap:7px;cursor:pointer;min-height:35px;padding:6px 9px;color:#dbdeef;background:#161e31;border:1px solid var(--border);border-radius:5px;font:600 13px/1.25 system-ui,sans-serif;white-space:nowrap}
 .languageChoice:hover,.languageChoice:focus-within{border-color:var(--gold);color:var(--gold)}
 .languageChoice:focus-within{outline:2px solid var(--gold);outline-offset:3px}
 .languageChoice select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}

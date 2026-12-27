@@ -3,6 +3,7 @@
 import {sampleCommand} from './connectors/sample-command.mjs'
 import {inspectCommand} from './connectors/inspect-command.mjs'
 import {reviewCommand,syncCommand} from './connectors/commands.mjs'
+import {readTracking,demoTracking} from './public/review/tracking.mjs'
 import {reviewText} from './public/review/index.mjs'
 import {auditCommand,importCommand,auditText} from './commands.mjs'
 import {workflows, runWorkflow, handoff} from './public/workflow.mjs'
@@ -20,6 +21,7 @@ import {existsSync,realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
 const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使用模型）
+  node guild.mjs track --stdin|--sample --json
   node guild.mjs review --sample|--stdin|--dir FOLDER [--lang en] [--json]
   node guild.mjs sample-geo --local --confirm --stdin --json [--lang en]
   node guild.mjs inspect --url URL --status indexed|excluded --stdin [--lang en] [--json]
@@ -65,6 +67,7 @@ const flags={
  audit:['url','fetch','limit','lang'],
  'sample-geo':['local','confirm','stdin','lang'],
  inspect:['url','fetch','status','stdin','lang'],
+ track:['sample','stdin'],
  review:['sample','stdin','dir','lang'],sync:['url','changed-at','fetch','days','market','device','lang'],
  import:['stdin','lang','url','scope','start','end','market','channel','device','target','landing-type','page-filtered'],
  flows:['lang'],batch:['sample','stdin','lang'],compare:['sample','stdin','lang'],flow:['lang','template','sample','stdin','raw','url','question','keyword','brand','scope'],
@@ -94,6 +97,8 @@ function parse(argv){
  if(['get','watch','stop'].includes(cmd)){
   ensure(rest.length===1&&isId(rest[0]),'请使用 play 或 status 返回的任务 ID。')
   if(cmd==='watch')v.timeout=number(v.timeout??'1800',1,86400)
+ }else if(cmd==='track'){
+  ensure(!rest.length&&v.json&&!!v.sample!==!!v.stdin,'track 需 --sample 或 --stdin，并搭配 --json。')
  }else if(cmd==='sample-geo'){
   ensure(!rest.length&&v.local&&v.confirm&&v.stdin&&v.json&&(v.lang===undefined||Object.hasOwn(languages,v.lang)),
    'sample-geo 需 --local --confirm --stdin --json。')
@@ -376,6 +381,11 @@ async function compare(id,v,stdin){
 async function execute(parsed,{port,stdin,progress}){
  const {cmd,v,rest}=parsed
  if(cmd==='help')return {help:usage}
+ if(cmd==='track'){
+  const source=v.sample?demoTracking():await readMaterial(stdin,2**21)
+  try{return {kind:'track',timeline:readTracking(source)}}
+  catch{throw new ClientError('请核对跟踪文件、完整周、来源凭据编号及会话口径。')}
+ }
  if(cmd==='review'){
   const text=v.stdin?await readMaterial(stdin,8000000):null
   return inLanguage(v.lang,()=>reviewCommand(v,text))

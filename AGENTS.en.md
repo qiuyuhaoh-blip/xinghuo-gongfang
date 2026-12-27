@@ -6,6 +6,8 @@
 
 First determine whether the user wants an analysis or a change to the source code. For analysis, use only the specified site, goal and materials. Bookshop and pottery class fixtures are fictional. Never fill in missing observations with sample data.
 
+For [weekly tracking](docs/en/weekly-tracking.md), run `node guild.mjs track --stdin --json`. Check source coverage, denominators and attribution scopes. Preserve missing values and keep overlapping windows separate.
+
 ## Review outcomes
 
 Use a dedicated folder of authorized aggregates outside the checkout. Follow [Growth review](docs/en/growth-review.md) and run `node guild.mjs review --dir ./data/review --lang en --json` with the agreed directory. Check that `sample` is false. Read `state`, `warnings`, `groups` and `next` under each section. Match attribution, dates, currency, market and device. Report orders, sessions and the supplied revenue measure separately. Preserve missing values. Exit 3 requires more evidence. Correct the input on exit 1. A historical cutoff alone does not establish a deployment.

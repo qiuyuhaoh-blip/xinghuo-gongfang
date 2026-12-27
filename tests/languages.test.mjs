@@ -13,6 +13,7 @@ import shell from '../public/i18n-shell.mjs'
 import table from '../public/i18n-table.mjs'
 import desk from '../public/desk/i18n.mjs'
 import plan from '../public/plan/i18n.mjs'
+import tracking from '../public/review/tracking-i18n.mjs'
 import inspection from '../public/review/inspection-i18n.mjs'
 import follow from '../public/review/follow-i18n.mjs'
 import capture from '../public/review/capture-i18n.mjs'
@@ -45,7 +46,7 @@ test('preferred locales respect order, regional variants and explicit choices',(
 
 test('every translation has all eight alternatives and the expected substitutions',()=>{
   const slots=s=>s.match(/\{\d+\}/g)?.sort()||[]
-  for(const dictionary of [shell,table,workflow,queries,citations,outcomes,business,productFacts,journey,diagnostics,desk,plan,imports,review,geoReview,ordersReview,follow,capture,daily,inspection]){
+  for(const dictionary of [shell,table,workflow,queries,citations,outcomes,business,productFacts,journey,diagnostics,desk,plan,imports,review,geoReview,ordersReview,follow,capture,daily,inspection,tracking]){
     for(const [key,values] of Object.entries(dictionary)){
       assert.equal(values.length,8,key)
       for(const value of values){
