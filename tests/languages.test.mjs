@@ -1,3 +1,4 @@
+import connection from '../public/review/connection-i18n.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Readable} from 'node:stream'
@@ -46,7 +47,7 @@ test('preferred locales respect order, regional variants and explicit choices',(
 
 test('every translation has all eight alternatives and the expected substitutions',()=>{
   const slots=s=>s.match(/\{\d+\}/g)?.sort()||[]
-  for(const dictionary of [shell,table,workflow,queries,citations,outcomes,business,productFacts,journey,diagnostics,desk,plan,imports,review,geoReview,ordersReview,follow,capture,daily,inspection,tracking]){
+  for(const dictionary of [shell,table,workflow,queries,citations,outcomes,business,productFacts,journey,diagnostics,desk,plan,imports,review,geoReview,ordersReview,follow,capture,daily,inspection,tracking,connection]){
     for(const [key,values] of Object.entries(dictionary)){
       assert.equal(values.length,8,key)
       for(const value of values){

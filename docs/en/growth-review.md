@@ -23,17 +23,16 @@ The review runs locally without an account or model. For optional sources, see t
 
 Agents can read `followUp.before`, `after`, `reviewOn` and `tasks`. Collect evidence according to each task’s `state` and `action`. The suggested date cannot guarantee provider completeness, and checking off a task cannot establish business results.
 
-## Import a Search Console export without Google credentials
+## Start with an overview, then compare one page
 
-In Search Console, choose Web search and filter the page to **one exact URL**. Optional country and device filters are supported. Remove any other filters. Select a range covering 28 days on each side of the cutoff date. Export as CSV and unzip the archive. Raw files support English and Simplified Chinese headers. Back in **Growth review**, enter the URL and cutoff date, then select these three files together.
+1. In Search Console, choose Web search and remove query filters. Country and device filters are optional. Export as CSV, then choose **Import search ZIP** in **Growth review**. Select one original archive. This works locally without extracting files, authorizing an account or uploading the ZIP. English and Simplified Chinese headers are supported.
+2. **Which page should I improve first?** Leave the page filter empty for a site overview. Site clicks and impressions come from the daily chart. Do not add up page rows. Check pages ranked by impressions, then return to Search Console and export one page using an exact URL filter.
+3. **What changed after an edit?** Open the single-page ZIP, check the target URL, enter the effective date and choose **Preview selected dates**. A cutoff of `2026-02-01` requires data from `2026-01-04` through `2026-03-01`. The cutoff is used to check totals and excluded from the two 28-day windows. Check the preview before confirming the import.
+4. **How is the page trending?** With 57 consecutive days for one page, choose **Preview the latest 57 days**. The historical cutoff is based on the last date in the export. It cannot establish the effect of an edit. Shorter reports still provide an overview. If dates are missing or daily clicks and impressions disagree with the page totals, check the filters and data freshness, then export again. Leave missing days unknown. Average position is weighted by daily impressions and may differ slightly due to rounding.
 
-- `Filters.csv` identifies the filters.
-- `Pages.csv` lets the app check the target page.
-- `Chart.csv` contains the daily figures.
+For extracted single-page CSVs, select `Filters.csv` (filters), `Pages.csv` (page totals) and `Chart.csv` (daily figures) together from one export using the regular file picker. For CLI directory mode or your own two-period totals, use `search.csv` below. Downloaded overviews contain URLs and search metrics. Keep them in a private local directory.
 
-The raw chart must include at least 57 consecutive days, including the cutoff itself. The comparison excludes that day and uses 56 days in total. For a cutoff of 2026-02-01, export the period from 2026-01-04 to 2026-03-01. Daily clicks and impressions must add up to the page totals from the same export. Rounded daily positions are weighted by impressions, so the average may differ slightly from a separately exported average.
-
-For missing days, check the date range and data freshness. Leave unobserved days unknown. For unsupported languages or filters, or for CLI directory mode, use the aggregated `search.csv` format below.
+See [Search Console connection](search-connection.md) for local agent commands and temporary Google authorization using a desktop client JSON file in the local service. After authorization, select a property and request data manually. Disconnect when finished and authorize again after expiry.
 
 ## Reproduce the example with files
 

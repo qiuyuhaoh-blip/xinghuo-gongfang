@@ -6,6 +6,8 @@ import {evidence,reviewForm,reviewFrame,reviewResult,template} from './view.mjs'
 import {readFiles} from './files.mjs'
 import {calendarHTML,mountPlans} from './follow-panel.mjs'
 import {mountInspection} from './inspect-panel.mjs'
+import {mountSearchImport} from './gsc-panel.mjs'
+import {mountGoogle} from './google-panel.mjs'
 import {mountTracking} from './tracking-panel.mjs'
 import {mountCapture} from './geo-capture.mjs'
 import {syncMessage} from './messages.mjs'
@@ -22,7 +24,8 @@ export function openReview(seed={}){
   }
 }
 export function mountReview(host,ctx,{close,download}){
-  let pending=null,current=null,capture,inspection,tracking
+  let pending=null,current=null,capture,inspection,tracking,zip,google
+  const storage={archive:null}
   const find=id=>host.querySelector('#rv-'+id)
   const save=(name,data)=>download(name+'.json',JSON.stringify(data,null,2),'application/json')
   const fail=text=>{
@@ -33,11 +36,14 @@ export function mountReview(host,ctx,{close,download}){
     inspection?.destroy()
     capture?.destroy()
     tracking?.destroy()
-    tracking=inspection=capture=null
+    zip?.destroy()
+    google?.destroy()
+    zip=google=tracking=inspection=capture=null
   }
   function load(entry){
     const hasDraft=Object.values(personal).some(value=>Array.isArray(value)?value.length:!!value)
     if(hasDraft&&!window.confirm(t('将替换当前编辑区的材料。继续吗？')))return
+    storage.archive=null
     personal=entry
     report=false
     previous=null
@@ -48,6 +54,24 @@ export function mountReview(host,ctx,{close,download}){
     if(find('plans'))mountPlans(find('plans'),{report:current,load,notify:ctx.notify})
     if(current)return
     tracking=mountTracking(find('tracking'),{download})
+    zip=mountSearchImport(find('gsc'),{getInput:()=>personal,storage,download,
+      select:url=>{
+        find('url').value=url
+        find('url').dispatchEvent(new Event('input',{bubbles:true}))
+      },
+      preview:changed=>{
+        const proposed={...personal,...changed}
+        runReview(proposed)
+        preview=proposed
+        draw(true)
+      }})
+    if(ctx.google)google=mountGoogle(find('google'),{request:ctx.google,ready:!!ctx.sync,
+      open:ctx.googleOpen,change:enabled=>{
+        stop()
+        Object.assign(ctx,ctx.onConnection(enabled))
+        ctx.googleOpen=true
+        draw()
+      }})
     const lock=()=>{find('url').readOnly=!!personal.geo?.length}
     lock()
     inspection=mountInspection(find('inspect'),{url:()=>personal.url,sync:ctx.inspect,notify:ctx.notify})
@@ -76,13 +100,14 @@ export function mountReview(host,ctx,{close,download}){
         const target=['market','device'].includes(key)?form:personal
         target[key]=event.target.value
         if(key==='url')inspection?.reset()
-        if(key==='changedAt')find('calendar').innerHTML=calendarHTML(personal.changedAt)
+        if(key==='changedAt'){delete personal.cutoffSource;zip?.dateChanged();find('calendar').innerHTML=calendarHTML(personal.changedAt)}
         find('error').textContent=''
       }
     }
     find('files')?.addEventListener('change',event=>{
       const files=[...event.target.files]
       event.target.value=''
+      if(files.some(f=>/\.zip$/i.test(f.name)||f.type==='application/zip'))return zip.read(files)
       if(files.length)stage(files)
     })
     if(focus)(find('result')||find('url'))?.focus({preventScroll:true})
@@ -162,7 +187,7 @@ export function mountReview(host,ctx,{close,download}){
     if(key==='cancel')preview=null
     if(key==='undo'&&previous){personal=previous;previous=null;report=false}
     if(key==='edit'){report=example=false;previous=null}
-    if(key==='reset'){personal={};form={};previous=null}
+    if(key==='reset'){storage.archive=null;personal={};form={};previous=null}
     if(key.startsWith('remove-'))delete personal[key.slice(7)]
     draw(true)
     if(key==='reset')ctx.notify(t('当前材料已清空，复查清单未变。'))

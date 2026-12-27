@@ -28,6 +28,13 @@ dist/
 *.comparison*.json
 /batch*.json
 /pair.json
+google-desktop*.json
+client_secret*.json
+credentials*.json
+*.tracking*.json
+tracking-summary*.json
+search-summary*.json
+weekly*.json
 review.json
 review.txt
 review.example*.json

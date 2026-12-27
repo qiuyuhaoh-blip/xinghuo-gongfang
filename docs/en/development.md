@@ -105,7 +105,7 @@ To change how missing image descriptions are counted, trace `inspectPage` → `p
 
 1. Extract an observable signal in [lab.mjs](../../public/lab.mjs) and evaluate it in `pageEvidence`. Test cases where the condition holds, where it does not and where the evidence is insufficient. Keep missing data unknown.
 2. In [workflow tests](../../tests/workflow.test.mjs), assert the structured result, next action and report text. For new input fields, update `workflows`, the examples, the web form and the [agent guide](agents.md) together. For model jobs, follow the [backend tests](../../tests/backend.test.mjs) and give `makeApp` a temporary directory and a mock model.
-3. Record new runtime files in [runtime.json](../../runtime.json). Paths in `browser` are relative to `public/`. Paths in `server` are relative to the project root. Check the local service, standalone build and Mac package. On macOS, run `python3 tools/build-macos.py --check` as described in the [macOS guide](macos.md).
+3. Record new runtime files in [runtime.json](../../runtime.json). Paths in `browser` are relative to `public/`. Paths in `server` are relative to the project root. Check the local service, standalone build and Mac package. On macOS, run `python3 tools/build-macos.py --check` as described in the [macOS guide](macos.md). For bundled runtime changes, use a verified official Node.js directory and run `python3 tests/macos-package.py --node-dir "$NODE_DIR"` to check mounting, copying, launching after ejection and the bundle inventory.
 
 ```sh
 node --test tests/lab.test.mjs tests/workflow.test.mjs

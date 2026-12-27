@@ -6,6 +6,8 @@
 
 [每周跟踪](docs/每周跟踪.md)使用 `node guild.mjs track --stdin --json`。核对来源覆盖、会话分母和归因范围。缺失保持未知，重叠窗口不能相加。
 
+用户提供 Search Console 原始 ZIP 时，在本机执行 `node guild.mjs gsc --stdin --json < report.zip`。先核对 `summary.kind`、日期和范围。用整站概况选页，不要累加页面表。只有单页连续覆盖两期才可加 `--changed-at YYYY-MM-DD`。缺少生效日可用 `--recent` 作历史预览，保留 `cutoffSource`，不可据此建立改版记录。勿向模型、仓库或日志发送原始包、私密网址、指标或授权配置。
+
 ## 复查实际结果
 
 在仓库之外准备一个仅含获准汇总的专用目录，按[增长复盘](docs/增长复盘.md)运行 `node guild.mjs review --dir ./data/review --json`，将示例目录替换成指定目录。先确认 `sample` 为 false，逐组读取 `sections` 下的 `state`、`warnings`、`groups` 和 `next`。对照归因方式、时间、币种、市场、设备。分别列出订单数、会话数、净收入或报表实际金额口径。未知值保留未测。退出 3 表示需要证据，退出 1 时先修正输入。不得把历史分隔日说成已上线改动。

@@ -8,6 +8,12 @@
 
 [Weekly citations and conversion](docs/en/weekly-tracking.md)
 
+## Start with your own search data
+
+The [self-contained Mac build](docs/en/macos.md) runs on Apple silicon with macOS 13.5 or later. Drag the app to Applications. Node.js is included. This local build uses an ad hoc signature and has no Apple notarization. The offline HTML also works on its own.
+
+In **Growth review → Import search ZIP**, choose the original CSV archive exported by Search Console. Start with the site overview to pick a page. Export that exact page to compare 28 days on either side of a known change. Shorter exports still show the available measurements. [Walkthrough and optional read-only Google connection](docs/en/search-connection.md)
+
 ## Orders went up. Should you spend more?
 
 Open **Growth review** → **View sample review**. In this fictional bookshop, attributed orders rose from 12 to 18 while sessions doubled. Orders per 100 sessions fell from 3.00 to 2.25. Expand the order breakdown, then check search clicks and AI citations. If a comparison is incomplete, the report explains which evidence to collect.
@@ -16,7 +22,7 @@ Open **Growth review** → **View sample review**. In this fictional bookshop, a
 
 [Daily orders and revenue per order](docs/en/daily-orders.md) · [Check indexing](docs/en/inspection.md) · [Record AI answers and sources](docs/en/record-citations.md)
 
-[Review your own store](docs/en/growth-review.md) · [Import three Search Console files or connect read-only](docs/en/search-connection.md) · [Test answers on this computer](docs/en/local-sample.md)
+[Review your own store](docs/en/growth-review.md) · [Import a Search Console ZIP or connect read-only](docs/en/search-connection.md) · [Test answers on this computer](docs/en/local-sample.md)
 
 ![Sample review showing orders and orders per 100 sessions separately](docs/images/review-en.png)
 

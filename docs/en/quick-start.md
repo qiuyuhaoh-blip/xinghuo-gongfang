@@ -12,7 +12,9 @@ You can [read the example report in English](../../examples/search-report.en.md)
 
 Open [GitHub Releases](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/releases), expand **Assets**, download `xinghuo-offline.html` and double-click it to open it in a recent browser. Skip to step 4. This edition runs the search workflows without installation, network access or model calls. Continue with your own HTML, CSV or TSV in [Your first check](first-check.md). Close the tab to exit.
 
-For public page checks, the library or the AI table, follow the standard setup below. The source file `public/index.html` requires a local server. To build a standalone copy from source, run `node tools/build-offline.mjs` at the project root and open `dist/xinghuo-offline.html`.
+**On a Mac**, if you have a DMG with Node.js included, follow the [Mac installation guide](macos.md) to drag the app to Applications. Open it and skip to step 4.
+
+To run public page checks, the library or the AI table from source, follow the setup below. The source file `public/index.html` requires a local server. To build a standalone copy from source, run `node tools/build-offline.mjs` at the project root and open `dist/xinghuo-offline.html`.
 
 ## 1. Check Node.js for the standard edition
 

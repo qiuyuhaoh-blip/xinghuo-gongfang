@@ -70,6 +70,14 @@ async function api(path,input,retried=false,signal){
  if(!res.ok)throw Object.assign(Error(r.error?tr(r.error):tr("请求失败")),{code:r.code,status:r.status})
  return r
 }
+function reviewConnections(){
+ const service=name=>(input,signal)=>api(name,input,false,signal)
+ const handlers=()=>({inspect:data.inspectionReady?service('inspect'):null,sync:data.searchReady?service('sync'):null})
+ return {...handlers(),google:data.googleConnect?service('google'):null,onConnection(enabled){
+  data.inspectionReady=data.searchReady=enabled
+  return handlers()
+ }}
+}
 function safe(p){Promise.resolve(p).catch(e=>feedback(e.message||tr("请重试")))}
 function toolbar(){
  document.body.classList.toggle('still',!motion)
@@ -92,7 +100,7 @@ function render(languageChange=false){
  document.body.dataset.view=view
  fringe.setMotion(motion&&view!=='workflow')
  toolbar()
- if(view==='workflow')world=mountWorkflow(app,{inspect:data.inspectionReady?(input,signal)=>api('inspect',input,false,signal):null,sync:data.searchReady?(input,signal)=>api('sync',input,false,signal):null,audit:(input,signal)=>api('audit',input,false,signal),choose:game.choose,notify:feedback,dismiss:()=>$('toast').classList.remove('on'),hasModel:data.caps.codex,motion})
+ if(view==='workflow')world=mountWorkflow(app,{...reviewConnections(),audit:(input,signal)=>api('audit',input,false,signal),choose:game.choose,notify:feedback,dismiss:()=>$('toast').classList.remove('on'),hasModel:data.caps.codex,motion})
  if(view==='table')game.mount(filter)
  if(view==='camp')camp()
  if(view==='skills'){if(!languageChange)selected=[...Object.keys(groups),'fav','plugins',...Object.keys(packDetails)].includes(filter)?filter:'all';skills()}

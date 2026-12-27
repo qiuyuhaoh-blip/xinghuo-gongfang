@@ -15,6 +15,7 @@ const field=(key,label,value='',type='text',hint='')=>`<label class="wfField">${
 
 function provider(ctx,form){
   if(ctx.offline)return ''
+  if(ctx.google&&!ctx.sync)return ''
   if(!ctx.sync)return `<small>Google Search Console · ${x('未配置只读连接。可导入搜索报表。')}</small>`
   return `<details class="wfMore rvProvider">
     <summary>Google Search Console · ${x('只读同步')}</summary>
@@ -37,7 +38,10 @@ export function evidence(input){
     </div>`).join('')}</div>`
 }
 export function reviewForm(input,ctx,form){
-  return `<div id="rv-plans"></div><section id="rv-tracking" class="wfPaper"></section><div class="rvGrid">
+  return `<div id="rv-plans"></div>
+    <section id="rv-gsc" class="wfPaper"></section>
+    ${ctx.google?'<details class="wfMore rvProvider" id="rv-google"></details>':''}
+    <section id="rv-tracking" class="wfPaper"></section><div class="rvGrid">
     <section class="wfPaper">
       <div class="row spread"><h2>01　${x('确定改动')}</h2>${btn('reset','清空本次材料','link')}</div>
       ${field('url','目标网址',input.url,'url','https://example.org/guide')}
@@ -54,7 +58,7 @@ export function reviewForm(input,ctx,form){
     <section class="wfPaper rvMaterials">
       <div class="row spread"><h2>02　${x('导入报表')}</h2>
         ${btn('choose','选择文件','minor')}
-        <input id="rv-files" type="file" multiple accept=".csv,.tsv,.json" hidden>
+        <input id="rv-files" type="file" multiple accept=".csv,.tsv,.json,.zip" hidden>
       </div>
       <small>${x('可多选 CSV 或 TSV，也可载入一份复盘 JSON。只需一类数据即可开始。')}</small>
       <small>Google Search Console · ${x('单页导出可一起选择以下三个文件。')} Filters.csv + Pages.csv + Chart.csv</small>
@@ -88,7 +92,7 @@ export function reviewResult(r,preview,undo){
       ${preview?btn('cancel','取消导入','link'):''}</div>
     <small>${e(r.url)} · ${x('分隔日期')} ${e(r.changedAt)}</small>
     <div class="rvAdvice"><span>${x('可比项目')}　${r.studied} / 3</span><p>${e(r.next)}</p></div>
-    ${!preview&&!r.sample?calendarHTML(r.changedAt)+'<div id="rv-plans"></div>':''}
+    ${!preview&&!r.sample&&r.cutoffSource!=='historical'?calendarHTML(r.changedAt)+'<div id="rv-plans"></div>':''}
     ${r.notes.map(note=>`<small>${e(note)}</small>`).join('')}
     <div>${entries.map(([key,s])=>reportSection(key,s,r.focus===key)).join('')}</div>
     <small>${x('前后变化不能证明因果。请核对退款、促销、库存和归因窗口。')}</small>

@@ -21,7 +21,11 @@ node guild.mjs flow search --sample
 
 ### Can I run it on GitHub? Where is the installer?
 
-Download `xinghuo-offline.html` from [Releases](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/releases) and double-click it to process local files. For public page checks or the full workbench, [download the source](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/archive/refs/heads/main.zip) and run it locally. Both the Mac launcher and the [app build script](macos.md) require Node.js on your computer. The resulting app uses an ad hoc signature and has no Apple notarization.
+Download `xinghuo-offline.html` from [Releases](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/releases) and double-click it to process local files. For public page checks or the full workbench, [download the source](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/archive/refs/heads/main.zip) and run it locally.
+
+### Do I need to install Node.js on a Mac?
+
+The [bundled DMG](macos.md) includes Node.js. Drag the whole app to Applications, eject the image and open the installed copy. The source launcher and lightweight bundle require a separate Node.js installation. If macOS blocks the app, keep your security settings enabled and use a trusted local build or the standalone HTML file. The build script uses an ad hoc signature. It has no Developer ID signature or Apple notarization.
 
 ### The ZIP extraction stops or Chinese filenames look garbled on a Mac
 

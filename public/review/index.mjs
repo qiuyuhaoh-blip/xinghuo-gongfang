@@ -27,9 +27,10 @@ export function runReview(payload){
   const supplied=Object.keys(sections).filter(key=>input[key]?.length)
   const focus=supplied.find(key=>sections[key].state!=='compared')||supplied[0]||'orders'
   const notes=[]
+  if(input.cutoffSource==='historical')notes.push(t('历史分隔日并不代表实际改动。'))
   if(input.search?.length&&input.orders?.length)notes.push(t('搜索点击与订单各自按报表范围计算，不能直接相除。'))
   const observed=Object.values(sections).some(v=>v.state!=='waiting')
-  return {schemaVersion:1,kind:'review',status:observed?'review':'waiting',usesModel:false,
+  return {...(input.cutoffSource?{cutoffSource:input.cutoffSource}:{}),schemaVersion:1,kind:'review',status:observed?'review':'waiting',usesModel:false,
     sample:!!input.sample||url===demoReviewURL,url,changedAt,studied,sections,
     focus,notes,next:sections[focus].next,followUp:followUp({changedAt,sections})}
 }

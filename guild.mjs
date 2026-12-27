@@ -4,7 +4,9 @@ import {sampleCommand} from './connectors/sample-command.mjs'
 import {inspectCommand} from './connectors/inspect-command.mjs'
 import {reviewCommand,syncCommand} from './connectors/commands.mjs'
 import {readTracking,demoTracking} from './public/review/tracking.mjs'
-import {reviewText} from './public/review/index.mjs'
+import {inflateRawSync} from 'node:zlib'
+import {archiveLimit,openGSCArchive} from './public/review/gsc-import.mjs'
+import {runReview,reviewText} from './public/review/index.mjs'
 import {auditCommand,importCommand,auditText} from './commands.mjs'
 import {workflows, runWorkflow, handoff} from './public/workflow.mjs'
 import {compareInputs,samplePair} from './public/comparison.mjs'
@@ -21,6 +23,7 @@ import {existsSync,realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
 const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使用模型）
+  node guild.mjs gsc --stdin --json [--recent | --changed-at YYYY-MM-DD] [--url URL] < report.zip
   node guild.mjs track --stdin|--sample --json
   node guild.mjs review --sample|--stdin|--dir FOLDER [--lang en] [--json]
   node guild.mjs sample-geo --local --confirm --stdin --json [--lang en]
@@ -67,6 +70,7 @@ const flags={
  audit:['url','fetch','limit','lang'],
  'sample-geo':['local','confirm','stdin','lang'],
  inspect:['url','fetch','status','stdin','lang'],
+ gsc:['stdin','recent','changed-at','url','lang'],
  track:['sample','stdin'],
  review:['sample','stdin','dir','lang'],sync:['url','changed-at','fetch','days','market','device','lang'],
  import:['stdin','lang','url','scope','start','end','market','channel','device','target','landing-type','page-filtered'],
@@ -75,7 +79,7 @@ const flags={
  play:['flow','goal','deck','stdin','article','use-gsc','nonce','confirm','sample','brand','market'],
  watch:['timeout'],get:[],stop:[],help:[]
 }
-const booleans=new Set(['local','fetch','page-filtered','json','template','raw','stdin','use-gsc','confirm','sample','help'])
+const booleans=new Set(['recent','local','fetch','page-filtered','json','template','raw','stdin','use-gsc','confirm','sample','help'])
 const options=Object.fromEntries([...new Set([...Object.values(flags).flat(),'json','help'])].map(k=>[k,{type:booleans.has(k)?'boolean':'string'}]))
 class ClientError extends Error {}
 class UnconfirmedPlay extends ClientError {}
@@ -97,6 +101,9 @@ function parse(argv){
  if(['get','watch','stop'].includes(cmd)){
   ensure(rest.length===1&&isId(rest[0]),'请使用 play 或 status 返回的任务 ID。')
   if(cmd==='watch')v.timeout=number(v.timeout??'1800',1,86400)
+ }else if(cmd==='gsc'){
+  ensure(!rest.length&&v.json&&v.stdin&&!(v.recent&&v['changed-at']!==undefined)&&
+    (v.lang===undefined||Object.hasOwn(languages,v.lang)),'gsc 需 --stdin --json。分隔日与 --recent 只能选择一个。')
  }else if(cmd==='track'){
   ensure(!rest.length&&v.json&&!!v.sample!==!!v.stdin,'track 需 --sample 或 --stdin，并搭配 --json。')
  }else if(cmd==='sample-geo'){
@@ -381,6 +388,28 @@ async function compare(id,v,stdin){
 async function execute(parsed,{port,stdin,progress}){
  const {cmd,v,rest}=parsed
  if(cmd==='help')return {help:usage}
+ if(cmd==='gsc'){
+  try{
+   const parts=[]
+   let size=0
+   for await(const part of stdin){
+    const chunk=Buffer.from(part)
+    size+=chunk.length
+    ensure(size<=archiveLimit,'ZIP')
+    parts.push(chunk)
+   }
+   const {summary,compare}=await openGSCArchive(Buffer.concat(parts),{
+    inflateRaw:(packed,n)=>inflateRawSync(packed,{maxOutputLength:Math.max(1,n)})})
+   const result={kind:'gsc',summary}
+   if(v.url!==undefined)ensure(new URL(v.url).href===summary.url&&v.url.trim()===v.url,'URL')
+   if(v.recent||v['changed-at']!==undefined){
+    result.input=compare({url:v.url,recent:v.recent,changedAt:v['changed-at']})
+    result.cutoffSource=result.input.cutoffSource
+    result.report=inLanguage(v.lang,()=>runReview(result.input))
+   }
+   return result
+  }catch{throw new ClientError(inLanguage(v.lang,()=>t('导出文件不完整，或不适用于本次对比。请核对网址和日期。')))}
+ }
  if(cmd==='track'){
   const source=v.sample?demoTracking():await readMaterial(stdin,2**21)
   try{return {kind:'track',timeline:readTracking(source)}}

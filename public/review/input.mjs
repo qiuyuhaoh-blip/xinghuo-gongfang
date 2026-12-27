@@ -61,9 +61,10 @@ export function validateRows(kind,rows){
 }
 export function validateInput(input){
   requireValid(input&&Object.getPrototypeOf(input)===Object.prototype&&
-    Object.keys(input).every(k=>[...keys,'url','changedAt','question','brand','sample'].includes(k)))
+    Object.keys(input).every(k=>[...keys,'url','changedAt','question','brand','sample','cutoffSource'].includes(k)))
   const url=target(input.url)
   day(input.changedAt)
+  if(Object.hasOwn(input,'cutoffSource'))requireValid(['historical','provided'].includes(input.cutoffSource))
   if(input.sample!=null)requireValid(typeof input.sample==='boolean')
   if(input.question!=null)clean(input.question,450)
   if(input.brand!=null)clean(input.brand,120)

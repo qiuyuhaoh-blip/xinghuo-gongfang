@@ -44,7 +44,7 @@ export function readPlans(storage){
   return clean.sort((a,b)=>a.changedAt.localeCompare(b.changedAt))
 }
 export function savePlan(storage,report){
-  requireValid(report.kind==='review'&&report.sample===false)
+  requireValid(report.kind==='review'&&report.sample===false&&report.cutoffSource!=='historical')
   const entry=verify({done:false,url:report.url,changedAt:report.changedAt,states:sources.map(k=>report.sections[k].state)})
   const remaining=readPlans(storage).filter(x=>!same(x,entry))
   if(remaining.length>=limit)throw Error('full')

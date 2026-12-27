@@ -1,3 +1,4 @@
+import connection from './review/connection-i18n.mjs'
 import tracking from './review/tracking-i18n.mjs'
 import inspection from './review/inspection-i18n.mjs'
 import follow from './review/follow-i18n.mjs'
@@ -27,7 +28,7 @@ export const languages = Object.freeze({
 })
 const codes = Object.keys(languages)
 const storageKey = 'xinghuo.language'
-const dictionary = Object.assign(Object.create(null), table, workflow, shell, queries, citations, outcomes, business, productFacts, journey, diagnostics, desk, plan, imports, review, geoRounds, orders, follow, capture, daily, inspection,tracking)
+const dictionary = Object.assign(Object.create(null), table, workflow, shell, queries, citations, outcomes, business, productFacts, journey, diagnostics, desk, plan, imports, review, geoRounds, orders, follow, capture, daily, inspection,tracking,connection)
 
 export function resolveLocale(preferences = []) {
   for (const preference of preferences) {
