@@ -6,6 +6,14 @@
 
 [User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [Marketing walkthrough](docs/en/marketing.md) · [Store diagnostics](docs/en/diagnostics.md) · [Compare two checks](docs/en/compare.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
 
+## Orders went up. Should you spend more?
+
+Open **Growth review** → **View sample review**. In this fictional bookshop, attributed orders rose from 12 to 18 while sessions doubled. Orders per 100 sessions fell from 3.00 to 2.25. Expand the order breakdown, then check search clicks and AI citations. If a comparison is incomplete, the report explains which evidence to collect.
+
+[Review your own store](docs/en/growth-review.md) · [Import three Search Console files or connect read-only](docs/en/search-connection.md) · [Test answers on this computer](docs/en/local-sample.md)
+
+![Sample review showing orders and orders per 100 sessions separately](docs/images/review-en.png)
+
 ## Choose a starting point
 
 | What you have | First step | What you get |

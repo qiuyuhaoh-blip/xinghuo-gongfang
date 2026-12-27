@@ -4,6 +4,8 @@
 
 [Project home](../../README.en.md) · [User guide](README.md) · [Sample input](../../examples/search.json) · [English sample report](../../examples/search-report.en.md)
 
+For orders, clicks and citations across time, start with [Growth review](growth-review.md). Collect missing evidence before drawing conclusions. [Read-only search sync](search-connection.md) and [local sampling](local-sample.md) each require permission.
+
 ## Choose how to work with AI
 
 The browser and command line have independent language settings. Use the globe menu in the browser. For a full English report from the terminal, run `node guild.mjs flow search --sample --lang en`. The offline checks use no model or translation service.

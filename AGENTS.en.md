@@ -6,6 +6,13 @@
 
 First determine whether the user wants an analysis or a change to the source code. For analysis, use only the specified site, goal and materials. Bookshop and pottery class fixtures are fictional. Never fill in missing observations with sample data.
 
+## Review outcomes
+
+Use a dedicated folder of authorized aggregates outside the checkout. Follow [Growth review](docs/en/growth-review.md) and run `node guild.mjs review --dir ./data/review --lang en --json` with the agreed directory. Check that `sample` is false. Read `state`, `warnings`, `groups` and `next` under each section. Match attribution, dates, currency, market and device. Report orders, sessions and the supplied revenue measure separately. Preserve missing values. Exit 3 requires more evidence. Correct the input on exit 1. A historical cutoff alone does not establish a deployment.
+
+- Only run [read-only sync](docs/en/search-connection.md) with explicit network authorization and configured credentials. Inspect `windows` before merging `patch.search`. Keep tokens, raw tables and customer data out of command arguments.
+- With permission and reviewed public excerpts, use [local sampling](docs/en/local-sample.md) via `sample-geo --local --confirm --stdin --json`. Append `rows` to `geo` for the same question and retain `local-corpus`. Collect public answers and sources separately. Leave unchecked facts open. Do not schedule work, publish edits or infer causality.
+
 ## Run a search task
 
 1. In the directory containing `guild.mjs`, run `node guild.mjs flows --json --lang en` to inspect required inputs, steps and verification criteria. The offline workflows run without a server, credentials or external manuals.

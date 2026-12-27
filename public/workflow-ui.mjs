@@ -14,6 +14,7 @@ import {suppressedLines} from './business.mjs'
 import {advanced,commitEditors,diagnosticEditors,editPanel} from './diagnostic-editor.mjs'
 import {createDesk,confirmTarget,rememberTarget,showReport} from './desk/control.mjs'
 import {targetPanel,shelfPanel,actionPanel} from './desk/dashboard.mjs'
+import {openReview,reviewVisible,mountReview} from './review/ui.mjs'
 import {mountWorld} from './world.mjs'
 
 // Keep primary evidence separate from UI translations, including during a language switch.
@@ -248,7 +249,7 @@ function outputPanel(ctx){
     </div>`).join(''):''}
     ${opportunityPanel(r)}
     <div class="row wfTools">${button('markdown','导出报告','gold compact',icon('log',15))}
-      ${button('saveInput','输入 JSON')}${button('json','结果 JSON')}
+      ${button('growth','增长复盘')}${button('saveInput','输入 JSON')}${button('json','结果 JSON')}
       ${ctx.offline?'':button('handoff','带到 AI 牌桌','link',icon('bolt',15))}</div>
     <small>${ctx.offline?x('离线分析'):x(ctx.hasModel?'带到牌桌只会填入报告草稿，确认出牌后才调用 Codex。':'本机未检测到 Codex。可预览牌组，或将导出的报告交给其他 AI。')}</small>
     ${comparisonPanel()}
@@ -266,15 +267,23 @@ export function mountWorkflow(root,ctx){
   const world=mountWorld($('wfSky'))
   world.setMotion(ctx.motion)
   const host=$('wfContent')
-  let importVersion=0
+  let importVersion=0,review
   const desk=createDesk(host,ctx,{paint,state,workflow:()=>id,download})
   function paint(){
     desk.clear()
     importVersion++
+    review?.destroy()
+    root.querySelector('.wfHeading h1').textContent=t(reviewVisible()?'增长复盘':'搜索流程')
+    if(reviewVisible()){
+      $('wfQuick').innerHTML=''
+      $('wfGoal').textContent=t('复盘订单、搜索点击和 AI 引用。')
+      review=mountReview(host,ctx,{download,close:paint})
+      return
+    }
     $('wfGoal').textContent=t(goals[id])
     const savedDemo=drafts.get(id+'-example')
     const demoAction=savedDemo?.edited&&!savedDemo.result?'编辑模拟材料':'运行书店示例'
-    $('wfQuick').innerHTML=button('example',demo?'回到我的材料':demoAction,'gold compact',demo?'':icon('play',15))
+    $('wfQuick').innerHTML=button('example',demo?'回到我的材料':demoAction,'gold compact',demo?'':icon('play',15))+button('growth','增长复盘','rvLink')
     host.innerHTML=`<div class="wfTabs" aria-label="${x('选择流程')}" role="group">
       ${Object.entries(workflows).map(([k,d])=>`<button type="button" data-flow="tab-${k}" aria-pressed="${k===id}">${x(d.name)}</button>`).join('')}
       <span>${x(demo?'模拟数据':id==='search'&&!ctx.offline?'本机分析':'离线分析')}　·　${x('无需模型')}</span>
@@ -310,6 +319,7 @@ export function mountWorkflow(root,ctx){
     if(['url','question'].includes(event.target.dataset.field))rememberTarget(state())
   })
   host.oninput=event=>{
+    if(reviewVisible())return
     const el=event.target
     if(el.dataset.panel)editPanel(state(),el)
     if(el.dataset.field||el.dataset.ob||el.dataset.panel){ctx.dismiss?.();state().edited=true;importVersion++}
@@ -353,6 +363,7 @@ export function mountWorkflow(root,ctx){
     }
   }
   host.onchange=async event=>{
+    if(reviewVisible())return
     const el=event.target,file=el.files?.[0],key=el.dataset.file
     if(file&&el.id==='wfRestore')return restore(el,file)
     if(file&&el.id==='wfBaseline'){
@@ -401,6 +412,11 @@ export function mountWorkflow(root,ctx){
   async function act(action){
     ctx.dismiss?.()
     const s=state(),r=s.display
+    if(action==='growth'){
+      openReview(demo?{}:s.input)
+      paint()
+      return
+    }
     if(await desk.act(action))return
     if(action.startsWith('advanced-')){
       const key=action.slice(9)
@@ -531,7 +547,10 @@ export function mountWorkflow(root,ctx){
       ctx.choose(seed,deck)
     }
   }
-  root.querySelector('#wfQuick').onclick=event=>event.target.closest('[data-flow=example]')&&act('example').catch(error=>ctx.notify(workflowError(error.message)))
+  root.querySelector('#wfQuick').onclick=event=>{
+    const action=event.target.closest('[data-flow]')?.dataset.flow
+    if(action)act(action).catch(error=>ctx.notify(workflowError(error.message)))
+  }
   host.onclick=event=>{
     const action=event.target.closest('[data-flow]')?.dataset.flow
     if(action)act(action).catch(error=>{
@@ -561,5 +580,5 @@ export function mountWorkflow(root,ctx){
     })
   }
   paint()
-  return {setMotion:value=>world.setMotion(value),destroy(){desk.clear();world.destroy()}}
+  return {setMotion:value=>world.setMotion(value),destroy(){review?.destroy();desk.clear();world.destroy()}}
 }

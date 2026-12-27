@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// Only audit --fetch requests public pages. Other analysis commands stay offline.
+// Only explicit connectors use the network. Review calculations are offline.
+import {sampleCommand} from './connectors/sample-command.mjs'
+import {reviewCommand,syncCommand} from './connectors/commands.mjs'
+import {reviewText} from './public/review/index.mjs'
 import {auditCommand,importCommand,auditText} from './commands.mjs'
 import {workflows, runWorkflow, handoff} from './public/workflow.mjs'
 import {compareInputs,samplePair} from './public/comparison.mjs'
@@ -16,6 +19,9 @@ import {existsSync,realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
 const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使用模型）
+  node guild.mjs review --sample|--stdin|--dir FOLDER [--lang en] [--json]
+  node guild.mjs sample-geo --local --confirm --stdin --json [--lang en]
+  node guild.mjs sync --url URL --changed-at YYYY-MM-DD --fetch [--days 28] [--market USA] [--device MOBILE] [--json]
   node guild.mjs import queries --stdin --json < queries.csv
   node guild.mjs import search --url URL --scope SCOPE --page-filtered --stdin --json < queries.csv
   node guild.mjs audit --url URL --fetch [--limit 1..6] [--lang en] [--json]   (联网读取公开网页)
@@ -54,13 +60,15 @@ const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使
 const isId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
 const flags={
  audit:['url','fetch','limit','lang'],
+ 'sample-geo':['local','confirm','stdin','lang'],
+ review:['sample','stdin','dir','lang'],sync:['url','changed-at','fetch','days','market','device','lang'],
  import:['stdin','lang','url','scope','start','end','market','channel','device','target','landing-type','page-filtered'],
  flows:['lang'],batch:['sample','stdin','lang'],compare:['sample','stdin','lang'],flow:['lang','template','sample','stdin','raw','url','question','keyword','brand','scope'],
  status:[],list:['query','limit'],demo:[],
  play:['flow','goal','deck','stdin','article','use-gsc','nonce','confirm','sample','brand','market'],
  watch:['timeout'],get:[],stop:[],help:[]
 }
-const booleans=new Set(['fetch','page-filtered','json','template','raw','stdin','use-gsc','confirm','sample','help'])
+const booleans=new Set(['local','fetch','page-filtered','json','template','raw','stdin','use-gsc','confirm','sample','help'])
 const options=Object.fromEntries([...new Set([...Object.values(flags).flat(),'json','help'])].map(k=>[k,{type:booleans.has(k)?'boolean':'string'}]))
 class ClientError extends Error {}
 class UnconfirmedPlay extends ClientError {}
@@ -82,6 +90,16 @@ function parse(argv){
  if(['get','watch','stop'].includes(cmd)){
   ensure(rest.length===1&&isId(rest[0]),'请使用 play 或 status 返回的任务 ID。')
   if(cmd==='watch')v.timeout=number(v.timeout??'1800',1,86400)
+ }else if(cmd==='sample-geo'){
+  ensure(!rest.length&&v.local&&v.confirm&&v.stdin&&v.json&&(v.lang===undefined||Object.hasOwn(languages,v.lang)),
+   'sample-geo 需 --local --confirm --stdin --json。')
+ }else if(cmd==='sync'||cmd==='review'){
+  ensure(!rest.length&&(v.lang===undefined||Object.hasOwn(languages,v.lang)),'请核对流程参数。')
+  if(cmd==='review')ensure([v.sample,v.stdin,v.dir].filter(Boolean).length===1&&v.dir!=='','请选择 --sample、--stdin 或 --dir。')
+  else{
+   ensure(v.url&&v['changed-at']&&v.fetch,'sync 需 --url、--changed-at 和 --fetch。')
+   v.days=number(v.days??'28',1,90)
+  }
  }else if(cmd==='audit'||cmd==='import'){
   ensure(v.lang===undefined||Object.hasOwn(languages,v.lang),'请用 --lang 选择支持的语言。')
   if(cmd==='audit'){
@@ -297,6 +315,7 @@ function jobLine(j){
 }
 function format(result){
  if(result.help)return result.help
+ if(result.kind==='review')return stripVTControlCharacters(reviewText(result))
  if(result.kind==='audit')return stripVTControlCharacters(auditText(result))
  if(result.patch)return JSON.stringify(result.patch,null,2)
  if(result.workflows)return Object.entries(result.workflows).map(([id,d])=>id+' · '+d.name+'　'+t('必填')+' '+d.required.join(', ')+'\n  '+d.steps.map(s=>s.title).join(' → ')).join('\n')
@@ -305,7 +324,7 @@ function format(result){
  if(result.kind==='comparison')return stripVTControlCharacters(comparisonText(result))
  if(result.workflow)return stripVTControlCharacters(result.markdown)
  if(result.demo)return '已发出牌桌示范指令，序号 '+result.serial+'。仅使用虚构数据，不调用模型。'
- if(result.skills)return ['星火工坊 v6 · 本机技能 '+result.skills.available+' / '+result.skills.total,
+ if(result.skills)return ['星火工坊 v7 · 本机技能 '+result.skills.available+' / '+result.skills.total,
    '本机工具文件  '+Object.entries(result.tools).map(([k,x])=>k+' '+(x?'已找到':'缺失')).join(' · '),
    '资料  '+Object.entries(result.library).map(([k,x])=>k+' '+(x??'未知')).join(' · '),
    '任务  '+Object.entries(result.jobs).map(([k,x])=>k+' '+x).join(' · '),
@@ -348,6 +367,12 @@ async function compare(id,v,stdin){
 async function execute(parsed,{port,stdin,progress}){
  const {cmd,v,rest}=parsed
  if(cmd==='help')return {help:usage}
+ if(cmd==='review'){
+  const text=v.stdin?await readMaterial(stdin,8000000):null
+  return inLanguage(v.lang,()=>reviewCommand(v,text))
+ }
+ if(cmd==='sample-geo')return sampleCommand(await readMaterial(stdin,64000),fn=>inLanguage(v.lang,fn))
+ if(cmd==='sync')return syncCommand(v,fn=>inLanguage(v.lang,fn))
  if(cmd==='audit')return auditCommand(v,fn=>inLanguage(v.lang,fn))
  if(cmd==='import'){
   const text=await readMaterial(stdin,4000000)

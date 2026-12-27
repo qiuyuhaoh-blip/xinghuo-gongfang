@@ -13,6 +13,12 @@ Xinghuo Gongfang is designed for one person on a trusted computer. Keep the loca
 - **Model tasks.** A Codex task sends selected inputs, goals and method instructions to the configured account. Optional local manuals may be included. Remove secrets, personal data and unrelated material first. Use only trusted external scripts.
 - **Sharing a build.** Use a clean checkout or a bundle built from the project's runtime file list. Keep databases, downloads, logs, private screenshots, local reports and account settings out of any public archive. Reusing a local data directory or browser profile can restore existing settings.
 
+## Growth review data
+
+`review` reads the supplied input or named files in a dedicated directory. Reloading clears the browser review. Outputs can include URLs, group labels, the original question and metrics. Store inputs, results and follow-up tasks outside the checkout. Exclude customer identifiers, individual orders and secrets.
+
+Optional [read-only sync](docs/en/search-connection.md) sends credentials, property and filters to Google to request date coverage and page aggregates. The browser never receives the token. [Local sampling](docs/en/local-sample.md) requires a separate explicit command. It sends the question and excerpts to an allowed loopback port after verifying that the service reports cloud access disabled. Use a trusted local service, check its logs and retention and keep private data out. Neither connector is included in the offline HTML.
+
 ## Check staged files before pushing
 
 From a Git checkout, run `node tools/check-public.mjs`. It checks the Git index for common personal paths, email addresses, credential patterns, local exports and screenshot metadata. Review screenshots visually, inspect changes to tracked fixtures, and check history and attachments separately.

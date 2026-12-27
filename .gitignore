@@ -28,6 +28,12 @@ dist/
 *.comparison*.json
 /batch*.json
 /pair.json
+review.json
+review.txt
+review.example*.json
+geo.tasks*.json
+observations.json
+sample-geo.json
 /before.json
 /after.json
 *.csv

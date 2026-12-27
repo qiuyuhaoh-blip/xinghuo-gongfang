@@ -1,7 +1,7 @@
 {
   "name": "xinghuo-gongfang",
   "private": true,
-  "version": "6.0.0",
+  "version": "7.0.0",
   "description": "星火工坊 · 面向人与 AI 智能体的本地 SEO / GEO 工作台",
   "license": "MIT",
   "type": "module",
@@ -12,7 +12,8 @@
     "demo": "node guild.mjs flow search --sample",
     "compare": "node guild.mjs compare search --sample",
     "build:offline": "node tools/build-offline.mjs",
-    "test:browser": "node tools/desk-check.mjs && node tools/offline-check.mjs && node tools/diagnostics-check.mjs && node tools/language-check.mjs && node tools/marketing-check.mjs && node tools/browser-check.mjs",
+    "review": "node guild.mjs review --sample",
+    "test:browser": "node tools/review-check.mjs && node tools/desk-check.mjs && node tools/offline-check.mjs && node tools/diagnostics-check.mjs && node tools/language-check.mjs && node tools/marketing-check.mjs && node tools/browser-check.mjs",
     "build:mac": "python3 tools/build-macos.py"
   },
   "engines": { "node": ">=22.15.0" }

@@ -21,6 +21,8 @@ Substitute the user's files and URL. Use `node guild.mjs flow search --template`
 
 For a query report, start with `node guild.mjs import queries --stdin --json < queries.csv`. Verify matches and scope, then merge only `patch` into the inputs for the [selected workflow](agents.md). Use the priorities in `actions` to explain evidence, actions, metrics and rollback.
 
+For [Growth review](growth-review.md), run `node guild.mjs review --dir ./data/review --lang en --json` with an authorized directory. Check dates, grouping and denominators. Get permission before [syncing search data](search-connection.md) or [sampling locally](local-sample.md). Keep local evidence separate from public search.
+
 ## Decide what to do next
 
 - Exit code 3 means you should keep completed findings and collect `next.fields`. For code 1, read the error and fix its cause before retrying.

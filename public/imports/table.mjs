@@ -36,7 +36,7 @@ export function boolean(cell){
 
 // The shared parser tolerates text after a closing quote. During import
 // "3"4 must never be accepted as 34, even when the row width still matches.
-function checkQuotes(body,delimiter){
+export function checkQuotes(body,delimiter){
   if(!body.includes('"'))return
   let state='start'
   for(let i=0;i<body.length;i++){

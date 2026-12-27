@@ -1,3 +1,6 @@
+import review from './review/i18n.mjs'
+import geoRounds from './review/geo-i18n.mjs'
+import orders from './review/orders-i18n.mjs'
 import desk from './desk/i18n.mjs'
 import plan from './plan/i18n.mjs'
 import imports from './imports/i18n.mjs'
@@ -19,7 +22,7 @@ export const languages = Object.freeze({
 })
 const codes = Object.keys(languages)
 const storageKey = 'xinghuo.language'
-const dictionary = Object.assign(Object.create(null), table, workflow, shell, queries, citations, outcomes, business, productFacts, journey, diagnostics, desk, plan, imports)
+const dictionary = Object.assign(Object.create(null), table, workflow, shell, queries, citations, outcomes, business, productFacts, journey, diagnostics, desk, plan, imports, review, geoRounds, orders)
 
 export function resolveLocale(preferences = []) {
   for (const preference of preferences) {

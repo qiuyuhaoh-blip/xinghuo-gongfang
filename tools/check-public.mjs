@@ -50,7 +50,7 @@ for (const [i, row] of entries.entries()) {
     flag(i, 'unexpected file type or unresolved merge')
     continue
   }
-  if (privateFiles.test(name) && !allowedData.has(name)) flag(i, 'local data or export')
+  if ((privateFiles.test(name) || /(^|\/)(?:review(?:\.example)?|geo\.tasks|observations|sample-geo)(?: \(\d+\))?\.(?:json|txt)$/i.test(name)) && !allowedData.has(name)) flag(i, 'local data or export')
   if (Number(git('cat-file', '-s', hash)) > 8 * 1024 * 1024) {
     flag(i, 'large file requires review')
     continue
