@@ -6,6 +6,8 @@
 
 Start with the [bookshop walkthrough](bookshop.md) if you want to see how the app works before installing it. It follows one search query from a zero-click row to a proposed edit and a plan for checking the result.
 
+**Already have a URL or a spreadsheet?** [Your first check](first-check.md) covers the two editions, public pages, import scope and a baseline for your next review.
+
 ## Choose your language
 
 Use **简体中文** or **English** at the top of a chapter to read the same guide in the other language. To change the app itself, use the globe in the header or open **Settings (工作台设置)** → **Language (界面语言)**. The Chinese labels in parentheses help you follow the screenshots.

@@ -4,6 +4,9 @@ import {citationEvidence} from './citation-evidence.mjs'
 import {outcomeLimits,evaluateOutcomes} from './outcomes.mjs'
 import {labels as outcomeLabels} from './i18n-outcomes.mjs'
 import {panels,prepareDiagnostics,checkProducts,instructions} from './diagnostics.mjs'
+import {shoppingLinks} from './plan/paths.mjs'
+import {actionLines} from './plan/markdown.mjs'
+import {buildPlan} from './plan/index.mjs'
 import {marketingLines} from './marketing-report.mjs'
 import {readPage, inspectPage, isSearchTable, resolveCanonical} from './lab.mjs'
 
@@ -19,6 +22,7 @@ const outcomeFields=Object.keys(outcomeLimits)
 const rules=Object.keys(queryFields)
 const inputs = {
   ...queryFields,...outcomeLabels,...panels,
+  headerNoindex:'公开响应头中的 X-Robots-Tag noindex 或 none 指令，布尔值',
   url:'目标页完整 HTTP(S) URL，仅用于匹配，不会访问',
   page:'HTML 源码或 Markdown 正文，最多 100 万字符',
   keyword:'目标查询词，缺省时按查询表选候选',
@@ -30,6 +34,7 @@ const inputs = {
   sample:'布尔值。虚构材料必须标为 true'
 }
 function define(name, required, optional, ids) {
+  if(required.includes('url'))optional.push('headerNoindex')
   const fields=[...required,...optional,'sample']
   return {name,required,optional:[...optional,'sample'],inputs:Object.fromEntries(fields.map(k=>[k,inputs[k]])),
     steps:ids.map(id=>{
@@ -97,7 +102,7 @@ function firstSentence(paragraph){
 }
 
 function pageEvidence(page,url,keyword,warnings){
-  const {issues,h1,links,missingAlt}=inspectPage(page,warnings,{url,keyword})
+  const {issues,h1,links,missingAlt,blankAlt}=inspectPage(page,warnings,{url,keyword})
   const noindex=page.robots.some(s=>/(^|[\s,;:])(?:noindex|none)\b/i.test(s))
   const canonical=page.canonical[0]
   let mismatch=false
@@ -113,8 +118,9 @@ function pageEvidence(page,url,keyword,warnings){
       if(units?.length>=4&&excerpt.length<=190&&!/^(?:立即购买|立即預訂|立即購買|加入购物车|加入購物車|了解更多|查看更多|立即注册|今すぐ購入)[！。!]*$/u.test(excerpt))changes.push({field:'description',before:page.desc[0]||'',after:excerpt,basis:'正文第 1 段首句'})
     }
   }
-  return {format:page.format,hasHead:page.hasHead,title:page.titles[0]||null,description:page.desc[0]||null,
-    h1:h1.map(h=>h.text),canonical:canonical||null,robots:page.robots,links,missingAlt,
+  const shopping=shoppingLinks(page,url)
+  return {...(shopping?{shoppingLinks:shopping}:{}),format:page.format,hasHead:page.hasHead,title:page.titles[0]||null,description:page.desc[0]||null,
+    h1:h1.map(h=>h.text),canonical:canonical||null,robots:page.robots,links,missingAlt,...(blankAlt?{blankAlt}:{}),
     jsonLd:{types:[...page.types],parsed:page.parsed,invalid:page.invalid},issues,gate,changes}
 }
 
@@ -163,7 +169,8 @@ function renderReport(result){
   const {sample,workflow,steps,focus,facts,warnings,next}=result
   const {page,answer,citations,queries}=facts
   const lines=['# 星火工坊 · '+workflows[workflow].name+(sample?' · 模拟材料':''),
-    '仅检查所给材料，未联网，未发布。'+(sample?'示例结果仅供演示。':'')]
+    (result.source?'已读取公开网页并在本机分析，未发布。':'仅检查所给材料，未联网，未发布。')+(sample?'示例结果仅供演示。':'')]
+  if(result.source?.proposedQuestion)lines.push('问题由页面建议，可返回编辑。尚未采样 AI 回答。')
   if(focus.url)lines.push('目标页　'+md(focus.url))
   if(focus.keyword)lines.push('查询　'+md(focus.keyword))
   if(focus.question)lines.push('固定问题　'+md(focus.question))
@@ -192,7 +199,7 @@ function renderReport(result){
     lines.push('复核　'+s.check)
   }
   if(warnings.length)lines.push('## 范围与限制',warnings.map(w=>'- '+w).join('\n'))
-  return lines.join('\n\n')
+  return [...lines,...actionLines(result.actions,md)].join('\n\n')
 }
 
 export function handoff(result) {
@@ -204,15 +211,16 @@ export function handoff(result) {
     url:result.focus.url||'',keyword:result.focus.keyword||'',deck:[...result.deck]}
 }
 
-export function runWorkflow(id,raw={}){
+export function runWorkflow(id,raw={},source){
   if(!Object.hasOwn(workflows,id))throw Error('未知流程，请先查看 flows。')
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('请提供 JSON 对象。')
   const def=workflows[id],warnings=[],facts={}
   if(Object.keys(raw).some(k=>!Object.hasOwn(def.inputs,k)))throw Error('输入包含不属于本流程的字段，请对照 flows 或示例。')
   if(raw.sample!=null&&typeof raw.sample!=='boolean')throw Error('sample 需为布尔值。')
+  if(raw.headerNoindex!==undefined&&typeof raw.headerNoindex!=='boolean')throw Error('请检查输入 JSON 的字段、类型或长度。')
   const data={}
   for(const key of Object.keys(def.inputs)){
-    if(key==='observations'||key==='sample'||Object.hasOwn(panels,key))continue
+    if(key==='observations'||key==='sample'||key==='headerNoindex'||Object.hasOwn(panels,key))continue
     data[key]=text(raw[key],key,({url:2000,page:1000000,gsc:1000000,brand:120,...outcomeLimits})[key])
   }
   if(data.url)data.url=address(data.url)
@@ -227,7 +235,7 @@ export function runWorkflow(id,raw={}){
     if(outcomes)facts.outcomes=outcomes
   }
   prepareDiagnostics(data,raw,facts)
-  if(id==='geo'&&doc&&url)facts.indexGate=pageEvidence(doc,url,'',[]).gate
+  if(id==='geo'&&doc&&url)facts.indexGate=raw.headerNoindex?'noindex':pageEvidence(doc,url,'',[]).gate
   const steps=def.steps.map(step=>{
     let state='done',finding=''
     switch(step.id){
@@ -253,6 +261,7 @@ export function runWorkflow(id,raw={}){
         const q=facts.queries
         const unsafe=q&&(!q.focus||q.pageMatch===false||q.band==='duplicate')
         const p=facts.page=pageEvidence(doc,url,unsafe?'':data.keyword,warnings)
+        if(raw.headerNoindex){p.gate='noindex';p.headerNoindex=true;p.changes=[]}
         if(unsafe||['position','sample','monitor','visibility'].includes(q?.band))p.changes=[]
         finding=`${p.format} · ${p.h1.length} 个 H1，${p.missingAlt} 张图缺 alt，${p.links.internal} 条同源或相对链接，${p.issues.length} 项待核。`
         if(p.issues.length||p.gate)state='review'
@@ -314,6 +323,8 @@ export function runWorkflow(id,raw={}){
     focus:{url:url||null,keyword:data.keyword||null,question:question||null},steps,facts,warnings,next,
     deck:gate?['seo-technical']:id==='queries'?['seo-google','seo-cluster']:id==='geo'?['seo-geo','seo-site-review']:
       id==='seo'?['seo-page','seo-site-review']:['seo-page','seo-geo','seo-site-review']}
+  if(source)result.source=source
+  result.actions=missing.length?[]:buildPlan(result)
   result.markdown=renderReport(result)
   return result
 }

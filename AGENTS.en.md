@@ -14,6 +14,12 @@ First determine whether the user wants an analysis or a change to the source cod
 4. Inspect `status`, `steps`, `facts` and `next`. Exit code 3 means some evidence is missing. Preserve the available findings, obtain `next.fields` and rerun. If there are no valid answers, report only page readiness and mark citations unmeasured. For exit code 1, fix the input or environment first. If `next.action` is `check_indexing`, check indexing intent and canonical settings before suggesting copy changes.
 5. Answer in the user's language. Separate observations, hypotheses, original values, proposed edits, unresolved facts and verification steps. Visibility, indexing, clicks, citations and conversions need separate evidence.
 
+## Start with a URL or report
+
+- For an authorized public site, use `node guild.mjs audit --url https://example.org/ --fetch --limit 1 --lang en --json` with the exact target. Include directly linked pages on the same origin only when the request allows it, up to six pages. Check `coverage`, `partial`, `errors` and `stop`. Cite evidence per entry in `pages`. A true `source.proposedQuestion` marks a question inferred from the page. Never count suggested questions as customer demand or AI observations.
+- For sitewide queries, use `node guild.mjs import queries --stdin --json < queries.csv`. For page-level data, provide the [scope](docs/en/agents.md). Verify `kind`, `matched` and `summary`. Merge only `patch` into inputs for that task, then run `flow`. Never turn sitewide data, purchase events or individual orders into page-level session counts.
+- Review up to three priorities in `actions`. Verify `evidence` and affected `urls`. Include `metric` and `rollback` in the handoff. Grouped tasks are for review and do not authorize bulk edits.
+
 ## From query selection to conversions
 
 1. Inspect `facts.queries.queue`, `limits`, `band` and `pageMatch`. The default first group requires a unique query with at least 50 impressions, average position ≤ 10 and CTR ≤ 1%. Within a group, higher impressions come first, then lower CTR for ties. Zero clicks are counted separately. Pass `minImpressions` and `maxCtr` as strings to change thresholds. For `maxCtr`, `"1"` means 1%. On `check_export`, investigate duplicate or missing rows and page filters.
@@ -43,4 +49,4 @@ Follow [Compare two checks](docs/en/compare.md) to combine the two original inpu
 
 ## Change the code
 
-The CLI and browser share `public/workflow.mjs`. Update examples and tests together when inputs, steps or states change. Run `node --test tests/*.test.mjs` and `node guild.mjs flow search --sample --json`. Use synthetic inputs and mocked models. Add new browser runtime files to the lists in `server.mjs` and `tools/build-macos.py`. See [Contributing](CONTRIBUTING.en.md).
+The CLI and browser share `public/workflow.mjs`. Update examples and tests together when inputs, steps or states change. Run `node --test tests/*.test.mjs` and `node guild.mjs flow search --sample --json`. Use synthetic inputs and mocked models. Register new runtime files in `runtime.json`. Check the standard, offline and macOS builds. See [Contributing](CONTRIBUTING.en.md).

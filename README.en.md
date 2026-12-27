@@ -6,11 +6,21 @@
 
 [User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [Marketing walkthrough](docs/en/marketing.md) · [Store diagnostics](docs/en/diagnostics.md) · [Compare two checks](docs/en/compare.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
 
+## Choose a starting point
+
+| What you have | First step | What you get |
+| --- | --- | --- |
+| A local file, or just a few minutes to try the app | Download `xinghuo-offline.html` from [Releases](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/releases), double-click it and run the bookshop example | A standalone report in one of nine languages, with file import and export. The offline edition has no network or model access. |
+| A public URL | Start the [standard edition](docs/en/quick-start.md), enter the HTTPS URL in Search workflows and select **Check public pages** | See the pages actually read and up to three priorities with evidence, metrics and rollback steps. |
+| Search or store data | Choose **Import report**, select a CSV or TSV and review the dates and matched rows | Fill in query, landing-session or product evidence without writing JSON. |
+
+[Run your first check](docs/en/first-check.md) · [Give an agent a task](docs/en/agents.md) · [Understand data handling](SECURITY.en.md)
+
 ## Try it in English
 
 A bookshop's guide to reading lamps appeared **240 times** for one query and received **zero clicks**. Should the editor rewrite the title? [Read the example report](examples/search-report.en.md) to see what the page actually says and which questions remain open.
 
-To run the English example locally, use [Node.js](https://nodejs.org/) 22.15 or later with `node:sqlite` support. No npm install, model account or server is needed for this example.
+To print the English example in a terminal, use [Node.js](https://nodejs.org/) 22.15 or later with `node:sqlite` support. No npm install, model account or server is needed for this example.
 
 ```sh
 git clone https://github.com/qiuyuhaoh-blip/xinghuo-gongfang.git
@@ -59,7 +69,7 @@ node guild.mjs flow search --stdin --json --lang en < examples/diagnostic.json
 
 Use the globe in the header or open **Settings → Language**. The app supports English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch and Português (Brasil). Your browser stores your choice locally. The interface, skills, unedited demo and search report explanations follow the selection. Source text, existing tasks, model answers and individual skill quick checks keep their original wording. The [English guide](docs/en/README.md) and [Chinese guide](docs/README.md) link to one another chapter by chapter.
 
-## Use the browser
+## Run the standard edition in a browser
 
 In the project folder, start the local server.
 
@@ -79,7 +89,7 @@ Open [Search workflows (搜索流程)](http://127.0.0.1:4330/#workflow). Keep **
 
 Select **Try a before-and-after comparison** in the sample report. The second page has a description, clicks rise from 0 to 3 and citations stay at 1/2. Landing sessions rise from 100 to 150, but only three sessions in each period request a reading list. These numbers are fictional. [Compare two checks](docs/en/compare.md) explains why a change in clicks alone cannot prove that your edit worked.
 
-## Choose a starting point
+## Match your evidence to a workflow
 
 | Your goal | Open | Bring |
 | --- | --- | --- |
@@ -107,13 +117,13 @@ node guild.mjs batch --sample --json --lang en
 
 The second command runs a fictional batch. For your own batch, send 1 to 25 jobs through standard input. Keep real and simulated jobs in separate batches. See the [worked example](docs/en/marketing.md).
 
-The agent can follow `steps`, cite `facts` and read `next.action` to decide when to pause. See the [agent guide](docs/en/agents.md) for input formats, PowerShell instructions and exit codes, the [agent instructions](AGENTS.en.md) for operating rules and the [skill reference](docs/en/skill.md) for command examples.
+The agent can start with the priorities in `actions`, follow `steps`, cite `facts` and read `next.action` to decide when to pause. See the [agent guide](docs/en/agents.md) for input formats, PowerShell instructions and exit codes, the [agent instructions](AGENTS.en.md) for operating rules and the [skill reference](docs/en/skill.md) for command examples.
 
 ## Accounts, data and publishing
 
 - **Local by default.** The four workflows, built-in quick checks, exports and practice run work without an account. Entering a URL does not fetch the page.
 - **Optional model calls.** The catalog contains 127 methods for search, writing and ad analysis. Sending a report to the AI table prepares a draft. Confirming a Codex task requires a separate Codex CLI installation and login and consumes account usage. Some specialist tools require their own setup.
-- **Your data.** Export search inputs and reports before refreshing. Saved tasks and drafts use local SQLite storage. Redact sensitive material before sharing. The app does not automatically change your site, publish content or launch ads.
+- **Your data.** Export search inputs and reports before refreshing. The browser retains up to eight manually saved baselines until you remove them or newer entries replace them. Saved tasks and drafts use local SQLite storage. Redact sensitive material before sharing. The app does not automatically change your site, publish content or launch ads.
 
 [Workbench tour](docs/en/workbench.md) · [Small-screen preview](docs/images/mobile.png) · [Privacy and security](SECURITY.en.md)
 

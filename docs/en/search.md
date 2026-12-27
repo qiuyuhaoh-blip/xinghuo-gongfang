@@ -19,6 +19,8 @@ Start the [local service](quick-start.md) and open [Search workflows (搜索流�
 
 To explore without using your own data, click **Run the bookshop example (运行书店示例)** and **Back to editing (返回编辑)**. Click **Back to my materials (回到我的材料)** to exit the example. The app keeps your inputs separate from the example.
 
+**Have a report?** Both editions offer blank templates, a CSV or TSV preview and a scope check under **Import report**. See [three worked examples](first-check.md).
+
 ## Reopen a saved input
 
 1. Match the workflow to the file. Use **SEO + GEO** for `search.input.json`, **Single-page SEO** for `seo.input.json`, **GEO citations** for `geo.input.json` and **Query screening** for `queries.input.json`.
@@ -70,7 +72,7 @@ For a comparison, use a scope such as `2026-01-01..2026-01-28 | US | mobile | /g
 
 In **Single-page SEO (单页 SEO)** or **SEO + GEO**, enter the full **Target URL (目标网址)** and paste the HTML into **Page content (页面材料)**. Markdown works for a content review. To check the title, meta description, or canonical URL, you also need the page head.
 
-Use the browser's page source view on a site you are allowed to inspect. Copy the HTML, including the `<head>` and body, or use **Import file (导入文件)** to load an `.html` file. Copying selected text from a rendered page loses the markup. Remove personal content, access tokens, and hidden fields before pasting. Entering a URL here does not fetch it. For optional access to a public page on an approved host, see [Library settings](library.md).
+Use the browser's page source view on a site you are allowed to inspect. Copy the HTML, including the `<head>` and body, or use **Import file (导入文件)** to load an `.html` file. Copying selected text from a rendered page loses the markup. Remove personal content, access tokens, and hidden fields before pasting. The standard edition contacts the site when you select **Check public pages**. See [scope and limits](first-check.md).
 
 1. Compare the page's canonical URL with the target. If there is a `noindex` directive or the canonical points elsewhere, preserve the existing values and find out whether the site owner intended that behavior.
 2. Check the title, H1, and body against the reader's question. An exact phrase can be missing even when the page answers the question well. Keep natural wording when it works.

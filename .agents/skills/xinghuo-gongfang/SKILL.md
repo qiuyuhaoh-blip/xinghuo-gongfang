@@ -16,7 +16,9 @@ description: 使用星火工坊本机命令分析用户指定的 GSC 查询表�
 | 目标页和固定问题 | `node guild.mjs flow geo --stdin --json < input.json` |
 | SEO 与 GEO 联查 | `node guild.mjs flow search --stdin --json < input.json` |
 
-用用户提供的文件和网址替换示例。`flow 流程ID --template` 输出该流程的模拟输入。不要将未替换的模拟内容混入真实任务。若用户只给网址，先从获准的来源取得页面内容，无法取得则说明还缺什么。网址本身不触发抓取。
+用用户提供的文件和网址替换示例。`flow 流程ID --template` 输出该流程的模拟输入。不要将未替换的模拟内容混入真实任务。若获准访问公开页，请用 `node guild.mjs audit --url https://example.org/ --fetch --limit 1 --json`，替换为用户提供的网址。核对 `partial` 和 `coverage`，按页区分建议问题与实测引用。常规 `flow` 始终离线。
+
+报表可先用 `node guild.mjs import queries --stdin --json < queries.csv` 检查。核对匹配行与统计范围，只合入 `patch`，按[智能体指南](../../../docs/AI操作.md)运行对应流程。按 `actions` 的优先级解释证据、建议、指标和回退办法。
 
 复查时按 [复查对比](../../../docs/复查对比.md)准备两份输入。用 `node guild.mjs compare search --stdin --json` 查看各栏目 `state`。保留 `skipped` 原因，不能跨口径相减，不能把差异解释为改动的因果效果。`flow` 和 `compare` 可用 `--lang en` 等语言选项。
 

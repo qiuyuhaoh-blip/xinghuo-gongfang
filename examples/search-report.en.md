@@ -1,85 +1,128 @@
 [简体中文](search-report.md) · **English**
 
-# Xinghuo Gongfang · SEO + GEO · Bookshop example
+# Xinghuo Gongfang · SEO + GEO · Sample data
 
-[User guide](../docs/en/README.md) · [Walkthrough](../docs/en/bookshop.md) · [Original input](search.json)
+Only supplied data was checked offline. Nothing was published. Demonstration only.
 
-This is an English translation of the [built-in sample report](search-report.md). The app checked the supplied material offline. All data is fictional. No website was accessed or changed.
+Target page　https://bookshop.example/guides/reading-lamp
 
-| Input | Value |
-| --- | --- |
-| Page | `https://bookshop.example/guides/reading-lamp` |
-| Query | Where to put a reading lamp at night (夜读阅读灯怎么摆) |
-| Question | How can I check for glare on the page when reading at night? |
-| Scope | January 1–28, 2026 · Mobile · Filtered to the target page |
+Query　where to put a reading lamp at night
 
-**First decision.** Compare the suggested description with the passage below. Confirm that it describes what readers will actually find on the page.
+Fixed question　How can I check for glare on the page when reading at night?
 
-## 1. Screen the queries
+Data scope　Sample · 2026-01-01 to 2026-01-28 · Mobile · Filtered to the target URL
 
-Three rows were supplied. One query has impressions and zero clicks. That row meets the default filter of at least 50 impressions, average position 10 or better and CTR at or below 1%. Confirm the landing page and review the search snippet. Use these thresholds to triage work, never to forecast clicks.
+## Priority
 
-| Query, translated | Clicks | Impressions | CTR | Average position |
-| --- | ---: | ---: | ---: | ---: |
-| Where to put a reading lamp at night | 0 | 240 | 0.00% | 6.2 |
-| Glare on book pages | 6 | 150 | 4.00% | 5.1 |
+Compare the proposed edit with the original. Check that it fits the page before adopting it.
 
-The third row has 42 impressions and no click value. It was excluded from the ranking. Record the original query, period, market and device. Check attribution using an exact page filter.
+## Query opportunities · Review the search snippet
 
-## 2. Inspect the page
+Start with queries that have at least 50 impressions, an average position of 10 or better and a CTR of 1% or less. These adjustable thresholds only filter the results.
 
-The HTML contains one H1, one image missing its `alt` attribute and one same-origin or relative link. Four findings need review.
+Confirm which page appears for this query, then check its title and snippet against the search results.
 
-| Field | Observation |
-| --- | --- |
-| Title | A guide to reading lamps · Pinewood Books |
-| Meta description | Missing |
-| Canonical | `https://bookshop.example/guides/reading-lamp` |
-| Indexing directives | None seen in the supplied excerpt |
-| H1 | Positioning a reading lamp at night |
-| JSON-LD | No types detected and no parse errors |
+## Citation details
 
-1. Check that the proposed meta description represents the page.
-2. Inspect the image before deciding on alternative text. Decorative images may have an empty `alt` value.
-3. Consider whether structured data fits the page type and visible content.
-4. The exact query wording is absent. Check whether the page addresses the intent in natural language.
+Counts are per answer. An answer can cite more than one type of source.
 
-### Proposed change for review
+- Example engine · 2026-01-29 · US · Search — Target page cited 1/2 · Other pages on this host 0/2 · External sources 1/2 · No citations confirmed 0/2
+- Source domains · other.example × 1
+- Accuracy unchecked · Answer number 2
 
-**Original description** · Empty
+## 1 · Query screening
 
-**Candidate** · Place the book where you normally read, then turn the lamp head and look for bright spots on the page.
+Rows checked 3 · Rows with impressions but no clicks 1. Check “where to put a reading lamp at night” first. Clicks 0 · Impressions 240.
 
-**Evidence** · The first sentence of paragraph 1.
+- where to put a reading lamp at night　0 clicks / 240 impressions　CTR 0.00%　Average position　6.2
+- glare on book pages　6 clicks / 150 impressions　CTR 4.00%　Average position　5.1
 
-Check the rendered page, HTTP response headers and the canonical URL selected for the site.
+Verify　Record query, dates, market and device. Apply an exact URL filter to verify the page.
 
-## 3. Check the passage against the question
+## 2 · Page diagnostics
 
-Paragraph 1 matched the wording of the question. Review the evidence and any conditions on the advice.
+HTML · H1 count 1 · Images missing alt 1 · Internal or relative links 1 · To review 4.
 
-> Place the book where you normally read, then turn the lamp head and look for bright spots on the page. If you see glare, try moving the lamp to one side and check again from your usual seat.
+- Title　A guide to reading lamps &#124; Pinewood Books
+- Description　Not supplied
+- Canonical URL　https://bookshop.example/guides/reading-lamp
+- Indexing directives　Absent from excerpt
+- H1　Positioning a reading lamp at night
+- JSON-LD　No type detected · Parse errors 0
 
-Read each sentence against the question. Leave unsupported claims out.
+### Items to verify
 
-## 4. Verify the citations
+- Meta description is missing. Add a value consistent with the page.
+- Images missing alt · 1. Describe visible differences. Decorative images can use empty alt text.
+- No JSON-LD found. Check the page type and visible facts before deciding whether to add structured data.
+- The exact query is missing. Check that the page answers the question and keep the wording natural.
 
-Two answers had enough information to compare. They belong to one group. The name being checked was 松林书屋 (Pinewood Books). The question did not include the name.
+### description · Proposed edit for review
 
-| Engine · date · region label · mode | Cited target | Mentioned name | Correct | Incorrect | Unverified |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Example engine · Jan 29, 2026 · 中文 · Search | 1/2 | 1/2 | 1 | 0 | 1 |
+Original　Empty
 
-Answer 1 cited the target page. Answer 2 cited `other.example` and still needs a fact check. No answer cited another page on the same host or had a confirmed empty source list. One answer may contain several kinds of sources.
+Suggestion　Place the book where you normally read, then turn the lamp head and look for bright spots on the page.
 
-The URL comparison ignores the fragment after `#`. Accuracy reflects the labels supplied by the reviewer. Check each answer and its source panel to confirm that the citation supports the claim.
+Evidence　First sentence of paragraph 1
 
-## 5. Plan the follow-up
+Verify　Compare the rendered page, HTTP headers and the site's canonical URL.
 
-If an edit is approved, keep the old value and record when the change went live. Check the direction after 14 days and compare equal windows after 28 days. Use the same query, page and filters for impressions, clicks and on-site behavior. Repeat the same question with the same engine, mode and region. Record citations, factual errors and referral visits separately.
+## 3 · Answer evidence
 
-## Limits
+A passage shares words with the question. Check its meaning and limits.
 
-One incomplete query row was excluded. The export covers only visible rows. Check which page appeared and whether a visit or sale followed using separate evidence. Static HTML cannot confirm the live response, rendering, indexing or ranking. Check structured data against visible facts even if it parses. A matched passage gives you something to review. Actual citation behavior stays unmeasured until you collect real answers with source records.
+Source paragraph 1　“Place the book where you normally read, then turn the lamp head and look for bright spots on the page. If you see glare, try moving the lamp to one side and check again from your usual seat.”
 
-To run a separate example with English source text, use `node examples/english-summary.mjs` from the project folder. It reads [search.en.json](search.en.json), which uses the same counts and a different language and region label.
+Verify　Check each claim against the question. Omit unsupported conclusions.
+
+## 4 · Citation check
+
+Answers with checked sources 2 · Groups 1.
+
+Brand term　Pinewood Books · Unbranded question
+
+- Example engine · 2026-01-29 · US · Search · Target page cited　1/2 · Brand mentions　1/2 · Correct　1 · Incorrect　0 · Unverified　1
+
+Citation checks ignore only URL fragments. Accuracy labels come from the input and have not been independently verified.
+
+Verify　Reopen each answer and its sources. Check whether the citation supports the claim.
+
+## 5 · Follow-up plan
+
+Save the old value and effective date of each change. Check trends on day 14. On day 28, compare impressions, clicks and site activity for the same query and page over equal periods. Repeat the question with the same engine, mode and region. Track citations, factual errors and referrals separately.
+
+Verify　Save the original and draft. Once approved and live, review under the same conditions.
+
+## Scope and limitations
+
+- Rows excluded for missing queries or invalid counts · 1.
+- Only visible rows were checked. Verify landing pages, visits and sales separately.
+- Source alone cannot verify the live response, rendering, indexing or ranking. Check JSON-LD against visible content.
+- A text match only suggests a passage. Actual citations require real answers with source records.
+
+## Priority actions
+
+### P2 · Match the query to a page · About 10–20 min
+
+- https://bookshop.example/guides/reading-lamp
+- Evidence · where to put a reading lamp at night · 0 clicks / 240 impressions · Average position 6.2
+- Identify the landing page for this query. Get its HTML and run seo.
+- How to verify · Record query, dates, market and device. Apply an exact URL filter to verify the page.
+- Rollback · Review only. Keep the original records.
+
+### P2 · Citation check · About 10–20 min
+
+- https://bookshop.example/guides/reading-lamp
+- Evidence · Example engine · 2026-01-29 · Target page cited 1 / 2 · Accuracy unchecked 1
+- Reopen each answer and its sources. Check whether the citation supports the claim.
+- How to verify · Repeat the question with the same engine, mode and region. Track citations, factual errors and referrals separately.
+- Rollback · Review only. Keep the original records.
+
+### P2 · Add a meta description · About 10–20 min
+
+- https://bookshop.example/guides/reading-lamp
+- Evidence · Meta description Absent from excerpt · Positioning a reading lamp at night
+- Choose one fact from the first paragraph that helps a buyer decide. Check the source before adding it to the description.
+- Place the book where you normally read, then turn the lamp head and look for bright spots on the page.
+- How to verify · Check trends on day 14. On day 28, compare impressions, clicks and site activity for the same query and page over equal periods.
+- Rollback · Save the original first. Restore it if a link breaks, facts differ or checkout is blocked.

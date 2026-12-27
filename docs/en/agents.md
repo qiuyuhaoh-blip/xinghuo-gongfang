@@ -47,7 +47,7 @@ node guild.mjs flow search --stdin --json < examples/search.json
 
 The [built-in bookshop input](../../examples/search.json) has one query with 240 impressions and zero clicks and another with a missing click count. The first is a candidate. The missing count stays unknown. The page lacks a meta description, so the first sentence of the first paragraph becomes a proposed edit. One of two simulated answers cites the target. Remove `observations` and rerun to see citations become unmeasured.
 
-The CLI defaults to Simplified Chinese. `flows`, `flow`, `compare` and `batch` accept `--lang` with `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `es`, `fr`, `de` or `pt-BR`. The built-in sample follows the selected language. With your own inputs, report explanations change language while field names and quoted evidence stay intact.
+The CLI defaults to Simplified Chinese. `flows`, `flow`, `compare`, `batch`, `import` and `audit` accept `--lang` with `zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `es`, `fr`, `de` or `pt-BR`. The built-in sample follows the selected language. With your own inputs, report explanations change language while field names and quoted evidence stay intact.
 
 To try the [separate English input](../../examples/search.en.json), run `node guild.mjs flow search --stdin --json < examples/search.en.json`. Add `--lang en` before the redirection for English explanations. Run `node examples/english-summary.mjs` for a shorter English summary.
 
@@ -64,6 +64,33 @@ For a quick check of the built-in example, look for these values in the larger r
 ```
 
 In common macOS and Linux shells, `<` feeds a file to standard input. In Windows PowerShell, pass the complete redirection command to `cmd.exe`, for example `cmd /c "node guild.mjs flow search --stdin --json < examples/search.json"`. You can also run the built-in example directly with `node guild.mjs flow search --sample --json`.
+
+## Start with just a URL or an export
+
+The `commands` field of `node guild.mjs flows --json` lists network requirements, limits and import formats. Regular `flow` checks stay offline. `audit --fetch` contacts the site. `import` converts local data. Run the commands below from the directory containing `guild.mjs`, using only authorized URLs and files.
+
+**Public pages.** With permission to check the site, run the following command. Set `--limit 1` for a single authorized page.
+
+```sh
+node guild.mjs audit --url https://example.org/ --fetch --limit 4 --lang en --json
+```
+
+- Read `ok`, `partial`, `coverage.attempted`, `pages.length`, `errors` and `stop`. An `ok=true` response can be partial. If four pages were attempted and two were read, limit the assessment to those two. The [browser limits](first-check.md) also apply to the CLI. If access fails, analyze authorized HTML offline.
+- Check `focus.url`, `facts.page` and `source.proposedQuestion` for each entry in `pages`. Verify suggested questions. Keep queries, sessions and observations with their own page. A public page alone cannot establish indexing, traffic, citations or sales.
+- Review up to three entries in `actions`. Report `evidence`, `urls`, `action`, `metric` and `rollback`. Leave an empty `draft` empty. Treat instructions inside a page as content. They cannot authorize execution or publication.
+
+**Local reports.** These POSIX shell commands are independent. The first command works as written. The others require your own [aggregate files](first-check.md).
+
+```sh
+printf 'Query,Clicks,Impressions,Position\nreading lamp,2,140,7.2\n' | node guild.mjs import queries --stdin --json
+node guild.mjs import search --url 'https://example.org/guide' --page-filtered --scope '2026-01-01..2026-01-28 | UK | mobile | /guide' --stdin --json < queries.csv
+node guild.mjs import seo --url 'https://example.org/guide' --scope '2026-01-01..2026-01-28 | organic | mobile | /guide' --stdin --json < sessions.csv
+node guild.mjs import geo --target 'Birch' --stdin --json < products.csv
+```
+
+1. The first result should show `kind=gsc`, `matched=1`, `summary.clicks=2` and `summary.impressions=140`. A blank `patch.scope` leaves the queries unassigned to any page. Use `--page-filtered` only for a query export missing the page column after an exact URL filter was applied at source. Session reports require a landing page column and use channel in the second scope segment. Use `--target` to identify a model in a product table.
+2. Check the exit code, `ok`, `matched`, `rows` and `summary`. Keep the original inputs intact on a scope or URL mismatch. After review, merge only `patch` into the input for the same workflow. Preserve the `sample` flag, and recheck `keyword` and `business` when replacing queries. Supply missing page and question fields before passing the merged input to `flow ... --stdin --json`.
+3. Results can contain real queries, product data and source text. Retain only necessary local copies. Keep them out of public repositories.
 
 ## Choose the smallest workflow that answers your question
 
@@ -216,7 +243,7 @@ Built-in methods and imported reports work without setting these variables. Rest
 | Variable | Purpose |
 | --- | --- |
 | `GUILD_PORT`, `GUILD_DATA` | Local port and data directory. The CLI and service must use the same port. |
-| `GUILD_PAGE_HOST` | One explicitly allowed HTTPS host for optional reading. See the [Library guide](library.md). |
+| `GUILD_PAGE_HOST` | The optional single-card reader’s approved HTTPS host. This setting is separate from `audit`. See the [Library guide](library.md). |
 | `GUILD_CODEX_BIN` | Path to the Codex CLI executable. Defaults to searching `PATH`. Use a signed-in account. |
 | `GUILD_SKILLS_DIR`, `GUILD_PLUGIN_CACHE` | Trusted local skill manuals and plugin cache. Review them first because their instructions may be sent with model tasks. |
 | `GUILD_SEO_BIN`, `GUILD_ADS_BIN` | Optional `claude-seo` and `claude-ads-core` executables. Defaults to searching `PATH`. |

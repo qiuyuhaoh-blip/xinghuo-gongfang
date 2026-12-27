@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdtempSync, existsSync, rmSync, symlinkSync } from 'node:fs'
+import { readFileSync, mkdtempSync, existsSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -11,7 +11,7 @@ import { localURL, ready } from '../launch.mjs'
 
 const run = promisify(execFile)
 const launch = fileURLToPath(new URL('../launch.mjs', import.meta.url))
-const health = { name: 'xinghuo-gongfang', version: 4, edition: '4.0' }
+const health = { name: 'xinghuo-gongfang', version: 4, edition: JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version }
 
 async function listen(t, handler) {
   const server = createServer(handler)
@@ -42,6 +42,8 @@ test('launcher refuses unrelated, old or redirecting services', async t => {
   const url = localURL(port)
   mode = { name: 'other' }
   await assert.rejects(ready(url), /无法确认/)
+  mode = { edition: '4.0' }
+  await assert.rejects(ready(url), /其他版本/)
   mode = { version: 3 }
   await assert.rejects(ready(url), /其他版本/)
   mode = 'redirect'

@@ -27,7 +27,7 @@ python3 tools/build-macos.py --verify "dist/星火工坊.app"
 
 - 只验证构建流程可运行 `python3 tools/build-macos.py --check`。临时产物随验证结束清理。
 - 若输出目录已有同名项目，构建会退出并保留原件。用 `python3 tools/build-macos.py --output-dir dist/new` 可另存一份。
-- 添加运行时模块或资源时，请同步检查 `tools/build-macos.py` 的 `RUNTIME` 文件清单。构建只复制清单中的文件和可用的许可声明，拒绝符号链接。签名验证不能代替对源码和示例内容的隐私检查。
+- 添加运行时模块或资源时，请同步检查 [runtime.json](../runtime.json) 的文件清单。构建只复制清单中的文件和可用的许可声明，拒绝符号链接。签名验证不能代替对源码和示例内容的隐私检查。
 
 ## 数据和端口
 

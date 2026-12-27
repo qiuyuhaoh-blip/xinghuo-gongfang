@@ -45,7 +45,7 @@ The build targets the current Mac's architecture and uses an ad hoc signature. T
 | --- | --- |
 | Check the build without keeping an app | Run `python3 tools/build-macos.py --check`. The script builds and verifies in a temporary directory, then cleans up. |
 | Keep an existing build | The script stops if an item with the same name already exists. Use `python3 tools/build-macos.py --output-dir dist/new` for a separate copy. |
-| Add runtime files | Update `RUNTIME` in [the build script](../../tools/build-macos.py). It copies only the listed files and available license notices and rejects symbolic links. Review source and sample content for private data separately from signature verification. |
+| Add runtime files | Update the [runtime list](../../runtime.json) used by the [build script](../../tools/build-macos.py). It copies only the listed files and available license notices and rejects symbolic links. Review source and sample content for private data separately from signature verification. |
 
 ## Find your files and choose a port
 

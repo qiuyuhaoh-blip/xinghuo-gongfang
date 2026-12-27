@@ -1,3 +1,5 @@
+import {actionLines} from './plan/markdown.mjs'
+import {buildPlan} from './plan/index.mjs'
 import {panels,rules} from './diagnostics.mjs'
 import {workflows,sampleInput,handoff} from './workflow.mjs'
 import {queryFields} from './opportunities.mjs'
@@ -38,7 +40,7 @@ export function localizedSample(id){
   return data
 }
 
-const labels={...panels,...queryFields,...outcomeLabels,keyword:'目标查询词',brand:'品牌词',scope:'数据范围',sample:'模拟数据',observations:'回答记录',url:'目标网址',page:'页面材料',gsc:'GSC 查询表',question:'固定问题'}
+const labels={headerNoindex:'X-Robots-Tag · noindex',...panels,...queryFields,...outcomeLabels,keyword:'目标查询词',brand:'品牌词',scope:'数据范围',sample:'模拟数据',observations:'回答记录',url:'目标网址',page:'页面材料',gsc:'GSC 查询表',question:'固定问题'}
 // Keep JSON field names stable. Translate descriptions, never user evidence.
 export function workflowDirectory(){
   const definitions=structuredClone(workflows)
@@ -54,7 +56,10 @@ export function workflowDirectory(){
     }
   }
   return {schemaVersion:1,usesModel:false,workflows:definitions,
-    inputRules:{...rules,defaultType:'string',maxLength:{...outcomeLimits,url:2000,page:1000000,gsc:1000000,brand:120},
+    commands:{audit:{required:['--url','--fetch'],network:'https',limit:[1,6],defaultLimit:4,
+      check:['partial','errors','coverage','actions','pages[].source.proposedQuestion']},
+      import:{required:['workflow','--stdin'],formats:['CSV','TSV'],network:false,output:'patch'}},
+    inputRules:{headerNoindex:{type:'boolean'},...rules,defaultType:'string',maxLength:{...outcomeLimits,url:2000,page:1000000,gsc:1000000,brand:120},
       sample:{type:'boolean',fictional:true},outcomeFields:{allOrNone:Object.keys(outcomeLimits),unit:'sessions'},
       minImpressions:{default:'50',min:1},maxCtr:{default:'1',unit:'percent',min:0,max:100},
       observations:{type:'array',maxItems:100,citations:{omitted:'unknown',emptyArray:'confirmed_none'},correct:{type:['boolean','null']}}},
@@ -109,7 +114,8 @@ function render(report,input){
   const {workflow,steps,focus,facts,next,sample,warnings}=report
   const {page:p,queries:q,answer:a,citations:c}=facts
   const lines=['# '+t('星火工坊')+' · '+t(workflows[workflow].name)+(sample?' · '+t('模拟数据'):''),
-    t('仅检查所给材料，未联网，未发布。')+(sample?' '+t('示例结果仅供演示。'):'')]
+    t(report.source?'已读取公开网页并在本机分析，未发布。':'仅检查所给材料，未联网，未发布。')+(sample?' '+t('示例结果仅供演示。'):'')]
+  if(report.source?.proposedQuestion)lines.push(t('问题由页面建议，可返回编辑。尚未采样 AI 回答。'))
   if(focus.url)lines.push(item('目标页',focus.url))
   if(focus.keyword)lines.push(item('查询',focus.keyword))
   if(focus.question)lines.push(item('固定问题',focus.question))
@@ -142,7 +148,7 @@ function render(report,input){
     lines.push(item('复核',s.check))
   }
   if(warnings.length)lines.push('## '+t('范围与限制'),list(warnings))
-  return lines.join('\n\n')
+  return [...lines,...actionLines(report.actions,md,t)].join('\n\n')
 }
 
 export function localReport(raw,input){
@@ -154,6 +160,7 @@ export function localReport(raw,input){
   if(page)facts.page={...page,issues:page.issues.map(note),changes:page.changes.map(c=>({...c,basis:t(c.basis)}))}
   const report={...raw,facts,next:{...next,instruction},warnings:warnings.map(note),
     steps:steps.map(s=>({...s,title:t(s.title),action:t(s.action),check:t(s.check),finding:finding(s,raw)}))}
+  report.actions=raw.status==='waiting'?[]:buildPlan(raw,t)
   report.markdown=render(report,input)
   return report
 }

@@ -6,6 +6,16 @@
 
 [使用手册](docs/README.md) · [下载安装](docs/快速开始.md) · [书店入门](docs/书店实战.md) · [营销实战](docs/营销实战.md) · [电商诊断](docs/诊断实战.md) · [复查对比](docs/复查对比.md) · [AI 操作](docs/AI操作.md) · [常见问题](docs/常见问题.md) · [开发指南](docs/开发指南.md)
 
+## 从哪里开始
+
+| 手上的材料 | 第一步 | 能拿到什么 |
+| --- | --- | --- |
+| 想先试用，或只想在本机处理资料 | 从 [Releases](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/releases) 下载 `xinghuo-offline.html`，双击打开，点「运行书店示例」 | 无需安装的离线分析，支持九种语言、报表导入和报告导出。离线版无法联网或提交模型任务。 |
+| 只有一个公开网址 | 启动[标准版](docs/快速开始.md)，在搜索流程中填入 HTTPS 网址，点「检查公开网页」 | 查看实际读到的页面及最多三项优先建议。每项附证据、复查指标和回退办法。 |
+| 已有搜索或电商数据 | 打开「导入报表」，选 CSV 或 TSV，核对日期和匹配行后确认 | 将查询、落地页会话或商品事实填入表单。无需手写 JSON。 |
+
+[用自己的材料完成第一次检查](docs/首次检查.md) · [交给 AI 操作](docs/AI操作.md) · [检查数据去向](SECURITY.md)
+
 ## 先看一次实际操作
 
 一家虚构书店有一篇阅读灯指南。查询「夜读阅读灯怎么摆」有 **240 次展示、0 次点击**。应该先改标题吗？打开「搜索流程」，点 **运行书店示例**，先看报告给出的证据。
@@ -46,7 +56,7 @@ node guild.mjs flow search --stdin --json < examples/diagnostic.json
 
 GitHub 的[英文介绍](README.en.md)和[英文教程](docs/en/README.md)可逐页切换。命令行默认简体中文，例如 `node guild.mjs flow search --sample --lang en` 可以输出完整英文报告。
 
-## 在自己的电脑上运行
+## 在自己的电脑上运行标准版
 
 安装支持 `node:sqlite` 的 [Node.js](https://nodejs.org/) 22.15 或更高版本。核心应用无需安装 npm 依赖。可以[下载 ZIP 源码](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/archive/refs/heads/main.zip)解压后在项目目录运行 `node server.mjs`，也可以使用 Git。
 
@@ -87,13 +97,13 @@ node guild.mjs batch --sample --json
 
 批量检查可从标准输入接收 1 至 25 个任务，样例与真实任务分开运行。见[营销实战中的批量示例](docs/营销实战.md)。
 
-首轮检查时，智能体按 `steps` 逐步核对，用 `facts` 引用证据，按 `next` 决定补材料、查技术问题或交给人复核。复查时，只对比 `sections` 中状态为 `compared` 的项目，单列跳过原因。[操作指南](docs/AI操作.md)提供输入格式、自动化示例和退出码。仓库也包含 [AGENTS.md](AGENTS.md) 与 [Skill](.agents/skills/xinghuo-gongfang/SKILL.md)。
+首轮检查时，智能体先看 `actions` 的优先事项，按 `steps` 逐步核对，用 `facts` 引用证据，按 `next` 决定补材料、查技术问题或交给人复核。复查时，只对比 `sections` 中状态为 `compared` 的项目，单列跳过原因。[操作指南](docs/AI操作.md)提供输入格式、自动化示例和退出码。仓库也包含 [AGENTS.md](AGENTS.md) 与 [Skill](.agents/skills/xinghuo-gongfang/SKILL.md)。
 
 ## 哪些功能需要账号
 
 - **无需账号**　四条搜索流程、示例、报告导出、内置快检和牌桌试玩可在本机完成。填入网址不会自动访问网站。
 - **可选的 AI 牌桌**　从搜索报告点「带到 AI 牌桌」会填好草稿。图鉴共 127 张方法牌，涵盖搜索、文章和广告。要让工坊调用 Codex，需另装并登录 Codex CLI，核对材料并确认后才会消耗账号用量。其他专项工具按需配置。
-- **数据去向**　搜索表单和报告随标签页刷新清空，重要结果请先导出。持久化任务与草稿保存在本机 SQLite。工作台不会替你改站、发布或投放。分享报告前请先脱敏。
+- **数据去向**　搜索表单和报告随标签页刷新清空，重要结果请先导出。手动保存的复查基线会留在当前浏览器中，最多八条，可手动删除。持久化任务与草稿保存在本机 SQLite。工作台不会替你改站、发布或投放。分享报告前请先脱敏。
 
 [查看工作台全貌](docs/工作台导览.md) · [查看窄屏界面](docs/images/mobile.png) · [了解隐私边界](SECURITY.md)
 

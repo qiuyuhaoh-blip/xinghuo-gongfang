@@ -1,0 +1,48 @@
+/* Keep input, evidence and the next action above verbose source details. */
+.wfHeading{padding-block:14px}
+.wfHeading p{margin:4px 0 9px}
+.wfTabs{margin:6px 0 16px}
+.wfPaper .row{flex-wrap:wrap}
+.deskStart,.deskCoverage,.deskSave,.deskShelf>div{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:10px}
+.deskInputType{display:flex;flex-wrap:wrap;align-items:center;gap:14px;color:var(--soft);font-size:13px}
+.deskInputType .wfReadiness{flex:1;min-width:120px}
+.deskControls,.deskSave,.deskCoverage>label{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+.deskSave{justify-content:start;padding:11px 0;border-block:1px solid var(--border)}
+.deskSave small{flex-basis:100%}
+.deskControls label,.deskCoverage label{font-size:14px;color:var(--soft)}
+.deskControls select,.deskCoverage select{min-height:38px;background:#0f1729;color:var(--ink);border:1px solid #435a76;border-radius:5px;padding:6px 12px;max-width:100%}
+.deskControls select{margin-left:5px}
+.deskCoverage select{flex:1;min-width:100px;text-overflow:ellipsis}
+.deskStart:not(.waiting) [data-flow=cancelAudit],.deskStart.waiting [data-flow=audit]{display:none}
+.deskStart.waiting #deskNetwork,.deskFocus strong,.deskCoverage>b{color:var(--mint)}
+.deskCoverage [role=alert],.wfPaper [data-import-error]{color:#ffb9a0}
+.deskShelf>div{padding-block:10px;border-top:1px solid var(--border);font-size:14px}
+.deskPlan{display:grid;gap:8px}
+.deskPlan h3{font-size:14px;color:var(--mint)}
+.deskTask{--accent:var(--mint);padding:12px 14px;background:#101829;border:1px solid #32425a;border-radius:5px;line-height:1.55}
+.deskTask[data-priority=P0]{--accent:#ffa88e}
+.deskTask[data-priority=P1]{--accent:var(--gold)}
+.deskTask[open]{border-left:3px solid var(--accent);background:#101e30}
+.deskTask summary{font-size:16px;font-weight:650;cursor:pointer}
+.deskTask summary b{font:600 14px var(--mono);color:var(--accent);padding-inline:4px 8px}
+.deskTask summary small{display:inline-block;font-size:12px;font-weight:400;margin-left:6px}
+.deskTask p{margin:7px 0;font-size:15px}
+.deskTask .deskEvidence,.deskFocus{color:#c0cfe5;font-size:13px}
+.deskTask .deskStep{font-weight:560;color:#f5f8ff}
+.deskTask blockquote{padding:9px 12px;border-left:2px solid #718caf;background:#192741;font-size:14px;margin:12px 0 5px}
+.deskUrls{display:block}
+.deskChecks{margin-top:10px;padding-top:9px;border-top:1px solid #354765;color:#c0cfe5;font-size:13px}
+.deskChecks b{color:#e1e9f8}
+#wfResult,#wfComparison,#wf-url{scroll-margin-top:94px}
+#wfImporter:empty{display:none}
+#wfImporter button{max-width:100%;white-space:normal;text-align:start;overflow-wrap:anywhere}
+@media(max-width:740px){
+ .deskTask{padding:10px}
+ .deskControls,.deskSave{gap:9px}
+ .deskControls button,.deskSave button{white-space:normal;flex:1}
+ .deskControls label{flex-shrink:0}
+ .deskCoverage select{flex-basis:100%}
+ .deskTask summary small{display:block;margin:3px 0 0}
+ .wfHeading{padding:12px 14px}
+}
+.deskUrls button.link{display:inline;text-align:start;white-space:normal;overflow-wrap:anywhere}

@@ -57,17 +57,17 @@ function chime(won=false,magic=''){
   })
  }catch{}
 }
-async function api(path,input,retried=false){
- const res=await fetch('/api/'+path,{method:input?'POST':'GET',headers:{'X-Guild':session,...(input?{'Content-Type':'application/json'}:{})},body:input?JSON.stringify(input):undefined})
+async function api(path,input,retried=false,signal){
+ const res=await fetch('/api/'+path,{signal,method:input?'POST':'GET',headers:{'X-Guild':session,...(input?{'Content-Type':'application/json'}:{})},body:input?JSON.stringify(input):undefined})
  const r=await res.json()
  // A local app restart rotates the session key. Retry only if the server
  // explicitly rejected the key before running the operation. Keep the nonce.
  if(res.status===403&&!retried&&r.error==="会话已更新，请重新加载工作台。"){
   const home=await fetch('/',{cache:'no-store',redirect:'error'})
   const token=(await home.text()).match(/name="guild" content="([a-f0-9]{48})"/)?.[1]
-  if(home.ok&&token){session=token;return api(path,input,true)}
+  if(home.ok&&token){session=token;return api(path,input,true,signal)}
  }
- if(!res.ok)throw Error(tr(r.error)||tr("请求失败"))
+ if(!res.ok)throw Object.assign(Error(r.error?tr(r.error):tr("请求失败")),{code:r.code,status:r.status})
  return r
 }
 function safe(p){Promise.resolve(p).catch(e=>feedback(e.message||tr("请重试")))}
@@ -92,7 +92,7 @@ function render(languageChange=false){
  document.body.dataset.view=view
  fringe.setMotion(motion&&view!=='workflow')
  toolbar()
- if(view==='workflow')world=mountWorkflow(app,{choose:game.choose,notify:feedback,dismiss:()=>$('toast').classList.remove('on'),hasModel:data.caps.codex,motion})
+ if(view==='workflow')world=mountWorkflow(app,{audit:(input,signal)=>api('audit',input,false,signal),choose:game.choose,notify:feedback,dismiss:()=>$('toast').classList.remove('on'),hasModel:data.caps.codex,motion})
  if(view==='table')game.mount(filter)
  if(view==='camp')camp()
  if(view==='skills'){if(!languageChange)selected=[...Object.keys(groups),'fav','plugins',...Object.keys(packDetails)].includes(filter)?filter:'all';skills()}

@@ -16,7 +16,9 @@ import { autoPlay, stopPlay, validateDeck } from './autoplay.mjs'
 const root=fileURLToPath(new URL('.',import.meta.url))
 const now=()=>new Date().toISOString()
 const kinds=['draft','quick','engine','math','codex','brief','auto']
-const assets=new Set(['app.mjs','world.mjs','intent.mjs','relics.mjs','markdown.mjs','lab.mjs','icons.mjs','styles.css','routes.mjs','favicon.svg','table.mjs','art.mjs','theater.mjs','deck.css','grimoire.mjs','weather.mjs','fringe.mjs','familiar.mjs','enchanted.css','material-match.mjs','workflow.mjs','workflow-ui.mjs','workflow.css','i18n.mjs','i18n-shell.mjs','i18n-catalog.mjs','i18n-workflow.mjs','i18n-table.mjs','comparison.mjs','comparison-view.mjs','opportunities.mjs','outcomes.mjs','citation-evidence.mjs','marketing-report.mjs','business.mjs','product-facts.mjs','journey.mjs','diagnostics.mjs','diagnostic-editor.mjs','i18n-business.mjs','i18n-product-facts.mjs','i18n-journey.mjs','i18n-diagnostics.mjs','i18n-queries.mjs','i18n-citations.mjs','i18n-outcomes.mjs','workflow-input.mjs','workflow-report.mjs','i18n.css'])
+import {createAuditHandler} from './site/endpoint.mjs'
+const assets=new Set(JSON.parse(readFileSync(join(root,'runtime.json'),'utf8')).browser)
+const edition=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version
 const asText=(v,max=500)=>{
  if(v==null)return ''
  if(typeof v!=='string'||v.length>max||v.includes('\0'))throw Error('输入格式不正确或过长，上限 '+max+' 个字符。')
@@ -68,7 +70,7 @@ async function execute({p,kind,skill},all,signal,model){
  if(kind==='codex')return {markdown:await model(promptFor(skill,p,all),signal)}
  throw Error('未知执行方式')
 }
-export function makeApp({dir=join(root,'data'),model=codexText,buildLibrary=()=>library(join(dir,'library'))}={}){
+export function makeApp({dir=join(root,'data'),model=codexText,audit,buildLibrary=()=>library(join(dir,'library'))}={}){
  mkdirSync(dir,{recursive:true,mode:0o700})
  const db=new DatabaseSync(join(dir,'guild.sqlite'))
  db.exec("PRAGMA busy_timeout=2500; CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, nonce TEXT UNIQUE, skillId TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, created TEXT, updated TEXT, body TEXT NOT NULL, result TEXT, error TEXT, reviewed TEXT, archived INTEGER DEFAULT 0);")
@@ -156,6 +158,7 @@ export function makeApp({dir=join(root,'data'),model=codexText,buildLibrary=()=>
   }else throw Error('任务状态已有变化，请刷新后重试。')
   return details(id)
  }
+ const handleAudit=createAuditHandler(audit)
  let refs
  const server=createServer(async(req,res)=>{
   const send=(code,v,type='application/json; charset=utf-8')=>{
@@ -172,7 +175,7 @@ export function makeApp({dir=join(root,'data'),model=codexText,buildLibrary=()=>
    const url=new URL(req.url,'http://'+host),path=url.pathname
    if(req.method==='GET'&&path==='/')return send(200,readFileSync(join(root,'public/index.html'),'utf8').replace('SESSION_KEY',key),'text/html; charset=utf-8')
    if(req.method==='GET'&&assets.has(path.slice(1)))return send(200,readFileSync(join(root,'public',path.slice(1))),path.endsWith('.css')?'text/css; charset=utf-8':path.endsWith('.svg')?'image/svg+xml':'text/javascript; charset=utf-8')
-   if(req.method==='GET'&&path==='/health')return send(200,{name:'xinghuo-gongfang',version:4,edition:'4.0'})
+   if(req.method==='GET'&&path==='/health')return send(200,{name:'xinghuo-gongfang',version:4,edition})
    if(req.headers['x-guild']!==key)return send(403,{error:'会话已更新，请重新加载工作台。'})
    if(req.method==='GET'){
     if(path==='/api/boot'){refs=buildLibrary();return send(200,{catalog:catalog.map(({source,...s})=>s),caps:model===codexText?capabilities():{...capabilities(),codex:true},library:refs.index,jobs:summary(),cue})}
@@ -183,8 +186,9 @@ export function makeApp({dir=join(root,'data'),model=codexText,buildLibrary=()=>
    }
    if(req.method==='POST'&&req.headers.origin==='http://'+host&&req.headers['content-type']?.split(';')[0]==='application/json'){
     let size=0;const chunks=[]
-    for await(const chunk of req){size+=chunk.length;if(size>4100000)return send(413,{error:'材料过大，请分段处理。'});chunks.push(chunk)}
+    for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/audit'?8192:4100000))return send(413,{error:'材料过大，请分段处理。'});chunks.push(chunk)}
     const input=JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if(path==='/api/audit')return await handleAudit(input,res,send)
     if(path==='/api/demo')return send(200,{ok:true,serial:signalTable('demo').serial})
     if(path==='/api/jobs')return send(200,submit(input))
     if(path==='/api/change')return send(200,change(asText(input.id,60),asText(input.action,32)))

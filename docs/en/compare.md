@@ -21,6 +21,14 @@ Open **Search workflows**, choose **SEO + GEO** and click **Run the bookshop exa
 
 The numbers are fictional. Two observations like these cannot establish whether the edit caused the extra clicks. Check citations, name mentions, factual accuracy and sales separately.
 
+## Keep a short baseline
+
+For a completed **Single-page SEO** or **SEO + GEO** report with an eligible real URL, choose **Save baseline**. The browser retains up to eight summaries. Saving the same workflow and URL again replaces its earlier entry. Review the comparison first. Sample reports cannot be saved as baselines.
+
+Open **Review baselines** in the same workflow, select **Use URL**, supply current evidence and rerun. Open the comparison to review page counts and any comparable focus-query or shopping-session metrics. Suggested dates are 14 and 28 days after saving. There are no scheduled checks. Use **Delete baseline** to remove an entry.
+
+Summaries may include the URL, date, workflow, page counts, focus query, filters and metrics. They omit page and answer text. Use caution on shared computers. Export the input if browser storage is disabled. For exact copy, AI answers and conversion goals, keep both input JSON files and follow the steps below.
+
 ## Compare your own work
 
 1. **Save the baseline.** Return to your materials and choose a workflow. Supply the original URL and content. For traffic checks, filter the export to the page at the source, add a query table and specify the exact query. Run the check and select **Input JSON**. Save it in a trusted local folder.

@@ -11,6 +11,9 @@ import citations from '../public/i18n-citations.mjs'
 import outcomes from '../public/i18n-outcomes.mjs'
 import shell from '../public/i18n-shell.mjs'
 import table from '../public/i18n-table.mjs'
+import desk from '../public/desk/i18n.mjs'
+import plan from '../public/plan/i18n.mjs'
+import imports from '../public/imports/i18n.mjs'
 import workflow from '../public/i18n-workflow.mjs'
 import {localizeCatalog,localizeRoutes} from '../public/i18n-catalog.mjs'
 import {routes} from '../public/routes.mjs'
@@ -35,7 +38,7 @@ test('preferred locales respect order, regional variants and explicit choices',(
 
 test('every translation has all eight alternatives and the expected substitutions',()=>{
   const slots=s=>s.match(/\{\d+\}/g)?.sort()||[]
-  for(const dictionary of [shell,table,workflow,queries,citations,outcomes,business,productFacts,journey,diagnostics]){
+  for(const dictionary of [shell,table,workflow,queries,citations,outcomes,business,productFacts,journey,diagnostics,desk,plan,imports]){
     for(const [key,values] of Object.entries(dictionary)){
       assert.equal(values.length,8,key)
       for(const value of values){

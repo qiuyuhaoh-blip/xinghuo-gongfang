@@ -49,7 +49,7 @@ If a file fails validation, the app names the file and skips all its rows. Other
 
 ## Optionally fetch one public page
 
-Web access is off by default. If you have permission to read a site, set `GUILD_PAGE_HOST` before starting the server. Replace the example with one trusted hostname, without the scheme, port or path.
+This single-card reader is off by default. The [public page check](first-check.md) in Search workflows has a separate entry point. If you have permission to read a site, set `GUILD_PAGE_HOST` before starting the server. Replace the example with one trusted hostname, without the scheme, port or path.
 
 ```sh
 GUILD_PAGE_HOST=www.example.com node server.mjs
@@ -61,6 +61,6 @@ Open a single skill such as **Single-page audit (单页诊断)**. Enter a public
 - The request does not carry your browser session. URLs with credentials, query parameters or nonstandard ports are rejected. Redirects are not followed. Check the final URL and your permission before requesting it.
 - The host must resolve to public IPv4 addresses. The server expects HTTP 200 and UTF-8 HTML within 18 seconds, up to 3 MB. If the page requires verification or JavaScript, or the URL is unavailable, paste the source you are authorized to use.
 
-Run the service on a trusted, single-user computer. Keep private sites, links containing access tokens, customer details and unredacted reports out of the workbench. Unset `GUILD_PAGE_HOST` and restart the service to disable fetching again.
+Run the service on a trusted, single-user computer. Keep private sites, links containing access tokens, customer details and unredacted reports out of the workbench. Unset `GUILD_PAGE_HOST` and restart the service to turn the single-card reader off again.
 
 [Next · Run the macOS app](macos.md) · [User guide](README.md)

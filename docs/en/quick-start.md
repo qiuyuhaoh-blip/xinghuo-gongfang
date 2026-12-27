@@ -8,7 +8,13 @@ Try the built-in bookshop example without a website, an account, or a paid AI se
 
 You can [read the example report in English](../../examples/search-report.en.md) before installing anything. The labels in parentheses match the Simplified Chinese screenshots.
 
-## 1. Check Node.js
+## Try the standalone edition
+
+Open [GitHub Releases](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/releases), expand **Assets**, download `xinghuo-offline.html` and double-click it to open it in a recent browser. Skip to step 4. This edition runs the search workflows without installation, network access or model calls. Continue with your own HTML, CSV or TSV in [Your first check](first-check.md). Close the tab to exit.
+
+For public page checks, the library or the AI table, follow the standard setup below. The source file `public/index.html` requires a local server. To build a standalone copy from source, run `node tools/build-offline.mjs` at the project root and open `dist/xinghuo-offline.html`.
+
+## 1. Check Node.js for the standard edition
 
 The app runs a small server on your computer and opens in a browser. Install [Node.js](https://nodejs.org/) 22.15 or later with support for `node:sqlite`. Reopen your terminal and run these commands one at a time.
 

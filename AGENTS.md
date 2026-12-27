@@ -12,6 +12,12 @@
 4. 读取 `status`、`steps`、`facts` 和 `next`。退出码 3 先利用已有结果，再补 `next.fields` 并重跑。没有有效回答记录时只交付页面准备度检查，引用保持未测。退出码 1 先修正输入或运行条件。遇到 `check_indexing` 暂停文案改写，先查索引意图和规范页。
 5. 按用户需要交付有证据的结果。将观察、假设、改前值、建议稿、待核事实和复查方法分开。区分网页可见、被收录、搜索点击、回答引用和转化。不能从一项推断另一项。
 
+## 仅有网址或报表时
+
+- 获准读取公开网站时，用 `node guild.mjs audit --url https://example.org/ --fetch --limit 1 --json`，换成用户指定的完整网址。扩大到同源直链页面需在授权范围内，最多 6 页。先看 `coverage`、`partial`、`errors` 和 `stop`，按 `pages` 逐页说明证据。`source.proposedQuestion` 表示问题由页面推定。不得将页面建议当作真实提问、AI 引用样本或访问量。
+- 仅有整站查询导出时，用 `node guild.mjs import queries --stdin --json < queries.csv`。单页数据按[导入说明](docs/AI操作.md)提供范围。核对 `kind`、`matched` 与 `summary` 后，只将 `patch` 合入同一任务输入，再跑 `flow`。禁止把全站数据、购买事件、订单行转成单页会话。
+- 阅读 `actions` 中最多三项优先建议，核对 `evidence` 与涉及的 `urls`，按 `metric` 和 `rollback` 交付验收和回退方案。任务分组只供核查，不得批量覆盖网页。
+
 ## 从查词到核对转化
 
 1. 查看 `facts.queries.queue`、`limits`、`band` 和 `pageMatch`。默认优先核查展示 ≥ 50、平均位置 ≤ 10、CTR ≤ 1% 的单条查询，组内展示多的在前，同展示时 CTR 低的在前。零点击只是计数。调整门槛时用字符串 `minImpressions` 和 `maxCtr`，后者的 `"1"` 表示 1%。处理 `check_export` 时先核对重复、缺行与页面筛选。
@@ -41,4 +47,4 @@
 
 ## 修改项目时
 
-浏览器与命令行共用 `public/workflow.mjs`。修改输入、步骤或状态时同步维护示例和测试，避免两端分叉。运行 `node --test tests/*.test.mjs` 和 `node guild.mjs flow search --sample --json`。测试只使用合成材料与模拟模型。新增前端运行文件还需同步 `server.mjs` 和 `tools/build-macos.py` 的白名单。
+浏览器与命令行共用 `public/workflow.mjs`。修改输入、步骤或状态时同步维护示例和测试，避免两端分叉。运行 `node --test tests/*.test.mjs` 和 `node guild.mjs flow search --sample --json`。测试只使用合成材料与模拟模型。新增运行文件还需同步 `runtime.json`，检查标准版、离线包和 macOS 打包。

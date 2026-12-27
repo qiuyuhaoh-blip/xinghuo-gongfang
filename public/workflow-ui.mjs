@@ -12,6 +12,8 @@ import {labels as outcomeLabels} from './i18n-outcomes.mjs'
 import {outcomeErrors,outcomeLimits} from './outcomes.mjs'
 import {suppressedLines} from './business.mjs'
 import {advanced,commitEditors,diagnosticEditors,editPanel} from './diagnostic-editor.mjs'
+import {createDesk,confirmTarget,rememberTarget,showReport} from './desk/control.mjs'
+import {targetPanel,shelfPanel,actionPanel} from './desk/dashboard.mjs'
 import {mountWorld} from './world.mjs'
 
 // Keep primary evidence separate from UI translations, including during a language switch.
@@ -142,14 +144,18 @@ function opportunityPanel(r){
   </section>`
 }
 
-function inputPanel(){
+function inputPanel(ctx,desk){
+  const online=id==='search'&&!demo&&!ctx.offline&&ctx.audit
   const def=workflows[id],{input}=state()
   return `<section class="wfPaper" aria-label="${x('输入材料')}">
     <div class="row spread"><h2>${x(demo?'编辑模拟材料':'准备材料')}</h2>
       <div class="row wfInputTools">${button('restore','导入输入 JSON','link',icon('folder',15))}${button('guide','AI 操作指南','link',icon('book',15))}</div></div>
-    <div class="wfReadiness" id="wfReady">${progress()}</div>
     <p id="wfError" role="alert"></p>
-    ${field('url')}${field('question')}${field('page')}
+    ${online?targetPanel(field('url')):field('url')}
+    ${!demo&&id!=='queries'?shelfPanel(desk.shelf()):''}
+    <div id="wfImporter"></div>
+    <div class="deskInputType">${online?`<b>${x('离线分析')}</b>`:''}<div class="wfReadiness" id="wfReady">${progress()}</div></div>
+    ${field('question')}${field('page')}
     ${id==='queries'?field('gsc')+field('scope')+field('keyword')+rulesPanel(input):''}
     ${id==='seo'?field('keyword'):''}
     ${id==='search'?`<div class="fields">${field('keyword')}${field('brand')}</div>`:''}
@@ -228,10 +234,11 @@ function outputPanel(ctx){
     citation&&['引用目标页',citation.length===1?citation[0].cited+' / '+citation[0].valid:x(citation.length?'按组查看':'未测')]
   ].filter(Boolean)
   // The heading and priority instruction already appear in the report header.
-  const body=r.markdown.split('\n\n').filter((block,i,all)=>i&&block!=='## '+t('优先处理')&&all[i-1]!=='## '+t('优先处理')).join('\n\n')
+  const body=r.markdown.split('\n\n## '+t('优先行动')+'\n\n')[0].split('\n\n').filter((block,i,all)=>i&&block!=='## '+t('优先处理')&&all[i-1]!=='## '+t('优先处理')).join('\n\n')
   return `<section class="wfPaper wfOutput" aria-label="${x('本机报告')}">
     <div class="row spread"><h2 id="wfResult" tabindex="-1">${x(r.status==='waiting'?'需要补充材料':r.sample?'模拟报告':'检查报告')}</h2>
       ${button('edit','返回编辑')}</div>
+    ${actionPanel(state())}
     <div class="wfStats">${headline.map(([label,value])=>`<span>${x(label)}<b>${value}</b></span>`).join('')}</div>
     <div class="wfNext" role="status"><strong>${x('优先处理')}</strong>${e(r.next.instruction)}</div>
     ${r.next.action==='review'?(r.facts.page?.changes||[]).map((change,i)=>`<div class="wfProposal">
@@ -242,8 +249,8 @@ function outputPanel(ctx){
     ${opportunityPanel(r)}
     <div class="row wfTools">${button('markdown','导出报告','gold compact',icon('log',15))}
       ${button('saveInput','输入 JSON')}${button('json','结果 JSON')}
-      ${button('handoff','带到 AI 牌桌','link',icon('bolt',15))}</div>
-    <small>${x(ctx.hasModel?'带到牌桌只会填入报告草稿，确认出牌后才调用 Codex。':'本机未检测到 Codex。可预览牌组，或将导出的报告交给其他 AI。')}</small>
+      ${ctx.offline?'':button('handoff','带到 AI 牌桌','link',icon('bolt',15))}</div>
+    <small>${ctx.offline?x('离线分析'):x(ctx.hasModel?'带到牌桌只会填入报告草稿，确认出牌后才调用 Codex。':'本机未检测到 Codex。可预览牌组，或将导出的报告交给其他 AI。')}</small>
     ${comparisonPanel()}
     <article class="markdown">${reportHTML(body)}</article>
     <div class="row spread">${button('restore','导入输入 JSON','link')}${button('reset','清空本次材料','link')}</div>
@@ -260,7 +267,9 @@ export function mountWorkflow(root,ctx){
   world.setMotion(ctx.motion)
   const host=$('wfContent')
   let importVersion=0
+  const desk=createDesk(host,ctx,{paint,state,workflow:()=>id,download})
   function paint(){
+    desk.clear()
     importVersion++
     $('wfGoal').textContent=t(goals[id])
     const savedDemo=drafts.get(id+'-example')
@@ -268,15 +277,17 @@ export function mountWorkflow(root,ctx){
     $('wfQuick').innerHTML=button('example',demo?'回到我的材料':demoAction,'gold compact',demo?'':icon('play',15))
     host.innerHTML=`<div class="wfTabs" aria-label="${x('选择流程')}" role="group">
       ${Object.entries(workflows).map(([k,d])=>`<button type="button" data-flow="tab-${k}" aria-pressed="${k===id}">${x(d.name)}</button>`).join('')}
-      <span>${x(demo?'模拟数据':'离线分析')}　·　${x('无需模型')}</span>
+      <span>${x(demo?'模拟数据':id==='search'&&!ctx.offline?'本机分析':'离线分析')}　·　${x('无需模型')}</span>
     </div>
     <input type="file" id="wfRestore" aria-label="${x('导入输入 JSON')}" accept=".json,application/json" hidden>
-    <div class="wfLayout">${state().result?outputPanel(ctx):inputPanel()}${track()}</div>`
+    <div class="wfLayout">${state().result?outputPanel(ctx):inputPanel(ctx,desk)}${track()}</div>`
+    desk.mount()
   }
   function invalidate(row){
     importVersion++
     state().edited=true
     state().input.observations=row
+    rememberTarget(state())
     $('wfRows').innerHTML=row.map(observation).join('')
     $('wfObs').querySelector('summary small').textContent=t('选填 · {0} 条',row.length)
   }
@@ -295,12 +306,22 @@ export function mountWorkflow(root,ctx){
     }
     row[k]=el.value
   }
+  host.addEventListener('focusin',event=>{
+    if(['url','question'].includes(event.target.dataset.field))rememberTarget(state())
+  })
   host.oninput=event=>{
     const el=event.target
     if(el.dataset.panel)editPanel(state(),el)
     if(el.dataset.field||el.dataset.ob||el.dataset.panel){ctx.dismiss?.();state().edited=true;importVersion++}
     if(el.dataset.field){
-      state().input[el.dataset.field]=el.value
+      const s=state()
+      if(['url','page'].includes(el.dataset.field))delete s.input.headerNoindex
+      if(el.dataset.field==='url'&&s.proposed&&!s.input.observations?.length){
+        s.input.question=''
+        $('wf-question').value=''
+      }
+      if(['url','question'].includes(el.dataset.field))s.proposed=false
+      s.input[el.dataset.field]=el.value
       $('wfReady').innerHTML=progress()
       el.removeAttribute('aria-invalid')
     }
@@ -360,6 +381,7 @@ export function mountWorkflow(root,ctx){
       if(token!==importVersion||!el.isConnected||source!==state()||old!==box.value)return
       box.value=value
       source.edited=true
+      if(key==='page')delete source.input.headerNoindex
       source.input[key]=value
       box.removeAttribute('aria-invalid')
       $('wfError').textContent=''
@@ -379,6 +401,7 @@ export function mountWorkflow(root,ctx){
   async function act(action){
     ctx.dismiss?.()
     const s=state(),r=s.display
+    if(await desk.act(action))return
     if(action.startsWith('advanced-')){
       const key=action.slice(9)
       advanced(s,key)
@@ -386,13 +409,17 @@ export function mountWorkflow(root,ctx){
       $('diag-'+key+'-json').focus()
       return
     }
-    if(action==='run'||action==='saveInput')commitEditors(s)
+    if(action==='run'||action==='saveInput'){
+      if(!confirmTarget(s))return
+      commitEditors(s)
+    }
     if(action.startsWith('pick-')){
       const item=r.facts.queries?.queue[Number(action.slice(5))]
       if(!item||item.band==='duplicate'||item.query.length>450)return
       const input={...s.input,keyword:item.query}
       const result=runWorkflow(id,input)
-      Object.assign(s,{input,result,display:null,comparison:null,edited:true})
+      Object.assign(s,{input,site:null,edited:true})
+      showReport(s,result)
       paint()
       $('wfResult').focus()
       return
@@ -429,7 +456,7 @@ export function mountWorkflow(root,ctx){
         if(!example.result&&!example.edited)example.result=runWorkflow(id,example.input)
       }
       paint()
-      $('wfResult')?.focus({preventScroll:true})
+      desk.focus()
       return
     }
     if(action==='compare'){$('wfBaseline').click();return}
@@ -461,7 +488,12 @@ export function mountWorkflow(root,ctx){
       invalidate(s.input.observations.filter((_,i)=>i!==Number(action.slice(7))))
       return
     }
-    if(action==='edit'){s.result=null;s.display=null;s.comparison=null;paint();host.querySelector('[data-field]')?.focus({preventScroll:true});return}
+    if(action==='edit'){
+      Object.assign(s,{result:null,display:null,comparison:null,site:null})
+      paint()
+      host.querySelector('[data-field]')?.focus({preventScroll:true})
+      return
+    }
     if(action==='run'){
       const report=runWorkflow(id,s.input)
       if(report.status==='waiting'){
@@ -471,9 +503,9 @@ export function mountWorkflow(root,ctx){
         $('wf-'+key)?.focus()
         return
       }
-      s.result=report
+      showReport(s,report)
       paint()
-      $('wfResult').focus()
+      desk.focus()
       return
     }
     if(action.startsWith('copyDraft-')){
@@ -529,5 +561,5 @@ export function mountWorkflow(root,ctx){
     })
   }
   paint()
-  return world
+  return {setMotion:value=>world.setMotion(value),destroy(){desk.clear();world.destroy()}}
 }

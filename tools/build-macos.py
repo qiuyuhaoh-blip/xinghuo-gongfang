@@ -19,25 +19,10 @@ APP_ID = 'local.xinghuo.gongfang'
 ENTRY = '启动星火工坊.command'
 # Never package whole directories. Local files, especially materials and archives,
 # must remain outside the signed application.
-RUNTIME = {
-    'package.json', ENTRY, 'launch.mjs', 'server.mjs', 'guild.mjs',
-    'sources.mjs', 'runner.mjs', 'catalog.mjs', 'plugin-cards.mjs',
-    'autoplay.mjs', 'local-evidence.mjs', 'engine-report.mjs',
-    'firecrawl-evidence.mjs', 'semrush-evidence.mjs',
-} | {'public/' + name for name in (
-    'index.html', 'favicon.svg', 'styles.css', 'enchanted.css', 'deck.css',
-    'app.mjs', 'art.mjs', 'familiar.mjs', 'fringe.mjs', 'grimoire.mjs',
-    'icons.mjs', 'intent.mjs', 'lab.mjs', 'markdown.mjs', 'material-match.mjs',
-    'relics.mjs', 'routes.mjs', 'table.mjs', 'theater.mjs', 'weather.mjs',
-    'world.mjs', 'workflow.mjs', 'workflow-ui.mjs', 'workflow.css',
-    'i18n.mjs', 'i18n-shell.mjs', 'i18n-catalog.mjs', 'i18n-table.mjs',
-    'i18n-workflow.mjs', 'workflow-input.mjs', 'workflow-report.mjs',
-    'batch.mjs', 'comparison.mjs', 'comparison-view.mjs', 'opportunities.mjs',
-    'outcomes.mjs', 'citation-evidence.mjs', 'marketing-report.mjs',
-    'business.mjs', 'product-facts.mjs', 'journey.mjs', 'diagnostics.mjs', 'diagnostic-editor.mjs',
-    'i18n-business.mjs', 'i18n-product-facts.mjs', 'i18n-journey.mjs', 'i18n-diagnostics.mjs',
-    'i18n-queries.mjs', 'i18n-citations.mjs', 'i18n-outcomes.mjs', 'i18n.css',
-)}
+MANIFEST = json.loads((ROOT / 'runtime.json').read_text(encoding='utf-8'))
+RUNTIME = {'runtime.json', *MANIFEST['server']} | {'public/' + name for name in MANIFEST['browser']}
+if any(Path(f).is_absolute() or '..' in Path(f).parts for f in RUNTIME):
+    raise SystemExit('Invalid runtime manifest')
 NOTICES = {'LICENSE', 'THIRD_PARTY_NOTICES.md'}
 
 

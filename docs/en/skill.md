@@ -17,7 +17,9 @@ Use Node.js 22.15 or later. In the folder containing `guild.mjs`, run `node guil
 
 The CLI defaults to Simplified Chinese. Add `--lang en` to the `flow` command for English report explanations, for example `node guild.mjs flow search --sample --lang en`. Preserve the original input text and read the structured fields for decisions.
 
-Substitute the user's files and URL. Use `node guild.mjs flow search --template` to inspect the input format. Replace all simulated material before analyzing a real page. A URL alone does not fetch any content. If necessary, obtain the page from an authorized source or explain what is missing.
+Substitute the user's files and URL. Use `node guild.mjs flow search --template` to inspect the input format. Replace all simulated material before analyzing a real page. With permission to read a public page, use `node guild.mjs audit --url https://example.org/ --fetch --limit 1 --lang en --json` with the supplied URL. Check `partial` and `coverage`. Distinguish suggested questions from observed citations on each page. Regular `flow` commands stay offline.
+
+For a query report, start with `node guild.mjs import queries --stdin --json < queries.csv`. Verify matches and scope, then merge only `patch` into the inputs for the [selected workflow](agents.md). Use the priorities in `actions` to explain evidence, actions, metrics and rollback.
 
 ## Decide what to do next
 

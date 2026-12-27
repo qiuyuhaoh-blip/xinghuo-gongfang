@@ -1,10 +1,12 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, existsSync, realpathSync } from 'node:fs'
+import { readFileSync, closeSync, mkdirSync, openSync, existsSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
+
+const edition = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
 
 export function localURL(port = '4330') {
   if (!/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535) {
@@ -28,7 +30,7 @@ export async function ready(url) {
   if (health?.name !== 'xinghuo-gongfang') {
     throw Error('无法确认端口 ' + new URL(url).port + ' 上的服务。请检查端口占用，或更换 GUILD_PORT。')
   }
-  if (health.version !== 4 || health.edition !== '4.0') {
+  if (health.version !== 4 || health.edition !== edition) {
     throw Error('该端口上已有其他版本的星火工坊。请先停止旧服务，或更换 GUILD_PORT。')
   }
   return true

@@ -532,6 +532,7 @@ export function readPage(source) {
     // Limited source tokenizer. Do not create a DOM — parsing must not initiate
     // a request for any images, scripts or styles in the supplied document.
     const tokens=/<(\/?)([a-z][\w:-]*)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
+    let mainDepth=0,chromeDepth=0;
     const reader=contentReader();let last=0,inTitle=false,title='',head=false;
     function append(s){
       if(inTitle)title+=s;
@@ -546,10 +547,18 @@ export function readPage(source) {
       }
       if(tag==='head'){head=!closing;continue}
       if(tag==='body'){head=false;continue}
+      if(tag==='main'||tag==='article'){
+        mainDepth=Math.max(0,mainDepth+(closing?-1:1));
+        if(!closing)page.mainLinks??=[];
+      }
+      if(['nav','header','footer','aside'].includes(tag))chromeDepth=Math.max(0,chromeDepth+(closing?-1:1));
       if(closing){reader.end(tag);continue}
       const a=attrs(m[3]);
       reader.start(tag,a,/\/\s*$/.test(m[3]));
-      if(tag==='a'&&Object.hasOwn(a,'href'))page.links.push(a.href);
+      if(tag==='a'&&Object.hasOwn(a,'href')){
+        page.links.push(a.href);
+        if(mainDepth&&!chromeDepth)page.mainLinks.push(a.href);
+      }
       if(tag==='base'&&!page.base)page.base=a.href||'';
       if(tag==='img')page.images.push({alt:a.alt,src:a.src||a.srcset||a['data-src']||''});
       if(tag==='link'&&lower(a.rel).split(/\s+/).includes('canonical'))page.canonical.push(a.href||'');
@@ -733,3 +742,6 @@ export function analyze(group,text,options={}) {
   const page=readPage(source);
   return group==='blog'?articleReport(page,warnings,opts):pageReport(page,warnings,opts);
 }
+
+// Shared parsing contract for local report importers.
+export {parseCSV,queryHeaders,alias as reportHeaders}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Offline analysis and a loopback workbench client. This process does not open the database,
-// read account credentials, launch models itself, or proxy requests elsewhere.
+// Only audit --fetch requests public pages. Other analysis commands stay offline.
+import {auditCommand,importCommand,auditText} from './commands.mjs'
 import {workflows, runWorkflow, handoff} from './public/workflow.mjs'
 import {compareInputs,samplePair} from './public/comparison.mjs'
 import {runBatch,batchText,batchByteLimit,BatchError} from './public/batch.mjs'
@@ -16,6 +16,9 @@ import {existsSync,realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
 const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使用模型）
+  node guild.mjs import queries --stdin --json < queries.csv
+  node guild.mjs import search --url URL --scope SCOPE --page-filtered --stdin --json < queries.csv
+  node guild.mjs audit --url URL --fetch [--limit 1..6] [--lang en] [--json]   (联网读取公开网页)
   node guild.mjs flows [--json] [--lang en]
   node guild.mjs flow search|seo|geo|queries --sample
   node guild.mjs flow search --sample --lang en
@@ -50,12 +53,14 @@ const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使
 仅 play 的 --sample 会把示例材料交给模型。watch 退出不会停止任务。`
 const isId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
 const flags={
+ audit:['url','fetch','limit','lang'],
+ import:['stdin','lang','url','scope','start','end','market','channel','device','target','landing-type','page-filtered'],
  flows:['lang'],batch:['sample','stdin','lang'],compare:['sample','stdin','lang'],flow:['lang','template','sample','stdin','raw','url','question','keyword','brand','scope'],
  status:[],list:['query','limit'],demo:[],
  play:['flow','goal','deck','stdin','article','use-gsc','nonce','confirm','sample','brand','market'],
  watch:['timeout'],get:[],stop:[],help:[]
 }
-const booleans=new Set(['json','template','raw','stdin','use-gsc','confirm','sample','help'])
+const booleans=new Set(['fetch','page-filtered','json','template','raw','stdin','use-gsc','confirm','sample','help'])
 const options=Object.fromEntries([...new Set([...Object.values(flags).flat(),'json','help'])].map(k=>[k,{type:booleans.has(k)?'boolean':'string'}]))
 class ClientError extends Error {}
 class UnconfirmedPlay extends ClientError {}
@@ -77,6 +82,12 @@ function parse(argv){
  if(['get','watch','stop'].includes(cmd)){
   ensure(rest.length===1&&isId(rest[0]),'请使用 play 或 status 返回的任务 ID。')
   if(cmd==='watch')v.timeout=number(v.timeout??'1800',1,86400)
+ }else if(cmd==='audit'||cmd==='import'){
+  ensure(v.lang===undefined||Object.hasOwn(languages,v.lang),'请用 --lang 选择支持的语言。')
+  if(cmd==='audit'){
+   ensure(!rest.length&&v.url&&v.fetch,'audit 请用 --url 和 --fetch 明确允许联网读取公开网页。')
+   v.limit=number(v.limit??'4',1,6)
+  }else ensure(rest.length===1&&Object.hasOwn(workflows,rest[0])&&v.stdin,'import 请指定流程并使用 --stdin 读取表格。')
  }else if(cmd==='flows'){
   ensure(!rest.length,'出现多余参数，请用引号包住目标。')
   ensure(v.lang===undefined||Object.hasOwn(languages,v.lang),'请用 --lang 选择支持的语言。')
@@ -174,7 +185,7 @@ function local(port){
  return {
   async connect(){
    const health=await get('/health')
-   ensure(health?.name==='xinghuo-gongfang'&&health.version===4,'端口上的服务并非星火工坊 v4，请启动正确版本。')
+   ensure(health?.name==='xinghuo-gongfang'&&health.version===4,'请检查端口及星火工坊服务版本。')
    const html=await get('/')
    const key=html.match(/<meta\s+name="guild"\s+content="([a-f0-9]{48})"/i)?.[1]
    ensure(key&&html.includes('星火工坊'),'无法识别工作台或会话。')
@@ -286,13 +297,15 @@ function jobLine(j){
 }
 function format(result){
  if(result.help)return result.help
+ if(result.kind==='audit')return stripVTControlCharacters(auditText(result))
+ if(result.patch)return JSON.stringify(result.patch,null,2)
  if(result.workflows)return Object.entries(result.workflows).map(([id,d])=>id+' · '+d.name+'　'+t('必填')+' '+d.required.join(', ')+'\n  '+d.steps.map(s=>s.title).join(' → ')).join('\n')
  if(result.template)return JSON.stringify(result.template,null,2)
  if(result.kind==='batch')return stripVTControlCharacters(batchText(result))
  if(result.kind==='comparison')return stripVTControlCharacters(comparisonText(result))
  if(result.workflow)return stripVTControlCharacters(result.markdown)
  if(result.demo)return '已发出牌桌示范指令，序号 '+result.serial+'。仅使用虚构数据，不调用模型。'
- if(result.skills)return ['星火工坊 v5 · 本机技能 '+result.skills.available+' / '+result.skills.total,
+ if(result.skills)return ['星火工坊 v6 · 本机技能 '+result.skills.available+' / '+result.skills.total,
    '本机工具文件  '+Object.entries(result.tools).map(([k,x])=>k+' '+(x?'已找到':'缺失')).join(' · '),
    '资料  '+Object.entries(result.library).map(([k,x])=>k+' '+(x??'未知')).join(' · '),
    '任务  '+Object.entries(result.jobs).map(([k,x])=>k+' '+x).join(' · '),
@@ -335,6 +348,11 @@ async function compare(id,v,stdin){
 async function execute(parsed,{port,stdin,progress}){
  const {cmd,v,rest}=parsed
  if(cmd==='help')return {help:usage}
+ if(cmd==='audit')return auditCommand(v,fn=>inLanguage(v.lang,fn))
+ if(cmd==='import'){
+  const text=await readMaterial(stdin,4000000)
+  return inLanguage(v.lang,()=>importCommand(rest[0],v,text))
+ }
  if(cmd==='flows')return inLanguage(v.lang,workflowDirectory)
  if(cmd==='batch'){
   const source=v.stdin?await readMaterial(stdin,batchByteLimit):null

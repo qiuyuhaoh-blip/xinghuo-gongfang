@@ -21,7 +21,7 @@ node guild.mjs flow search --sample
 
 ### Can I run it on GitHub? Where is the installer?
 
-Read the [English example report](../../examples/search-report.en.md) directly on GitHub. To process your own data, [download the source](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/archive/refs/heads/main.zip) and run it locally. Both the Mac launcher and the [app build script](macos.md) require Node.js on your computer. The resulting app uses an ad hoc signature and has no Apple notarization.
+Download `xinghuo-offline.html` from [Releases](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/releases) and double-click it to process local files. For public page checks or the full workbench, [download the source](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/archive/refs/heads/main.zip) and run it locally. Both the Mac launcher and the [app build script](macos.md) require Node.js on your computer. The resulting app uses an ad hoc signature and has no Apple notarization.
 
 ### The ZIP extraction stops or Chinese filenames look garbled on a Mac
 
@@ -117,7 +117,7 @@ Open the original task in **Tasks (任务日志)** first. With the server runnin
 
 ### I refreshed the browser and my inputs are gone. Can I recover them?
 
-Standalone search inputs and reports live in the current tab. After a refresh, check your downloads for `*.input.json`. Choose the same workflow and click **Import input JSON** to restore that form. `*.result.json` and `*.md` preserve results but cannot reconstruct the form. You can find saved card drafts and past tasks under **Tasks (任务日志)**, including entries in **Archive (归档)**.
+Search forms and full reports live in the current tab. Manually saved [baselines](compare.md) are summaries and cannot restore the original text. After a refresh, check your downloads for `*.input.json`. Choose the same workflow and click **Import input JSON** to restore that form. `*.result.json` and `*.md` preserve results but cannot reconstruct the form. You can find saved card drafts and past tasks under **Tasks (任务日志)**, including entries in **Archive (归档)**.
 
 Running from source uses `data/` by default. The Mac app bundle has its own [storage location](macos.md). Stop the corresponding server before backing up the entire data directory. Keep databases and exports containing real inputs out of public repositories.
 

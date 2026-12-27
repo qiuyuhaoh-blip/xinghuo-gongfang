@@ -73,7 +73,7 @@ export function parseWorkflowInput(id,text,filename=''){
   for(const [key,value] of Object.entries(data)){
     requireValue(Object.hasOwn(allowed,key),Object.hasOwn(workflows.search.inputs,key)?wrongFlow:invalid)
     if(Object.hasOwn(panels,key))continue
-    if(key==='sample'){requireValue(typeof value==='boolean');continue}
+    if(key==='sample'||key==='headerNoindex'){requireValue(typeof value==='boolean');continue}
     if(key==='observations'){
       requireValue(Array.isArray(value)&&value.length<=100)
       value.forEach(row=>checkObservation(row,data.question))

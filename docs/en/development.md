@@ -36,6 +36,17 @@ node guild.mjs flow search --stdin --json < examples/search.json
 
 The CLI uses [batch.mjs](../../public/batch.mjs) to run each task through the same input checks and workflow. The queue keeps task IDs, summary metrics, row numbers and next steps. With Playwright and Chrome available, run `node tools/marketing-check.mjs` to exercise the browser journey from query selection to conversion follow-up in an isolated directory.
 
+## Follow evidence from import to recheck
+
+| Boundary | Modules | Regression checks |
+| --- | --- | --- |
+| Site to page | [site/audit.mjs](../../site/audit.mjs) limits requests and same-origin links. [desk/audit.mjs](../../public/desk/audit.mjs) hands each page to `runWorkflow`. | Inject synthetic DNS and HTTP responses. Check denied requests, timeouts, cancellation, partial coverage and page isolation. |
+| Table to input | [imports/index.mjs](../../public/imports/index.mjs) maps columns and scope to `patch`. [ui.mjs](../../public/imports/ui.mjs) handles preview and confirmation. | Changing the URL, schema or scope must invalidate a stale preview. Event counts must stay out of session fields. |
+| Report to priorities | [plan/index.mjs](../../public/plan/index.mjs) ranks evidence and blockers and groups similar actions into up to three priorities. | Check page-specific blockers. A group spanning several URLs cannot apply one draft to all pages. |
+| Report to baseline | [desk/history.mjs](../../public/desk/history.mjs) stores selected fields on request and validates on read and write. | Test unavailable or corrupt storage, replacement, limits, deletion and mismatched scopes. |
+
+Public page checks start with an explicit action in the standard edition or `audit --fetch`. The `runWorkflow` function makes no requests. The [offline builder](../../tools/build-offline.mjs) packages modules and a content security policy into one file. Run `node tools/build-offline.mjs` and open `dist/xinghuo-offline.html` directly in a browser.
+
 ## Trace input import and language changes
 
 - **Import input JSON** calls `readWorkflowInput` in [workflow-input.mjs](../../public/workflow-input.mjs) to validate the file. `parseWorkflowInput` checks for duplicate fields, workflow compatibility, types, lengths and observation records. Import just restores the form. Clicking **Run local check** runs `runWorkflow` on that input.
@@ -75,7 +86,7 @@ Select **Send to AI table (带到 AI 牌桌)** to call `localHandoff`. It builds
 
 - The [local server](../../server.mjs) receives jobs at `POST /api/jobs`. It checks the requested skills, input and confirmation, and uses `nonce` to recognize duplicate submissions. Reuse a nonce only to retry the same request. Drafts, input and results go into `guild.sqlite`. A single skill's **Local quick check (本地快检)** also creates a record in **Tasks (任务日志)**.
 - `dispatch` routes a single action to `execute` and a multi-step job to [autoPlay](../../autoplay.mjs). The latter follows the chosen sequence or asks the model to select cards if none were specified. It saves progress through `checkpoint`. [runner.mjs](../../runner.mjs) assembles instructions, invokes the local Codex CLI in a temporary directory and handles timeouts and cancellation. When the service restarts, it marks interrupted jobs as failed to prevent automatic repeat calls.
-- The source version listens on `127.0.0.1:4330` and stores data under `data/` by default. Set `GUILD_PORT` and `GUILD_DATA` to change those defaults. The [library module](../../sources.mjs) handles optional public page requests when `GUILD_PAGE_HOST` is configured. See [agent configuration](agents.md) and [security and privacy](../../SECURITY.en.md).
+- The source version listens on `127.0.0.1:4330` and stores data under `data/` by default. Set `GUILD_PORT` and `GUILD_DATA` to change those defaults. The [library module](../../sources.mjs) handles single-card page requests when `GUILD_PAGE_HOST` is configured. See [agent configuration](agents.md) and [security and privacy](../../SECURITY.en.md).
 
 ## Decide whether to edit a skill or a rule
 
@@ -87,7 +98,7 @@ To change how missing image descriptions are counted, trace `inspectPage` → `p
 
 1. Extract an observable signal in [lab.mjs](../../public/lab.mjs) and evaluate it in `pageEvidence`. Test cases where the condition holds, where it does not and where the evidence is insufficient. Keep missing data unknown.
 2. In [workflow tests](../../tests/workflow.test.mjs), assert the structured result, next action and report text. For new input fields, update `workflows`, the examples, the web form and the [agent guide](agents.md) together. For model jobs, follow the [backend tests](../../tests/backend.test.mjs) and give `makeApp` a temporary directory and a mock model.
-3. Register any new browser module in `assets` in [server.mjs](../../server.mjs). Add required runtime files to `RUNTIME` in the [build script](../../tools/build-macos.py) so they ship with the Mac bundle. On macOS, run `python3 tools/build-macos.py --check` as described in the [macOS guide](macos.md).
+3. Record new runtime files in [runtime.json](../../runtime.json). Paths in `browser` are relative to `public/`. Paths in `server` are relative to the project root. Check the local service, standalone build and Mac package. On macOS, run `python3 tools/build-macos.py --check` as described in the [macOS guide](macos.md).
 
 ```sh
 node --test tests/lab.test.mjs tests/workflow.test.mjs
