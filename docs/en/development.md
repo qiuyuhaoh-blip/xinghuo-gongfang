@@ -47,6 +47,13 @@ The CLI uses [batch.mjs](../../public/batch.mjs) to run each task through the sa
 
 Public page checks start with an explicit action in the standard edition or `audit --fetch`. The `runWorkflow` function makes no requests. The [offline builder](../../tools/build-offline.mjs) packages modules and a content security policy into one file. Run `node tools/build-offline.mjs` and open `dist/xinghuo-offline.html` directly in a browser.
 
+## Extend growth review
+
+- [Browser file import](../../public/review/files.mjs) and the [directory reader](../../connectors/commands.mjs) validate inputs and reject overlapping sources. [Daily orders](../../public/review/daily-orders.mjs) and [search exports](../../public/review/gsc-export.mjs) produce standard rows for the [review engine](../../public/review/index.mjs).
+- The [review calendar](../../public/review/follow-up.mjs) projects public URLs, dates and check states. Tests inject storage and dates. The [view](../../public/review/follow-panel.mjs) handles interaction.
+- The [index connector](../../connectors/inspect.mjs) bounds the request and response. Its [projection](../../public/review/inspection.mjs) exposes only necessary fields. Never forward arbitrary upstream text or credentials. The offline build excludes connectors.
+- Use `node tools/return-check.mjs` to verify reload behavior, compact layouts, nine languages and source handling. Update the runtime list and isolated tests for new modules.
+
 ## Trace input import and language changes
 
 - **Import input JSON** calls `readWorkflowInput` in [workflow-input.mjs](../../public/workflow-input.mjs) to validate the file. `parseWorkflowInput` checks for duplicate fields, workflow compatibility, types, lengths and observation records. Import just restores the form. Clicking **Run local check** runs `runWorkflow` on that input.

@@ -4,7 +4,7 @@
 
 [Project home](../../README.en.md) · [Interface preview](../images/workflow-en.png) · [English sample report](../../examples/search-report.en.md) · [Troubleshooting](troubleshooting.md)
 
-[Growth review](growth-review.md) · [Connect search data](search-connection.md) · [Local sampling](local-sample.md)
+[Growth review](growth-review.md) · [Daily orders](daily-orders.md) · [Check indexing](inspection.md) · [Record answers](record-citations.md) · [Connect search data](search-connection.md) · [Local sampling](local-sample.md)
 
 Start with the [bookshop walkthrough](bookshop.md) if you want to see how the app works before installing it. It follows one search query from a zero-click row to a proposed edit and a plan for checking the result.
 

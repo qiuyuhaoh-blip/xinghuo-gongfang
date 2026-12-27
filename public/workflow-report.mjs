@@ -56,8 +56,9 @@ export function workflowDirectory(){
     }
   }
   return {schemaVersion:1,usesModel:false,workflows:definitions,
-    commands:{review:{source:['--stdin','--dir','--sample'],network:false,sections:['orders','search','geo']},
+    commands:{review:{source:['--stdin','--dir','--sample'],network:false,sections:['orders','search','geo'],followUp:['before','after','reviewOn','tasks']},
       'sample-geo':{required:['--local','--confirm','--stdin','--json'],network:'loopback',usesModel:true,source:'local-corpus'},
+      inspect:{required:['--url'],offline:['--stdin','--status indexed|excluded'],online:['--fetch'],readOnly:true},
       sync:{required:['--url','--changed-at','--fetch'],network:'Google Search Console',readOnly:true},
       audit:{required:['--url','--fetch'],network:'https',limit:[1,6],defaultLimit:4,
       check:['partial','errors','coverage','actions','pages[].source.proposedQuestion']},

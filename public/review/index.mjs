@@ -1,4 +1,5 @@
 import {t} from '../i18n.mjs'
+import {followUp} from './follow-up.mjs'
 import {reviewOrders,orderExample} from './orders.mjs'
 import {reviewGeo,geoExample} from './geo.mjs'
 import {reviewSearch} from './search.mjs'
@@ -30,12 +31,14 @@ export function runReview(payload){
   const observed=Object.values(sections).some(v=>v.state!=='waiting')
   return {schemaVersion:1,kind:'review',status:observed?'review':'waiting',usesModel:false,
     sample:!!input.sample||url===demoReviewURL,url,changedAt,studied,sections,
-    focus,notes,next:sections[focus].next}
+    focus,notes,next:sections[focus].next,followUp:followUp({changedAt,sections})}
 }
 const demoReviewURL=url
 
 export function reviewText(result){
-  const lines=[t('增长复盘')+(result.sample?' · '+t('模拟数据'):''),result.url,result.changedAt,result.next,...result.notes]
+  const lines=[t('增长复盘')+(result.sample?' · '+t('模拟数据'):''),result.url,result.changedAt,result.next,...result.notes,
+    t('28 天取数参考')+' · '+result.followUp.before.join(' – ')+' → '+result.followUp.after.join(' – '),
+    t('建议复查日')+' · '+result.followUp.reviewOn]
   for(const [id,section] of Object.entries(result.sections)){
     lines.push('',t(sectionNames[id])+' · '+section.headline,section.explanation,
       ...section.metrics.map(m=>m.label+'  '+m.before+' → '+m.after+'  ('+m.delta+')'),

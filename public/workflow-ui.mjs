@@ -14,6 +14,7 @@ import {suppressedLines} from './business.mjs'
 import {advanced,commitEditors,diagnosticEditors,editPanel} from './diagnostic-editor.mjs'
 import {createDesk,confirmTarget,rememberTarget,showReport} from './desk/control.mjs'
 import {targetPanel,shelfPanel,actionPanel} from './desk/dashboard.mjs'
+import {pendingCount} from './review/follow-panel.mjs'
 import {openReview,reviewVisible,mountReview} from './review/ui.mjs'
 import {mountWorld} from './world.mjs'
 
@@ -284,6 +285,8 @@ export function mountWorkflow(root,ctx){
     const savedDemo=drafts.get(id+'-example')
     const demoAction=savedDemo?.edited&&!savedDemo.result?'编辑模拟材料':'运行书店示例'
     $('wfQuick').innerHTML=button('example',demo?'回到我的材料':demoAction,'gold compact',demo?'':icon('play',15))+button('growth','增长复盘','rvLink')
+    const count=pendingCount()
+    if(count)$('wfQuick').querySelector('[data-flow=growth]').textContent+=' · '+t('可复查')+' '+count
     host.innerHTML=`<div class="wfTabs" aria-label="${x('选择流程')}" role="group">
       ${Object.entries(workflows).map(([k,d])=>`<button type="button" data-flow="tab-${k}" aria-pressed="${k===id}">${x(d.name)}</button>`).join('')}
       <span>${x(demo?'模拟数据':id==='search'&&!ctx.offline?'本机分析':'离线分析')}　·　${x('无需模型')}</span>

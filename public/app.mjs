@@ -92,7 +92,7 @@ function render(languageChange=false){
  document.body.dataset.view=view
  fringe.setMotion(motion&&view!=='workflow')
  toolbar()
- if(view==='workflow')world=mountWorkflow(app,{sync:data.searchReady?(input,signal)=>api('sync',input,false,signal):null,audit:(input,signal)=>api('audit',input,false,signal),choose:game.choose,notify:feedback,dismiss:()=>$('toast').classList.remove('on'),hasModel:data.caps.codex,motion})
+ if(view==='workflow')world=mountWorkflow(app,{inspect:data.inspectionReady?(input,signal)=>api('inspect',input,false,signal):null,sync:data.searchReady?(input,signal)=>api('sync',input,false,signal):null,audit:(input,signal)=>api('audit',input,false,signal),choose:game.choose,notify:feedback,dismiss:()=>$('toast').classList.remove('on'),hasModel:data.caps.codex,motion})
  if(view==='table')game.mount(filter)
  if(view==='camp')camp()
  if(view==='skills'){if(!languageChange)selected=[...Object.keys(groups),'fav','plugins',...Object.keys(packDetails)].includes(filter)?filter:'all';skills()}

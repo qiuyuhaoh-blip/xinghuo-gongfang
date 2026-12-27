@@ -60,6 +60,15 @@ function matchProperty(page,{domain,prefix}){
   return page.origin===prefix.origin&&(page.pathname===prefix.pathname||page.pathname.startsWith(path))
 }
 
+// Server only. Resolve the explicit property locally before any network call.
+export function searchContext(url,env=process.env){
+  const config=configuration(env)
+  requireThat(config,'not_configured')
+  const page=publicPage(url)
+  requireThat(matchProperty(page,config),'property_mismatch')
+  return {url:page.href,property:config.property,token:config.token}
+}
+
 function filter(value,pattern){
   if(value===undefined||value==='')return 'all'
   requireThat(typeof value==='string'&&pattern.test(value),'invalid_input')

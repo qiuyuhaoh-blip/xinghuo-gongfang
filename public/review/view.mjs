@@ -1,6 +1,8 @@
 import {esc as e} from '../grimoire.mjs'
 import {t} from '../i18n.mjs'
 import {sectionNames} from './index.mjs'
+import {calendarHTML} from './follow-panel.mjs'
+import {dailyTemplate} from './daily-orders.mjs'
 import {columns} from './input.mjs'
 
 const x=(s,...args)=>e(t(s,...args))
@@ -25,23 +27,27 @@ function provider(ctx,form){
   </details>`
 }
 
-function evidence(input){
+export function evidence(input){
   return `<div class="rvSources">${Object.keys(sourceLabels).map(key=>`<div>
     <div class="row spread"><strong>${x(sourceLabels[key])}</strong><span>${input[key]?.length?x('{0} 行',input[key].length):x('未测')}</span></div>
     <div class="row">${btn('template-'+key,'下载空模板','link')}
+    ${key==='orders'?btn('template-daily-orders','每日订单','link'):''}
     ${input[key]?.length?btn('remove-'+key,'移除','link'):''}</div>
+    ${key==='orders'?`<small>${x('导入每日汇总，自动计算前后各 28 天。')}</small>`:''}
     </div>`).join('')}</div>`
 }
 export function reviewForm(input,ctx,form){
-  return `<div class="rvGrid">
+  return `<div id="rv-plans"></div><div class="rvGrid">
     <section class="wfPaper">
       <div class="row spread"><h2>01　${x('确定改动')}</h2>${btn('reset','清空本次材料','link')}</div>
       ${field('url','目标网址',input.url,'url','https://example.org/guide')}
       ${field('changedAt','分隔日期',input.changedAt,'date')}
+      <div id="rv-calendar">${calendarHTML(input.changedAt)}</div>
       <small>${x('按同一页面、市场和设备取两段等长数据，排除分隔日。')}</small>
       <details class="wfMore" ${input.geo?.length?'open':''}><summary>GEO · ${x('固定问题')}</summary>
         ${field('question','固定问题',input.question)}${field('brand','品牌词',input.brand)}
       </details>
+      <details class="wfMore" id="rv-inspect"></details>
       ${provider(ctx,form)}
       <div class="row">${btn('run','开始复盘','gold compact')}${btn('demo','查看复盘示例','minor')}</div>
     </section>
@@ -52,10 +58,10 @@ export function reviewForm(input,ctx,form){
       </div>
       <small>${x('可多选 CSV 或 TSV，也可载入一份复盘 JSON。只需一类数据即可开始。')}</small>
       <small>Google Search Console · ${x('单页导出可一起选择以下三个文件。')} Filters.csv + Pages.csv + Chart.csv</small>
-      ${evidence(input)}
+      <div id="rv-sources">${evidence(input)}</div>
       <small>${x('仅在本机预览。请使用汇总表，移除客户信息。')}</small>
     </section>
-  </div>`
+  </div><section class="wfPaper" id="rv-capture"></section>`
 }
 function table(section){
   if(!section.metrics.length)return ''
@@ -82,6 +88,7 @@ export function reviewResult(r,preview,undo){
       ${preview?btn('cancel','取消导入','link'):''}</div>
     <small>${e(r.url)} · ${x('分隔日期')} ${e(r.changedAt)}</small>
     <div class="rvAdvice"><span>${x('可比项目')}　${r.studied} / 3</span><p>${e(r.next)}</p></div>
+    ${!preview&&!r.sample?calendarHTML(r.changedAt)+'<div id="rv-plans"></div>':''}
     ${r.notes.map(note=>`<small>${e(note)}</small>`).join('')}
     <div>${entries.map(([key,s])=>reportSection(key,s,r.focus===key)).join('')}</div>
     <small>${x('前后变化不能证明因果。请核对退款、促销、库存和归因窗口。')}</small>
@@ -98,4 +105,4 @@ export function reviewFrame(content,sample){
     <div id="rv-content">${content}</div>
     <div class="row" id="rv-busy" hidden>${btn('abort','停止检查')}</div></section>`
 }
-export const template=key=>columns[key]+'\n'
+export const template=key=>key==='daily-orders'?dailyTemplate:columns[key]+'\n'

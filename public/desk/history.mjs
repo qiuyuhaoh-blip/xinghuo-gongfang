@@ -35,7 +35,7 @@ function privatePath(path){
   if(/[a-z0-9_]{32,}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/i.test(path))return true
   return (path.match(/[\w-]{32,}/g)||[]).some(slug=>/[A-Z]/.test(slug)&&/[a-z]/.test(slug)&&/\d/.test(slug))
 }
-function publicAddress(value){
+export function publicAddress(value){
   if(typeof value!=='string'||value.length>2000||!/^https?:\/\//i.test(value)||/[?#@\s\\]/u.test(value))return false
   const url=new URL(value)
   if(url.href!==value||url.port||url.username||url.password||url.hostname.length>253||

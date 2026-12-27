@@ -15,9 +15,9 @@ Xinghuo Gongfang is designed for one person on a trusted computer. Keep the loca
 
 ## Growth review data
 
-`review` reads the supplied input or named files in a dedicated directory. Reloading clears the browser review. Outputs can include URLs, group labels, the original question and metrics. Store inputs, results and follow-up tasks outside the checkout. Exclude customer identifiers, individual orders and secrets.
+`review` reads the supplied input or named files in a dedicated directory. Reloading clears the editor. **Add to review list** explicitly stores the public URL, cutoff, check states and completion flag locally. Each of the 12 entries can be removed, or the whole list cleared. Avoid saving on shared devices. Review and redact `geo.observations.json` before downloading it, as it contains questions, answer text and source URLs. Outputs can include URLs, group labels, the original question and metrics. Store inputs, results and follow-up tasks outside the checkout. Exclude customer identifiers, individual orders and secrets.
 
-Optional [read-only sync](docs/en/search-connection.md) sends credentials, property and filters to Google to request date coverage and page aggregates. The browser never receives the token. [Local sampling](docs/en/local-sample.md) requires a separate explicit command. It sends the question and excerpts to an allowed loopback port after verifying that the service reports cloud access disabled. Use a trusted local service, check its logs and retention and keep private data out. Neither connector is included in the offline HTML.
+Optional [read-only sync](docs/en/search-connection.md) sends credentials, property and filters to Google to request date coverage and page aggregates. [Online inspection](docs/en/inspection.md) sends credentials, property and one URL to Google. Imported coverage lists stay local. The browser never receives the token. [Local sampling](docs/en/local-sample.md) requires a separate explicit command. It sends the question and excerpts to an allowed loopback port after verifying that the service reports cloud access disabled. Use a trusted local service, check its logs and retention and keep private data out. Neither connector is included in the offline HTML.
 
 ## Check staged files before pushing
 

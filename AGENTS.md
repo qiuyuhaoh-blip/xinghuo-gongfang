@@ -8,6 +8,8 @@
 
 在仓库之外准备一个仅含获准汇总的专用目录，按[增长复盘](docs/增长复盘.md)运行 `node guild.mjs review --dir ./data/review --json`，将示例目录替换成指定目录。先确认 `sample` 为 false，逐组读取 `sections` 下的 `state`、`warnings`、`groups` 和 `next`。对照归因方式、时间、币种、市场、设备。分别列出订单数、会话数、净收入或报表实际金额口径。未知值保留未测。退出 3 表示需要证据，退出 1 时先修正输入。不得把历史分隔日说成已上线改动。
 
+- 指定目录内 `daily-orders.csv` 可代替 `orders.csv`。检查 `followUp.reviewOn` 和 `followUp.tasks`。缺日、重复、来源未定或小样本时，优先报告限制。观察文件含原文，只保存在用户指定的私有位置。
+- [核验收录](docs/收录核验.md)时，确认导出名单的类型再执行 `inspect --url URL --status indexed --stdin --json`。未收录名单用 `excluded`。名单没有匹配时保留未知。只有收到联网授权才能使用 `inspect --url URL --fetch --json`。
 - 用户明确允许联网且已配置只读凭据时，才可按[搜索数据连接](docs/搜索数据连接.md)使用 `sync --fetch`，检查 `windows` 后合入 `patch.search`。不要把令牌、原始表格或客户信息放进命令行。
 - 有明确授权和经筛选的公开材料时，按[本机采样](docs/本机采样.md)运行 `sample-geo --local --confirm --stdin --json`。仅将其 `rows` 追加到同题 `geo` 数据，保留 `local-corpus`。实际平台的回答与来源需另行记录。不得代填事实判断、安排任务、发布改稿或推断因果。
 

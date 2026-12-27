@@ -1,9 +1,12 @@
 import {describeIssue} from './issues.mjs'
 import {t} from '../i18n.mjs'
 import {demoReview,runReview,reviewText} from './index.mjs'
-import {invalid,requireValid,decodeInput,decodeTable,mergeSources,validateInput} from './input.mjs'
-import {reviewForm,reviewFrame,reviewResult,template} from './view.mjs'
-import {fromExport} from './gsc-export.mjs'
+import {invalid,mergeSources,validateInput} from './input.mjs'
+import {evidence,reviewForm,reviewFrame,reviewResult,template} from './view.mjs'
+import {readFiles} from './files.mjs'
+import {calendarHTML,mountPlans} from './follow-panel.mjs'
+import {mountInspection} from './inspect-panel.mjs'
+import {mountCapture} from './geo-capture.mjs'
 import {syncMessage} from './messages.mjs'
 
 // Keep deferred imports separate until the operator accepts the comparison.
@@ -17,29 +20,47 @@ export function openReview(seed={}){
     for(const key of ['url','question','brand'])if(seed[key])personal[key]=seed[key]
   }
 }
-async function readFiles(files,original){
-  requireValid(files.length>0&&files.length<=3&&files.reduce((n,f)=>n+f.size,0)<=8000000)
-  const texts=await Promise.all(files.map(async file=>new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())))
-  if(files.length===1&&(/\.json$/i.test(files[0].name)||texts[0].trimStart().startsWith('{')))return decodeInput(texts[0])
-  if(!original.url||!original.changedAt)throw Error('先填网址和日期，再选择表格。')
-  if(texts.length===3&&texts.some(text=>/^(?:Filter,|筛选条件,|过滤(?:条件|器),)/.test(text.trimStart()))){
-    return mergeSources(original,[fromExport(texts,original)])
-  }
-  return mergeSources(original,texts.map(decodeTable))
-}
-
 export function mountReview(host,ctx,{close,download}){
-  let pending=null,current=null
+  let pending=null,current=null,capture,inspection
   const find=id=>host.querySelector('#rv-'+id)
   const save=(name,data)=>download(name+'.json',JSON.stringify(data,null,2),'application/json')
   const fail=text=>{
     const alert=find('error')
     if(alert){alert.textContent=text;alert.focus()}
   }
+  function clearTools(){
+    inspection?.destroy()
+    capture?.destroy()
+    inspection=capture=null
+  }
+  function load(entry){
+    const hasDraft=Object.values(personal).some(value=>Array.isArray(value)?value.length:!!value)
+    if(hasDraft&&!window.confirm(t('将替换当前编辑区的材料。继续吗？')))return
+    personal=entry
+    report=false
+    previous=null
+    form={}
+    draw(true)
+  }
+  function mountTools(){
+    if(find('plans'))mountPlans(find('plans'),{report:current,load,notify:ctx.notify})
+    if(current)return
+    const lock=()=>{find('url').readOnly=!!personal.geo?.length}
+    lock()
+    inspection=mountInspection(find('inspect'),{url:()=>personal.url,sync:ctx.inspect,notify:ctx.notify})
+    capture=mountCapture(find('capture'),{getInput:()=>personal,download,notify:ctx.notify,
+      update:rows=>{
+        personal.geo=rows
+        lock()
+        find('sources').innerHTML=evidence(personal)
+      }})
+  }
   function draw(focus=false){
+    clearTools()
     const data=example||preview||personal
     current=example||preview||report?runReview(data):null
     host.innerHTML=reviewFrame(current?reviewResult(current,!!preview,!!previous&&!preview&&!example):reviewForm(personal,ctx,form),example)
+    mountTools()
     const root=host.firstElementChild
     root.onclick=event=>{
       const key=event.target.closest('[data-rv]')?.dataset.rv
@@ -51,6 +72,8 @@ export function mountReview(host,ctx,{close,download}){
       if(key){
         const target=['market','device'].includes(key)?form:personal
         target[key]=event.target.value
+        if(key==='url')inspection?.reset()
+        if(key==='changedAt')find('calendar').innerHTML=calendarHTML(personal.changedAt)
         find('error').textContent=''
       }
     }
@@ -120,7 +143,12 @@ export function mountReview(host,ctx,{close,download}){
     if(key==='json')return save('review.result',current)
     if(key==='example-file')return save('review.example',example)
     if(key==='queue')return save('geo.tasks',current.sections.geo.nextSample)
-    if(key==='run'){runReview(personal);report=true}
+    if(key==='run'){
+      if(!personal.url||!personal.changedAt)return fail(t('请先填写网址和分隔日期。'))
+      capture?.check()
+      runReview(personal)
+      report=true
+    }
     if(key==='demo')example=demoReview()
     if(key==='personal')example=false
     if(key==='apply'){
@@ -134,7 +162,8 @@ export function mountReview(host,ctx,{close,download}){
     if(key==='reset'){personal={};form={};previous=null}
     if(key.startsWith('remove-'))delete personal[key.slice(7)]
     draw(true)
+    if(key==='reset')ctx.notify(t('当前材料已清空，复查清单未变。'))
   }
   draw()
-  return {destroy:stop}
+  return {destroy(){stop();clearTools()}}
 }

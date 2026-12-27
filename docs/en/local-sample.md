@@ -30,6 +30,10 @@ JSON
 
 `--confirm` means you have reviewed the excerpts and allow this local model to process them. All examples are fictional. For real work, keep a private JSON file outside the repository and run `node guild.mjs sample-geo --local --confirm --stdin --json < input.json` to avoid storing the text in shell history. Keep the output local too. It contains questions, answers and source URLs.
 
+## Review without copying rows
+
+Save the full successful JSON output as `sample-geo.json` in a private review directory. Include `review.json` with at least the same `url` and the cutoff `changedAt`. Run `node guild.mjs review --dir ./data/review --lang en --json` with your directory. The importer verifies the URL, question and local mode before appending observations. In the browser, enter the URL and cutoff, then select just the JSON file and review the preview. Older receipts without a URL need the manual `rows` procedure below after verifying the target page.
+
 ## Prepare the materials
 
 | Field | Requirements |

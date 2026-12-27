@@ -68,7 +68,7 @@ function validate(input){
     return {url,text}
   })
   check(urls.has(target)&&length<=6000,'invalid_input')
-  return {question,docs,repeats,corpus:hash([...urls].sort())}
+  return {target,question,docs,repeats,corpus:hash([...urls].sort())}
 }
 
 function modelName(env){
@@ -178,7 +178,7 @@ function observation(response,model,docs){
   return {answer,citations:ids.map(id=>docs[id-1].url)}
 }
 
-async function collect({docs,question,repeats,corpus},model,api){
+async function collect({target,docs,question,repeats,corpus},model,api){
   const {digest,thinking}=await verify(model,api)
   const engine='Ollama/'+model+'#'+hash([digest,corpus,'v1'])
   const rows=[]
@@ -191,7 +191,7 @@ async function collect({docs,question,repeats,corpus},model,api){
     rows.push({date,engine,mode:'local-corpus',region:'local',...result,question,id})
   }
   try{validateRows('geo',rows)}catch{throw new SampleError('invalid_response')}
-  return {source:'local-corpus',usesModel:true,rows}
+  return {source:'local-corpus',url:target,usesModel:true,rows}
 }
 
 export async function sampleLocal(input,{env=process.env,fetchImpl=loopback,signal}={}){

@@ -45,6 +45,12 @@ function checkRange(value,min,max){
   covered(day(dates[1])===min&&day(dates[2])===max)
 }
 
+export function isExport(text){
+  const first=text.trimStart().split(/[\r\n]/,1)[0]
+  const fields=parseCSV(first,',')[0]
+  return !!fields&&headers.has(fields.join(','))
+}
+
 function table(text){
   requireValid(typeof text==='string'&&text.length<=4_000_000)
   const body=text.replace(/^\uFEFF/u,'').replace(/\r\n?/gu,'\n')

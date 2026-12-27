@@ -14,6 +14,15 @@ After an update to a reading lamp guide, attributed orders rose from 12 to 18. S
 
 The review runs locally without an account or model. For optional sources, see the [search data connection](./search-connection.md) and [local sampling](./local-sample.md) guides.
 
+## Return to a review
+
+1. Enter the cutoff date. A cutoff of February 1, 2026 gives suggested periods of January 4–31 and February 2–March 1. Check for complete data from March 2. General aggregate files can still use other equal periods.
+2. Choose a source. [Import daily totals](daily-orders.md), [check indexing](inspection.md) or [record answers](record-citations.md). You can select three Search Console files, `daily-orders.csv` and `geo.csv` together, up to 8 MB combined. Use either daily or two-period order totals. Index inspection has a separate list picker.
+3. Run a review or confirm an import. Select **Add to review list**. Save up to 12 entries, one per URL and cutoff. This browser stores only the public URL, cutoff, three check states and manual completion status. Keep your own private evidence files for later.
+4. Return in the same browser and at the same address. Choose **Load URL and date** and select updated reports. The list uses the browser’s date to flag a due review. Mark a review complete, reopen it or remove it. Clearing the form leaves the list intact. Moving the offline file, changing browsers or clearing storage may make prior entries unavailable. The list sends no notifications or background requests.
+
+Agents can read `followUp.before`, `after`, `reviewOn` and `tasks`. Collect evidence according to each task’s `state` and `action`. The suggested date cannot guarantee provider completeness, and checking off a task cannot establish business results.
+
 ## Import a Search Console export without Google credentials
 
 In Search Console, choose Web search and filter the page to **one exact URL**. Optional country and device filters are supported. Remove any other filters. Select a range covering 28 days on each side of the cutoff date. Export as CSV and unzip the archive. Raw files support English and Simplified Chinese headers. Back in **Growth review**, enter the URL and cutoff date, then select these three files together.
@@ -98,6 +107,8 @@ node guild.mjs review --sample --json
 node guild.mjs review --dir ./data/review --json
 node guild.mjs review --stdin --json < review.json
 ```
+
+You may replace `orders.csv` with `daily-orders.csv`. Saving local sampling output as `sample-geo.json` alongside the input appends rows for the same target and question. In the browser, enter a URL and cutoff date, then select this file alone. Verify the page, question and materials before confirming. Use a dedicated, authorized directory.
 
 Directory mode reads `review.json` and the optional `search.csv`, `orders.csv` and `geo.csv`. To replace `search.csv` with a single-page export, extract all three files with the exact names `Filters.csv`, `Chart.csv` and `Pages.csv`. Supply each category once. If the JSON already contains an array, omit its matching table. For a single file, use the example input JSON or convert each row into an object keyed by its headers and put the objects in `search`, `orders` and `geo` arrays. Standard input never reads adjacent tables. Configuration alone returns a waiting state.
 

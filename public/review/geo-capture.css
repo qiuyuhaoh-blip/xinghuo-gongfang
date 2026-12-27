@@ -1,0 +1,30 @@
+#rv-capture{min-width:0}
+.capCard>summary{color:var(--gold);font-size:1.05rem;font-weight:650}
+.capCard summary{min-height:40px;padding-block:6px;cursor:pointer;overflow-wrap:anywhere}
+.capCard [data-capture-count]{display:inline-block;min-width:2em;margin-inline-start:.45em;border:1px solid var(--border);border-radius:1em;text-align:center;color:var(--mint);font-size:.875rem}
+.capCard [hidden],.capCard [data-capture-error]:empty,.capCard [data-capture-list]:empty{display:none}
+.capBody{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:12px}
+.capFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.capBody .wfField+.wfField{margin:0}
+.capChecks{grid-template-columns:repeat(2,minmax(0,1fr))}
+.capBody textarea{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:88px;padding:10px 12px;resize:vertical;color:var(--ink);font:inherit;line-height:1.5;background:#0c1829;border:1px solid var(--border);border-radius:5px}
+.capCard :is(input,textarea,select,button,summary):focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.capCard [data-capture-error]{color:#ffc6b0;margin:0}
+.capCard [data-capture-status]{color:var(--mint)}
+.capRecord{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;padding-block:10px;border-top:1px solid var(--border)}
+.capRecord summary small{display:block;margin-inline-start:1.1em}
+.capRecord p{white-space:pre-wrap}
+.capRecord li,.capRecord p{overflow-wrap:anywhere}
+.capRecord ul{padding-inline-start:1.5em}
+.capExport{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-top:12px;border-top:1px solid var(--border)}
+.capExport label{flex:1 1 340px;line-height:1.65}
+.capExport input[type=checkbox]{width:1.1em;height:1.1em;vertical-align:middle;accent-color:var(--mint)}
+.capExport button:disabled{opacity:.56;cursor:not-allowed}
+@media(max-width:850px){
+  .capFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:540px){
+  .capFields,.capRecord{grid-template-columns:minmax(0,1fr)}
+  .capBody :is(input,select,textarea){font-size:16px}
+  .capRecord button{justify-self:start}
+}

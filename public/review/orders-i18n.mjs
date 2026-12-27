@@ -150,6 +150,31 @@ export default {
   [L.orders]:['歸因訂單','Attributed orders','帰属注文数','기여 주문 수','Pedidos atribuidos','Commandes attribuées','Zugeordnete Bestellungen','Pedidos atribuídos'],
   [L.revenue]:['歸因收入','Attributed revenue','帰属売上','기여 매출','Ingresos atribuidos','Revenus attribués','Zugeordneter Umsatz','Receita atribuída'],
   [L.ordersPer100]:['每百次工作階段訂單數','Orders per 100 sessions','100 セッションあたり注文数','세션 100회당 주문 수','Pedidos por 100 sesiones','Commandes pour 100 sessions','Bestellungen je 100 Sitzungen','Pedidos por 100 sessões'],
+  [L.revenuePerOrder]:[
+    '平均每筆歸因收入','Average attributed revenue per order','注文 1 件あたりの平均帰属売上','주문당 평균 기여 매출',
+    'Ingresos atribuidos medios por pedido','Revenu attribué moyen par commande',
+    'Durchschnittlicher zugeordneter Umsatz pro Bestellung','Receita média atribuída por pedido'
+  ],
+  [L.noOrderBase]:[
+    '至少一期的訂單數為零，兩期平均每筆歸因收入皆保留未測。',
+    'At least one period has zero orders. Average attributed revenue per order is unavailable for both periods.',
+    '少なくとも一方の期間の注文数がゼロのため、両期間とも注文 1 件あたりの平均帰属売上を表示できません。',
+    '한 기간 이상에서 주문이 없어 두 기간 모두 주문당 평균 기여 매출을 계산하지 않습니다.',
+    'Al menos un período tiene cero pedidos. Los ingresos atribuidos medios por pedido no están disponibles en ninguno de los dos períodos.',
+    'Au moins une période ne comporte aucune commande. Le revenu attribué moyen par commande est indisponible pour les deux périodes.',
+    'In mindestens einem Zeitraum gab es keine Bestellungen. Der zugeordnete Umsatz pro Bestellung bleibt für beide Zeiträume offen.',
+    'Pelo menos um período não teve pedidos. A receita média atribuída por pedido fica indisponível nos dois períodos.'
+  ],
+  [L.revenueDrop]:[
+    '訂單增加，但歸因總收入下降。先核對實收金額、退款、折扣和商品組合。',
+    'Orders rose while total attributed revenue fell. Check payments received, refunds, discounts and product mix first.',
+    '注文数は増えましたが、帰属売上の総額は減少しました。まず入金額、返金、割引、商品構成を確認してください。',
+    '주문이 늘었지만 총 기여 매출은 줄었습니다. 수납액, 환불, 할인, 상품 구성을 먼저 확인하세요.',
+    'Aumentaron los pedidos y bajaron los ingresos totales atribuidos. Revisa primero los cobros, reembolsos, descuentos y la combinación de productos.',
+    'Les commandes ont augmenté et le revenu total attribué a baissé. Vérifiez en priorité les encaissements, les remboursements, les remises et la répartition des produits vendus.',
+    'Die Bestellungen stiegen, der gesamte zugeordnete Umsatz sank. Prüfen Sie zuerst Zahlungseingänge, Erstattungen, Rabatte und den Produktmix.',
+    'Os pedidos aumentaram e a receita total atribuída caiu. Confira primeiro os pagamentos recebidos, reembolsos, descontos e a composição dos produtos vendidos.'
+  ],
   [L.revenuePerSession]:['每次工作階段收入','Revenue per session','セッションあたり売上','세션당 매출','Ingresos por sesión','Revenu par session','Umsatz je Sitzung','Receita por sessão'],
   [L.convertingSessions]:['購買工作階段','Sessions with a purchase','購入セッション','구매 세션','Sesiones con compra','Sessions avec achat','Kaufsitzungen','Sessões com compra'],
   [L.conversionRate]:['購買工作階段占比','Share of sessions with a purchase','購入セッション率','구매 세션 비율','Porcentaje de sesiones con compra','Part des sessions avec achat','Anteil der Kaufsitzungen','Parcela de sessões com compra'],

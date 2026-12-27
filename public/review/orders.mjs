@@ -27,6 +27,9 @@ export const orderTerms=Object.freeze({
   sparse:'至少一期不足 30 次会话或 5 笔订单，样本较小。先扩大观察窗口。',
   incomplete:'缺少收入或有效会话分母，相关指标保留未测。',
   sessions:'落地会话',orders:'归因订单',revenue:'归因收入',ordersPer100:'每百次会话订单数',
+  revenuePerOrder:'平均每笔归因收入',
+  noOrderBase:'至少一期的订单数为零，两期平均每笔归因收入均保留未测。',
+  revenueDrop:'订单增加，但归因总收入下降。先核对实收金额、退款、折扣和商品组合。',
   revenuePerSession:'每次会话收入',convertingSessions:'购买会话',conversionRate:'购买会话占比',
   points:'百分点',unknown:'未测',
   inspectTraffic:'订单增加，但每百次会话订单数没有上升。先核对流量构成和落地后的购买路径。',
@@ -77,7 +80,7 @@ function parse(row,error){
   const scope={url:address(row.url,error)}
   for(const key of fields.slice(1))scope[key]=dimension(row[key],error)
   if(scope.currency){
-    if(!/^[a-z]{3}$/iu.test(scope.currency))error(L.amount)
+    if(!/^[A-Za-z]{3}$/u.test(scope.currency))error(L.amount)
     scope.currency=scope.currency.toUpperCase()
   }
   const value={start,end}
@@ -90,14 +93,18 @@ function parse(row,error){
   return {scope,days:(Date.parse(end)-Date.parse(start))/day+1,value}
 }
 
-function display(key,value,currency,change,t){
+// Keep the currency's standard precision and up to four input decimals.
+// Formatting here never rounds the inputs used by the calculated metrics.
+function currencyFormat(currency){
+  const formatter=new Intl.NumberFormat('en',{style:'currency',currency,useGrouping:false,maximumFractionDigits:4})
+  return value=>formatter.formatToParts(value).filter(p=>p.type!=='currency'&&p.type!=='literal')
+    .map(p=>p.value).join('')+' '+currency
+}
+function display(key,value,money,change,t){
   if(value==null)return t(L.unknown)
   const positive=change&&value>0?'+':''
   if(key==='conversionRate')return positive+(100*value).toFixed(2)+(change?' '+t(L.points):'%')
-  if(key==='revenue'||key==='revenuePerSession'){
-    const amount=value.toFixed(4).replace(/(\.\d\d)0+$/u,'$1')
-    return positive+amount+' '+currency
-  }
+  if(key==='revenue'||key==='revenuePerSession'||key==='revenuePerOrder')return positive+money(value)
   return positive+(key==='ordersPer100'?value.toFixed(2):String(value))
 }
 function describe(group,t){
@@ -107,6 +114,7 @@ function describe(group,t){
 }
 
 function followUp(delta){
+  if(delta.orders>0&&delta.revenue!=null&&delta.revenue<0)return L.revenueDrop
   if(delta.orders>0&&delta.ordersPer100!=null&&delta.ordersPer100<=0)return L.inspectTraffic
   if(delta.revenuePerSession<0)return L.inspectValue
   if(delta.ordersPer100<0)return L.inspectPath
@@ -120,16 +128,20 @@ function compare(bucket,t){
   const [before]=first,[after]=second
   if(before.orders==null||after.orders==null)return skip('missing')
   const delta={}
-  const keys=['sessions','orders','ordersPer100','revenue','revenuePerSession']
+  const keys=['sessions','orders','ordersPer100','revenue','revenuePerSession','revenuePerOrder']
+  const money=currencyFormat(scope.currency)
+  const comparable=[before,after].every(v=>v.revenue!=null&&v.orders>0)
+  for(const period of [before,after])period.revenuePerOrder=comparable?period.revenue/period.orders:null
   if(before.convertingSessions!=null||after.convertingSessions!=null)keys.push('convertingSessions','conversionRate')
   const metrics=keys.map(key=>{
-    const format=(v,change=false)=>display(key,v,scope.currency,change,t)
+    const format=(v,change=false)=>display(key,v,money,change,t)
     delta[key]=before[key]==null||after[key]==null?null:
       Number((after[key]-before[key]).toFixed(key==='revenue'?4:12))
     return {label:t(L[key]),before:format(before[key]),after:format(after[key]),delta:format(delta[key],true)}
   })
-  return {scope,days,state:'compared',before,after,delta,metrics,next:t(followUp(delta)),
-    lowSample:[before,after].some(v=>v.sessions!=null&&v.sessions<30||v.orders<5)}
+  const lowSample=[before,after].some(v=>v.sessions!=null&&v.sessions<30||v.orders<5)
+  return {scope,days,state:'compared',before,after,delta,metrics,lowSample,
+    next:t(lowSample?L.sparse:followUp(delta))}
 }
 
 // Each cohort and period length is independent. Never pool overlapping slices,
@@ -154,10 +166,16 @@ export function reviewOrders(rows=[],{url,changedAt}={},t=chinese){
   }
   const groups=Array.from(buckets.values(),group=>compare(group,t))
   const matched=groups.filter(g=>g.state==='compared')
+  const scopedWarnings=[]
   for(const g of groups){
     if(g.reason)notes.add(L[g.reason])
     else{
       if(g.lowSample)notes.add(L.sparse)
+      if(followUp(g.delta)===L.revenueDrop){
+        if(matched.length>1)scopedWarnings.push(describe(g,t)+' · '+t(L.revenueDrop))
+        else if(g.lowSample)notes.add(L.revenueDrop)
+      }
+      if(g.before.orders===0||g.after.orders===0)notes.add(L.noOrderBase)
       if(g.delta.revenuePerSession==null)notes.add(L.incomplete)
     }
   }
@@ -172,6 +190,6 @@ export function reviewOrders(rows=[],{url,changedAt}={},t=chinese){
   notes.add(L.limits)
   if(skipped)notes.add(L.skipped)
   return {state:skipped?'review':'compared',headline:t(L.matched,matched.length),
-    explanation:single?describe(matched[0],t):t(L.groups),next:single?(matched[0].lowSample?t(L.sparse):matched[0].next):t(L.split),
-    metrics,groups,warnings:Array.from(notes,n=>t(n))}
+    explanation:single?describe(matched[0],t):t(L.groups),next:single?matched[0].next:t(L.split),
+    metrics,groups,warnings:[...Array.from(notes,n=>t(n)),...scopedWarnings]}
 }

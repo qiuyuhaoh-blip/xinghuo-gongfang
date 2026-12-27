@@ -131,10 +131,47 @@ test('all nine variants have complete templates, translated decisions and stable
       assert.ok(translations[k]?.[i],k)
       return translations[k][i].replace(/\{(\d+)\}/gu,(_,j)=>args[j])
     }
-    for(const rows of [[before,after],[],[before],[before,after,after],sample(),[before,{...after,revenue:''}]]){
+    for(const rows of [[before,after],[],[before],[before,after,after],sample(),[before,{...after,revenue:''}],
+      [before,{...after,revenue:90}],[{...before,orders:0,convertingSessions:0},after]]){
       const report=run(rows,settings,t)
       assert.doesNotMatch(JSON.stringify(report),/undefined|\{\d+\}/u)
       if([1,3,4,5,6,7].includes(i))assert.doesNotMatch(JSON.stringify(report),/\p{Script=Han}/u)
     }
   }
+})
+
+test('more orders but less revenue takes priority over traffic advice and reports attributed revenue per order',()=>{
+  const report=pair({sessions:2800,orders:84,revenue:4200},{sessions:5600,orders:112,revenue:3360})
+  const [group]=report.groups
+  assert.equal(group.before.revenuePerOrder,50)
+  assert.equal(group.after.revenuePerOrder,30)
+  assert.equal(group.delta.revenuePerOrder,-20)
+  assert.deepEqual(group.metrics.find(m=>m.label.includes('每笔归因收入')),
+    {label:'平均每笔归因收入',before:'50.00 GBP',after:'30.00 GBP',delta:'-20.00 GBP'})
+  for(const word of ['订单增加','总收入下降','实收','退款','折扣','商品组合'])assert.ok(report.next.includes(word),word)
+  assert.equal(report.next,group.next)
+  assert.match(pair({sessions:'',revenue:200},{sessions:'',revenue:120}).next,/总收入下降/)
+  const sparse=pair({orders:3,convertingSessions:2,revenue:1000},{orders:20,revenue:250})
+  assert.match(sparse.next,/样本较小/)
+  assert.equal(sparse.groups[0].next,sparse.next)
+  assert.ok(sparse.warnings.some(s=>s.includes('总收入下降')))
+  const mixed=run([before,after,{...before,device:'desktop'},{...after,device:'desktop',revenue:10}])
+  assert.ok(mixed.warnings.some(s=>s.includes('desktop')&&s.includes('总收入下降')))
+  assert.doesNotMatch(pair({revenue:''},{revenue:120}).next,/总收入下降/)
+})
+
+test('a comparable revenue-per-order metric needs both revenues and positive order counts, independently of sessions',()=>{
+  for(const [a,b] of [[{orders:0,convertingSessions:0},{}],[{},{orders:0,convertingSessions:0}],[{revenue:''},{}],[{},{revenue:''}]]){
+    const group=pair(a,b).groups[0]
+    for(const where of ['before','after','delta'])assert.equal(group[where].revenuePerOrder,null)
+    const metric=group.metrics.find(m=>m.label.includes('每笔归因收入'))
+    assert.deepEqual([metric.before,metric.after,metric.delta],['未测','未测','未测'])
+  }
+  const result=pair({currency:'KWD',revenue:0,sessions:''},{currency:'KWD',revenue:'-18.0027',sessions:''})
+  const [group]=result.groups
+  assert.equal(group.before.revenuePerOrder,0)
+  assert.equal(group.after.revenuePerOrder,-1.00015)
+  assert.equal(group.delta.revenuePerOrder,-1.00015)
+  const metric=group.metrics.find(m=>m.label.includes('每笔归因收入'))
+  assert.deepEqual([metric.before,metric.after,metric.delta],['0.000 KWD','-1.0002 KWD','-1.0002 KWD'])
 })

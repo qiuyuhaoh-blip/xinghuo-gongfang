@@ -3,6 +3,8 @@ import {join} from 'node:path'
 import {describeIssue} from '../public/review/issues.mjs'
 import {runReview,demoReview} from '../public/review/index.mjs'
 import {decodeInput,decodeTable,mergeSources,invalid,requireValid} from '../public/review/input.mjs'
+import {readReviewJSON} from '../public/review/files.mjs'
+import {dailyOrders} from '../public/review/daily-orders.mjs'
 import {fromExport} from '../public/review/gsc-export.mjs'
 import {fetchSearch} from './search-console.mjs'
 import {publicCode} from './endpoint.mjs'
@@ -38,12 +40,19 @@ export function readDirectory(path){
       requireValid(table.kind===key&&!Object.hasOwn(input,key))
       tables.push(table)
     }
+    const daily=optional(root,'daily-orders.csv')
+    if(daily!=null){
+      requireValid(!Object.hasOwn(input,'orders')&&!tables.some(t=>t.kind==='orders'))
+      tables.push(dailyOrders(daily,input))
+    }
     const files=['Filters.csv','Chart.csv','Pages.csv'].map(name=>optional(root,name))
     if(files.some(text=>text!==null)){
       requireValid(files.every(Boolean)&&!Object.hasOwn(input,'search'))
       tables.push(fromExport(files,input))
     }
-    return mergeSources(input,tables)
+    const result=mergeSources(input,tables)
+    const receipt=optional(root,'sample-geo.json')
+    return receipt===null?result:readReviewJSON(receipt,result,true)
   }catch(error){throw error.issue?error:Error(invalid)}
 }
 export function reviewCommand(v,body){

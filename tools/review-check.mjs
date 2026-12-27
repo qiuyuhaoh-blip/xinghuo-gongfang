@@ -127,7 +127,7 @@ try{
     assert.equal(await el('#rv-url').inputValue(),url)
     if(offline)assert.equal(await el('[data-rv=sync]').count(),0)
     else{
-      await el('.rvProvider summary').click()
+      await el('.rvProvider:has([data-rv=sync]) summary').click()
       await el('#rv-market').fill('USA')
       cancel=true
       const request=page.waitForRequest('**/api/sync')
@@ -137,7 +137,7 @@ try{
       await el('#rv-note').waitFor()
       cancel=false
       partial=true
-      await el('.rvProvider summary').click()
+      await el('.rvProvider:has([data-rv=sync]) summary').click()
       await act('sync')
       await el('#rv-error').waitFor()
       assert.equal(stopped,true)

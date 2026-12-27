@@ -39,6 +39,7 @@ test('only the fixed local service sees numbered excerpts, in forward and revers
   const f=fixture(undefined,{...env,OLLAMA_HOST:'https://foreign.example/',HTTP_PROXY:'https://foreign.example/'})
   const result=await f.run()
   assert.equal(result.source,'local-corpus')
+  assert.equal(result.url,input.url)
   assert.equal(result.usesModel,true)
   assert.deepEqual(f.requests.map(x=>x.address),
     ['status','tags','show','generate','generate'].map(name=>'http://127.0.0.1:11434/api/'+name))
