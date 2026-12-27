@@ -2,7 +2,7 @@ import {describeIssue} from './issues.mjs'
 import {t} from '../i18n.mjs'
 import {demoReview,runReview,reviewText} from './index.mjs'
 import {invalid,mergeSources,validateInput} from './input.mjs'
-import {evidence,reviewForm,reviewFrame,reviewResult,template} from './view.mjs'
+import {cutoffHint,evidence,reviewForm,reviewFrame,reviewResult,template} from './view.mjs'
 import {readFiles} from './files.mjs'
 import {calendarHTML,mountPlans} from './follow-panel.mjs'
 import {mountInspection} from './inspect-panel.mjs'
@@ -120,7 +120,12 @@ export function mountReview(host,ctx,{close,download}){
         const target=['market','device'].includes(key)?form:personal
         target[key]=event.target.value
         if(key==='url')inspection?.reset()
-        if(key==='changedAt'){delete personal.cutoffSource;zip?.dateChanged();find('calendar').innerHTML=calendarHTML(personal.changedAt)}
+        if(key==='changedAt'){
+          delete personal.cutoffSource
+          zip?.dateChanged()
+          find('cutoff-mode').textContent=cutoffHint(personal)
+          find('calendar').innerHTML=calendarHTML(personal.changedAt)
+        }
         find('error').textContent=''
       }
     }

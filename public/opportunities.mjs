@@ -1,5 +1,5 @@
 import {queryRows} from './lab.mjs'
-import {matchesPage,rowLimit,unassigned} from './evidence-scope.mjs'
+import {matchesPage,coverageNotes,unassigned} from './evidence-scope.mjs'
 import {screenBusiness} from './business.mjs'
 
 // These are editable triage rules. They do not estimate incremental traffic.
@@ -40,10 +40,11 @@ export function searchEvidence(data,warnings){
   const occurrences=new Map()
   for(const row of rows)occurrences.set(row.query,(occurrences.get(row.query)||0)+1)
   const usable=rows.filter(r=>r.query&&Number.isSafeInteger(r.clicks)&&Number.isSafeInteger(r.impressions)&&r.clicks>=0&&r.impressions>=0&&r.clicks<=r.impressions)
-  const skipped=rows.length-usable.length
-  if(skipped)warnings.push(skipped+' 行缺少查询、数字无效或不完整，未参与筛选。')
-  const possibleTruncation=rows.length===1000
-  if(possibleTruncation)warnings.push(rowLimit)
+  const coverage=data.queryCoverage
+  const invalid=rows.length-usable.length,skipped=invalid+(coverage?.omitted||0)
+  if(invalid)warnings.push(invalid+' 行缺少查询、数字无效或不完整，未参与筛选。')
+  const possibleTruncation=coverage?coverage.sourceRows>=1000:rows.length===1000
+  warnings.push(...coverageNotes({coverage,possibleTruncation}))
   if(!scope&&!url)warnings.push('未提供查询时段和筛选条件，先确认数据范围。')
   const pageMatch=matchesPage(scope,url)
   if(url&&pageMatch!==true)warnings.push(pageMatch===false?scopeWarning:unassigned)
@@ -56,7 +57,7 @@ export function searchEvidence(data,warnings){
   if(best?.band==='duplicate')warnings.push('同一查询有多行，当前只列单行。请核实筛选范围，不要直接相加。')
   const queue=screened?.queue??(best?[best,...ranked.filter(r=>r!==best)]:ranked).slice(0,25)
   const metrics=({band,...values})=>values
-  return {scope:scope||null,rows:rows.length,possibleTruncation,skipped,zeroClick:ranked.filter(r=>r.clicks===0).length,
+  return {scope:scope||null,rows:rows.length,possibleTruncation,skipped,...(coverage?{coverage}:{}),zeroClick:ranked.filter(r=>r.clicks===0).length,
     focus:best?metrics(best):null,top:queue.slice(0,5).map(metrics),limits,queue,pageMatch,
     band:best?.band??null,eligible:screened?.eligible??ranked.length,...(screened?{business:screened.business}:{})}
 }

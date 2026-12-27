@@ -1,5 +1,61 @@
 // zh-TW, en, ja, ko, es, fr, de, pt-BR
 export default {
+  '已固定分隔日。清空日期可恢复自动分期。':[
+    '已固定分隔日。清空日期可恢復自動分期。','Cutoff locked. Clear the date to resume automatic windows.',
+    '基準日を固定しました。日付を消すと自動設定に戻ります。','기준일을 고정했습니다. 날짜를 지우면 자동으로 설정됩니다.',
+    'Fecha de corte fija. Bórrala para volver al cálculo automático.','Date de référence fixée. Effacez-la pour rétablir le calcul automatique.',
+    'Stichtag fixiert. Datum für automatische Zeiträume löschen.','Data de corte fixa. Apague a data para retomar o cálculo automático.'
+  ],
+  '自动分隔日已改变。请先移除原搜索与引用数据，或手动指定分隔日。':[
+    '自動分隔日已變更。請先移除原搜尋與引用資料，或手動指定分隔日。',
+    'The automatic cutoff changed. Remove prior search and citation data or set the cutoff manually.',
+    '自動基準日が変わりました。既存の検索・引用データを削除するか、基準日を手動で指定してください。',
+    '자동 기준일이 변경되었습니다. 기존 검색 및 인용 데이터를 제거하거나 기준일을 직접 지정하세요.',
+    'Cambió el corte automático. Retira los datos de búsquedas y citas anteriores o fija la fecha manualmente.',
+    'La date automatique a changé. Retirez les anciennes données de recherche et de citation ou définissez la date manuellement.',
+    'Automatischer Stichtag geändert. Vorherige Such- und Zitatdaten entfernen oder Stichtag manuell festlegen.',
+    'A data de corte automática mudou. Retire os dados de pesquisa e citações anteriores ou defina a data manualmente.'
+  ],
+  '样本较小，暂不推断趋势。':[
+    '樣本較小，暫不推斷趨勢。','Small sample. Do not infer a trend yet.','少数のため傾向の推定は保留します。','표본이 작아 추세를 판단할 수 없습니다.',
+    'Muestra pequeña. Aún no se puede inferir una tendencia.','Petit échantillon. Aucune tendance à déduire pour le moment.',
+    'Kleine Stichprobe. Noch keinen Trend ableiten.','Amostra pequena. Ainda não conclua que há uma tendência.'
+  ],
+  '未计入窗口的记录共 {0} 天（{1} 至 {2}）。':[
+    '未計入期間的記錄共 {0} 天（{1} 至 {2}）。','Outside the comparison windows: {0} days of data ({1} to {2}).',
+    '比較期間外のデータは {0} 日分です（{1} ～ {2}）。','비교 기간 외 데이터는 {0}일입니다({1}~{2}).',
+    'Se excluyeron {0} días fuera de los periodos (del {1} al {2}).','Données hors période exclues pour {0} jours (du {1} au {2}).',
+    'Ausgeschlossene Daten außerhalb der Zeiträume für {0} Tage ({1} bis {2}).','Foram excluídos {0} dias fora dos períodos ({1} a {2}).'
+  ],
+  '分隔日 {0} 的记录未计入。':[
+    '分隔日 {0} 的記錄未計入。','Data for the cutoff day {0} was excluded.','基準日 {0} のデータを除外しました。','기준일 {0}의 데이터는 제외되었습니다.',
+    'Se excluyeron los datos del día de corte {0}.','Les données du jour de référence {0} ont été exclues.',
+    'Daten des Stichtags {0} ausgeschlossen.','Dados da data de corte {0} excluídos.'
+  ],
+  '重新导入日表时，自动日期随数据更新。手动填写可固定日期。':[
+    '重新匯入日表時，自動日期隨資料更新。手動填寫可固定日期。','The automatic cutoff follows the latest daily file. Enter a date manually to lock it.',
+    '日別データを読み直すと自動基準日も更新されます。手入力で固定できます。','일별 파일을 다시 가져오면 자동 기준일이 변경됩니다. 고정하려면 날짜를 직접 입력하세요.',
+    'El corte automático sigue el último archivo diario. Introduce una fecha para fijarla.',
+    'La date automatique suit le dernier fichier journalier. Saisissez une date pour la fixer.',
+    'Der automatische Stichtag folgt der neuesten Tagesdatei. Manuelle Eingabe fixiert ihn.',
+    'A data automática acompanha o arquivo diário mais recente. Digite uma data para fixá-la.'
+  ],
+  '日表与 GA4 有 {0} 天的会话数不同。请先核对统计范围。':[
+    '日表與 GA4 有 {0} 天的工作階段數不同。請先核對統計範圍。',
+    'Session counts differ between the order file and GA4 on {0} days. Check the reporting scope first.',
+    '日次注文と GA4 のセッション数が {0} 日分異なります。集計範囲を確認してください。',
+    '일별 주문과 GA4의 세션 수가 {0}일 동안 다릅니다. 집계 범위를 확인하세요.',
+    'Las sesiones difieren en el archivo de pedidos y GA4 durante {0} días. Revisa el alcance.',
+    'Le nombre de sessions diffère entre le fichier de commandes et GA4 pour {0} jours. Vérifiez le périmètre.',
+    'Sitzungszahlen in der Bestelldatei und GA4 weichen an {0} Tagen ab. Zuerst Berichtsumfang prüfen.',
+    'O arquivo de pedidos e o GA4 divergem no número de sessões em {0} dias. Verifique o escopo.'
+  ],
+  '日表会话数据不全，无法核对。':[
+    '日表工作階段資料不全，無法核對。','Daily session counts are incomplete and cannot be checked.',
+    '日別セッション数が不足しているため照合できません。','일별 세션 수가 불완전하여 확인할 수 없습니다.',
+    'Faltan datos diarios de sesiones para cotejarlos.','Les données de sessions journalières sont trop incomplètes pour une vérification.',
+    'Tägliche Sitzungszahlen unvollständig. Abgleich nicht möglich.','Dados diários de sessões incompletos para conferência.'
+  ],
   '每日订单':['每日訂單','Daily orders','日別の注文','일별 주문','Pedidos diarios','Commandes par jour','Tägliche Bestellungen','Pedidos diários'],
   '导入每日汇总，自动计算前后各 28 天。':[
     '匯入每日彙總，自動計算前後各 28 天。',

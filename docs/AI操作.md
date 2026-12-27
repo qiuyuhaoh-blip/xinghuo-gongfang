@@ -58,7 +58,7 @@ node guild.mjs flow search --stdin --json < examples/search.json
   "sample": true,
   "usesModel": false,
   "status": "review",
-  "next": { "action": "review" }
+  "next": { "action": "query_snippet" }
 }
 ```
 
@@ -165,6 +165,8 @@ node guild.mjs flow search --stdin < data/search.input.json > data/report.md
 | `status=waiting`，退出 3 | 读取 `next.fields`，仅补必要材料。已有检查保留在本次输出中。 |
 | `next.action=map_page` 或 `check_export` | 核对候选词的实际页面，或查明缺行与筛选条件。 |
 | `check_indexing` | 先核实 noindex 或 canonical 的设计意图，暂停文案建议。 |
+| `query_snippet` | 先核对实际搜索结果中的标题与摘要，再决定是否改稿。 |
+| `verify_stock` | 将所选款式与页面、当前库存及购买按钮交叉核对，排除冲突后再推荐。 |
 | `sample_answers` | 可交付页面准备度建议。若要测引用，另取同题、可核对来源的真实回答。 |
 | `hold_query` | 该词暂停，查看 `facts.queries.business.reason`，不要生成目标词改稿。 |
 | `verify_product` | 依照[诊断实战](诊断实战.md)核对来源、具体款式与缺失尺寸。不得自动补写 `correct`。 |

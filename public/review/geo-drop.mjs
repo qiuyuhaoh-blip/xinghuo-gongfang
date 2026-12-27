@@ -2,7 +2,7 @@
 // patch after confirmation. A failed or stale read never edits that draft.
 import {esc as e} from '../grimoire.mjs'
 import {t} from '../i18n.mjs'
-import {normalizeCitationURL} from '../citation-evidence.mjs'
+import {normalizeCitationURL,localCitationMode,unresolvedSource,pendingDestination} from '../citation-evidence.mjs'
 import {geoResponseLimit,importGeoResponse} from './geo-provider.mjs'
 
 const invalid='请检查回答的日期、采样条件、原文与来源。'
@@ -79,13 +79,26 @@ export function previewGeoImport(input,rawText,{date}={}){
     const identifier=id&&JSON.stringify([cohort[0],id])
     const prior=identifier&&ids.get(identifier)
     const match=contents.get(fingerprint)
-    const duplicate=prior||(!id||!match?.id?match:null)
+    const duplicate=prior||(!id||!match?.id||localCitationMode.test(cohort[2])?match:null)
     if(incoming&&duplicate){
       check(fingerprint===duplicate.fingerprint&&(row.correct==null||duplicate.correct===row.correct),conflict)
+      // A copy without an ID can stand in for one numbered capture. In the
+      // pending file keep that ID, so the confirmed draft has the same count.
+      // Never silently relabel an older saved row to settle an ambiguous match.
+      if(id&&!duplicate.id){
+        if(duplicate.index==null){
+          check(!duplicate.matchedId||duplicate.matchedId===id,conflict)
+          duplicate.matchedId=id
+        }else{
+          added[duplicate.index]={...added[duplicate.index],id}
+          duplicate.id=id
+        }
+        ids.set(identifier,duplicate)
+      }
       duplicates++
       return
     }
-    const fact={id,fingerprint,correct:row.correct}
+    const fact={id,fingerprint,correct:row.correct,index:incoming?added.length:null}
     if(identifier)ids.set(identifier,fact)
     contents.set(fingerprint,fact)
     if(incoming)added.push(row)
@@ -97,11 +110,12 @@ export function previewGeoImport(input,rawText,{date}={}){
 }
 function record(row,index,target){
   const details=[row.engine,row.date,row.region,row.mode].map(value=>e(value||t('未指定')))
-  const label=row.citations==null?'尚未核对来源':row.citations.length?'已查，有来源':'已查，无来源'
+  const label=row.citations?.some(unresolvedSource)?pendingDestination:row.citations==null?'尚未核对来源':row.citations.length?'已查，有来源':'已查，无来源'
   const accuracy=row.correct==null?'未核实':row.correct?'正确':'有误'
   function link(url){
     let match=''
-    if(target)try{
+    if(unresolvedSource(url))match='尚未核对来源'
+    else if(target)try{
       const page=normalizeCitationURL(target)
       match=url===page?'引用目标页':new URL(url).origin===new URL(page).origin?'引用本站':'其他网站'
     }catch{/* Invalid targets are checked by the workflow. */}

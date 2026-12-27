@@ -4,6 +4,16 @@
 const headKeys=['title','description','canonical','robots']
 const fields=['bodyText','h1Text','altText']
 const normalize=value=>value==null?null:value.normalize('NFC').replace(/\s+/gu,' ').trim()
+const extra=['sectionTitles','destinations','prices','availability']
+function attributes(page){
+  const headings=page.headings.filter(h=>h.level>1).map(h=>[h.level,normalize(h.text)])
+  const offers=page.offers||[]
+  const identity=o=>[o.name,o.sku,o.color,o.size]
+  const destinations=page.links.map(href=>normalize(href))
+  return {sectionTitles:signature(headings),destinations:signature([page.base,...destinations]),
+    prices:signature(offers.map(o=>[...identity(o),o.currency,o.price,o.low,o.high])),
+    availability:signature(offers.map(o=>[...identity(o),o.stock]))}
+}
 function copy(page){
   return {
     bodyText:page.paragraphs.map(normalize),
@@ -30,31 +40,41 @@ function headValues(page){
 export function copySignatures(page){
   const data=copy(page)
   const text=Object.fromEntries(fields.map(key=>[key,signature(data[key])]))
-  if(!page.hasHead)return {version:1,...text}
+  // v1/2 legacy text only / with head, v3/4 add structural fields.
+  const structure=attributes(page)
+  if(!page.hasHead)return {version:3,...text,...structure}
   const tags=headValues(page)
   const head=Object.fromEntries(headKeys.map(key=>[key,tags[key].length?signature(tags[key]):null]))
-  return {version:2,...text,...head}
+  return {version:4,...text,...head,...structure}
 }
 
 const digest=value=>typeof value==='string'&&/^[0-9a-f]{16}$/.test(value)
 export function validSignatures(value){
   if(!value||Object.getPrototypeOf(value)!==Object.prototype||!Object.hasOwn(value,'version')||
     !fields.every(key=>Object.hasOwn(value,key)&&digest(value[key])))return false
-  const size=Object.keys(value).length
-  if(value.version===1)return size===fields.length+1
-  return value.version===2&&size===fields.length+headKeys.length+1&&
+  const extended=[3,4].includes(value.version)
+  if(extended&&!extra.every(key=>Object.hasOwn(value,key)&&digest(value[key])))return false
+  const size=Object.keys(value).length-(extended?extra.length:0)
+  if([1,3].includes(value.version))return size===fields.length+1
+  return [2,4].includes(value.version)&&size===fields.length+headKeys.length+1&&
     headKeys.every(key=>Object.hasOwn(value,key)&&(value[key]===null||digest(value[key])))
 }
 
 export function signatureRows(a,b){
   if(!validSignatures(a)||!validSignatures(b))return []
-  return fields.map(key=>({key,changed:a[key]!==b[key],before:'recorded',after:a[key]===b[key]?'unchanged':'changed'}))
+  return [...fields,...extra].map(key=>{
+    if(!Object.hasOwn(a,key)||!Object.hasOwn(b,key)){
+      return {key,changed:null,change:'unknown',before:'unrecorded',after:'unrecorded'}
+    }
+    return {key,changed:a[key]!==b[key],before:'recorded',after:a[key]===b[key]?'unchanged':'changed'}
+  })
 }
 
 export function headSignatureRows(a,b){
-  const known=a?.version===2&&b?.version===2
+  const hasTags=s=>[2,4].includes(s?.version)
+  const known=hasTags(a)&&hasTags(b)
   return headKeys.map(key=>{
-    const status=s=>s?.version!==2?'unrecorded':s[key]===null?'absent':'recorded'
+    const status=s=>!hasTags(s)?'unrecorded':s[key]===null?'absent':'recorded'
     const before=status(a),after=status(b)
     if(!known)return {key,changed:null,before,after,change:'unknown'}
     const changed=a[key]!==b[key]

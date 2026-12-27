@@ -1,6 +1,20 @@
 import {unassigned,rowLimit} from './evidence-scope.mjs'
 
 export const evidenceTranslations={
+  'H2–H6 标题':["H2–H6 標題","H2–H6 headings","H2–H6 見出し","H2–H6 제목","Títulos H2–H6","Titres H2–H6","Überschriften H2–H6","Títulos H2–H6"],
+  '链接目标':["連結目標","Link destinations","リンク先","링크 대상","Destinos de enlaces","Destinations des liens","Linkziele","Destinos dos links"],
+  'JSON-LD · 价格':["JSON-LD · 價格","JSON-LD · Price","JSON-LD · 価格","JSON-LD · 가격","JSON-LD · Precio","JSON-LD · Prix","JSON-LD · Preis","JSON-LD · Preço"],
+  'JSON-LD · 库存':["JSON-LD · 庫存","JSON-LD · Availability","JSON-LD · 在庫","JSON-LD · 재고","JSON-LD · Disponibilidad","JSON-LD · Disponibilité","JSON-LD · Verfügbarkeit","JSON-LD · Estoque"],
+  '核对已有选购入口':["核對已有選購入口","Review existing shopping links","既存の購入導線を確認","기존 쇼핑 링크 확인","Revisar enlaces de compra","Vérifier les liens d’achat","Einkaufslinks prüfen","Revisar links de compra"],
+  '商品前的分类链接':["商品前的分類連結","Category links before products","商品より前のカテゴリリンク","상품 앞의 카테고리 링크","Enlaces de categoría antes de los productos","Liens de catégorie avant les produits","Kategorielinks vor Produkten","Links de categoria antes dos produtos"],
+  '先检查已有入口是否可见，再按设备比较入口点击、商品浏览和加购占比。':["先檢查已有入口是否可見，再按裝置比較入口點擊、商品瀏覽和加入購物車的比例。","Check that shoppers can see the links. Compare link clicks, product views and add-to-cart rates by device.","リンクの表示を確認し、クリック、商品閲覧、カート追加率を端末別に比較します。","링크 노출을 확인하고 기기별 클릭, 상품 조회 및 장바구니 추가율을 비교하세요.","Comprueba la visibilidad y compara clics, vistas y añadidos al carrito por dispositivo.","Vérifiez la visibilité puis comparez les clics, les vues et les ajouts au panier par appareil.","Sichtbarkeit prüfen und Klicks, Produktaufrufe sowie Warenkorbraten je Gerät vergleichen.","Verifique a visibilidade e compare cliques, visualizações e adições ao carrinho por dispositivo."],
+  '待核对':["待核對","To verify","要確認","확인 필요","Por verificar","À vérifier","Zu prüfen","A verificar"],
+  '款式与实时库存':["款式與即時庫存","Variant and current stock","バリエーションと現在の在庫","옵션과 현재 재고","Variante y existencias actuales","Variante et stock actuel","Variante und aktueller Bestand","Variante e estoque atual"],
+  '核对所选款式、购买按钮和当前库存。信息不一致时暂停推荐。':["核對所選款式、購買按鈕和目前庫存。資訊不一致時暫停推薦。","Check the selected variant, purchase button and live stock. Hold recommendations if they disagree.","選択した種類、購入ボタン、現在の在庫を照合し、矛盾があれば推奨を保留します。","선택한 옵션, 구매 버튼과 재고가 일치하는지 확인하세요. 다르면 추천을 보류하세요.","Contrasta la variante elegida, el botón de compra y el stock actual. Si difieren, no recomiendes el producto.","Vérifiez la variante, le bouton d’achat et le stock actuel. En cas de divergence, suspendez la recommandation.","Variante, Kaufbutton und Bestand prüfen. Bei Widersprüchen keine Empfehlung geben.","Confira a variante, o botão de compra e o estoque. Havendo divergência, suspenda a recomendação."],
+  '实际尺寸':["實際尺寸","Actual dimensions","実寸","실제 치수","Medidas reales","Dimensions réelles","Tatsächliche Maße","Medidas reais"],
+  '佩戴方式':["佩戴方式","How to wear","装着方法","착용 방법","Cómo se lleva","Mode de port","Trageweise","Como usar"],
+  '配送范围':["配送範圍","Delivery area","配送地域","배송 지역","Zona de entrega","Zone de livraison","Liefergebiet","Área de entrega"],
+
   '缺少可核实的精确页筛选条件。':[
     '缺少可核實的精確頁面篩選條件。','The exact page filter could not be verified.',
     '対象ページの完全一致フィルタを確認できません。','정확히 일치하는 페이지 필터를 확인할 수 없습니다.',

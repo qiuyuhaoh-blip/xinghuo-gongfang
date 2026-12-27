@@ -1,6 +1,7 @@
 // A deterministic, offline protocol shared by the browser and command-line agents.
 import {searchEvidence,queryFields,bands,scopeWarning,thresholds} from './opportunities.mjs'
 import {pastedQueries} from './imports/index.mjs'
+import {purchaseEvidence,purchaseLines} from './purchase-evidence.mjs'
 import {copySignatures} from './page-evidence.mjs'
 import {unassigned} from './evidence-scope.mjs'
 import {citationEvidence} from './citation-evidence.mjs'
@@ -172,7 +173,11 @@ function answerEvidence(page,question){
     }
   }
   const basis=!best?(page.paragraphs.length?'insufficient':'missing'):best.shared.length?'literal':'no_match'
-  return {question,source:basis==='literal'?best:null,basis,verified:false}
+  const purchase=purchaseEvidence(page,question)
+  if(purchase?.unresolved.includes('availability')){
+    return {question,source:null,basis:'stock_check',verified:false,purchase}
+  }
+  return {question,source:basis==='literal'?best:null,basis,verified:false,...(purchase?{purchase}:{})}
 }
 
 const md=s=>flat(String(s)).replace(/[\\`*_{}\[\]()<>|~!&#]/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -199,7 +204,8 @@ function renderReport(result){
       if(page.issues.length)lines.push('### 需要核实',page.issues.map(t=>'- '+t).join('\n'))
       for(const c of page.changes)lines.push('### '+c.field+' 差异稿 · 待复核','原值　'+md(c.before||'空')+'\n\n建议　'+md(c.after)+'\n\n依据　'+c.basis)
     }
-    if(s.id==='answer'&&answer?.source)lines.push('原文第 '+answer.source.paragraph+' 段　「'+md(answer.source.excerpt)+'」')
+    if(s.id==='answer')lines.push(...purchaseLines(answer?.purchase,md))
+    if(s.id==='answer'&&answer?.source&&!answer.purchase?.unresolved.includes('availability'))lines.push('原文第 '+answer.source.paragraph+' 段　「'+md(answer.source.excerpt)+'」')
     if(s.id==='citations'&&citations?.valid){
       if(citations.brand)lines.push('品牌词　'+md(citations.brand)+'　·　'+(citations.questionType==='branded'?'带品牌问题':'无品牌问题'))
       for(const g of citations.groups){
@@ -236,7 +242,7 @@ export function runWorkflow(id,raw={},source){
   if(data.url)data.url=address(data.url)
   const missing=def.required.filter(k=>!data[k])
   const embedded=pastedQueries(data.gsc,data.scope,data.url)
-  if(embedded)data.scope=embedded.scope
+  if(embedded){data.scope=embedded.scope;data.queryCoverage=embedded.queryCoverage}
   const sample=isSampleInput(raw,embedded)
   const {url,question,brand}=data
   if(data.page&&/^https?:\/\/\S+$/i.test(data.page))throw Error('page 需要页面源码或正文，网址只填入 url。')
@@ -287,6 +293,7 @@ export function runWorkflow(id,raw={},source){
         state='review'
         finding=a.basis==='literal'?'找到字面相关的段落，请核实论据与适用条件。':a.basis==='missing'?
           '没有找到正文段落，请补充可核实的原文。':'候选段落缺少问题关键词，先人工核实原文能否回答问题。'
+        if(a.basis==='stock_check')finding='核对所选款式、购买按钮和当前库存。信息不一致时暂停推荐。'
         if(a.basis==='insufficient')finding=instructions.verify_answer
         if(a.basis==='missing'&&!missing.includes('page'))missing.push('page')
         warnings.push('段落匹配仅供选材。没有真实回答和来源记录时，AI 引用保持未测。')
@@ -338,6 +345,11 @@ export function runWorkflow(id,raw={},source){
       id==='seo'?['seo-page','seo-site-review']:['seo-page','seo-geo','seo-site-review']}
   if(source)result.source=source
   result.actions=missing.length?[]:buildPlan(result)
+  const first=result.actions[0]
+  if(first&&['query_snippet','verify_stock'].includes(first.id)&&
+    ['review','sample_answers','observe','verify_answer'].includes(result.next.action)){
+    result.next={action:first.id,instruction:first.action}
+  }
   result.markdown=renderReport(result)
   return result
 }

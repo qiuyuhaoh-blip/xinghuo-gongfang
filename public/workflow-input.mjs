@@ -1,4 +1,5 @@
 import {uniqueKeys} from './json-keys.mjs'
+import {observationDateError} from './citation-evidence.mjs'
 export {uniqueKeys}
 import {pastedQueries} from './imports/index.mjs'
 import {panels,validatePanel} from './diagnostics.mjs'
@@ -34,7 +35,10 @@ function checkObservation(row,question){
     }
     requireValue(hasText(value,lengths[key]))
     if(key==='question')requireValue(typeof question==='string'&&value.trim()===question.trim(),'回答与固定问题不一致，请拆分不同题目。')
-    if(key==='date'&&value)requireValue(/^\d{4}-\d\d-\d\d$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value,'采样日期须为有效的 YYYY-MM-DD。')
+    if(key==='date'&&value){
+      const problem=observationDateError(value)
+      if(problem)throw Error(problem)
+    }
     // Single-line controls would silently drop newlines.
     if(key!=='answer')requireValue(!/[\r\n]/.test(value))
   }

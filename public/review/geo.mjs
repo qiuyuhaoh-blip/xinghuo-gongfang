@@ -1,7 +1,8 @@
 // Offline observations only. Group by collection conditions before choosing
 // comparison dates. Neither a prepared prompt nor a missing panel is a sample.
 import {atRecord} from './issues.mjs'
-import {citationEvidence,citationCondition,normalizeCitationURL,smallSampleNote,repeatedAnswerNote} from '../citation-evidence.mjs'
+import {citationEvidence,citationCondition,normalizeCitationURL,smallSampleNote,repeatedAnswerNote,distinctLabel,
+  localCitationMode,observationDateError,futureObservation,pendingDestination} from '../citation-evidence.mjs'
 
 export const geoExample=[
   'date,engine,region,mode,question,answer,citations,correct,id',
@@ -64,49 +65,46 @@ function prepare(rows,opts){
   const changedAt=date(opts.changedAt),brand=field(opts.brand,'brand',120)
   check(question,'先固定问题和目标网址。')
   const groups=new Map()
-  let ignored=0,duplicates=0
+  let ignored=0
   rows.forEach((raw,index)=>atRecord('geo',index,()=>{
     check(obj(raw))
     check(question===field(raw.question,'question'),'回答与固定问题不一致，请拆分不同题目。')
     if(raw.url!=null)check(address(raw.url)===target,'目标网址不同。')
-    const day=date(raw.date)
+    const day=raw.date
+    const problem=observationDateError(day)
+    if(problem)throw Error(problem)
     if(day===changedAt){ignored++;return}
     const engine=condition(raw.engine,'engine',100)
     const region=condition(raw.region,'region',80),mode=condition(raw.mode,'mode',80)
     const key=JSON.stringify([engine,region,mode])
     if(!groups.has(key))groups.set(key,{engine,region,mode,days:new Map(),ids:new Map()})
     const {days,ids}=groups.get(key)
-    if(!days.has(day))days.set(day,{batch:new Map(),size:0})
-    const pending=days.get(day),batch=pending.batch
-    check(++pending.size<=100,'同一组每天最多 100 条回答，整表最多 2,500 条。')
+    if(!days.has(day))days.set(day,[])
+    const batch=days.get(day)
+    check(batch.length<100,'同一组每天最多 100 条回答，整表最多 2,500 条。')
     const answer=field(raw.answer,'answer',16000),citations=panel(raw.citations),correct=accuracy(raw.correct)
     const id=field(raw.id,'id',80)
-    // A copied answer with reordered URLs, a different fragment or a new
-    // label is still one observation on the same day and under the same setup.
-    const fingerprint=JSON.stringify([answer.normalize('NFC').replace(/\s+/gu,' '),citations])
+    // Reject an ID reused across review dates. Within a round the same engine
+    // as flow geo owns deduplication, row references and conflict detection.
     if(id){
-      const prior=ids.get(id)
-      check(!prior||prior.day===day&&prior.fingerprint===fingerprint,conflict)
-      ids.set(id,{day,fingerprint})
+      check(!ids.has(id)||ids.get(id)===day,conflict)
+      ids.set(id,day)
     }
-    if(batch.has(fingerprint)){
-      check(batch.get(fingerprint).correct===correct,conflict)
-      duplicates++
-      return
-    }
-    batch.set(fingerprint,{engine,region,mode,date:day,answer,citations,correct,row:index+1})
+    batch.push({engine,region,mode,date:day,id,answer,citations,correct,row:index+1})
   }))
-  return {target,question,brand,changedAt,groups,ignored,duplicates}
+  return {target,question,brand,changedAt,groups,ignored}
 }
 
-function round(day,batch,{question,target,brand}){
-  const rows=[...batch.values()]
+function round(day,rows,{question,target,brand}){
   // Reuse the workflow's exact-target and Unicode mention rules, then
   // project only counters and input row numbers into the exported review.
   const result=citationEvidence(rows,question,target,brand,[],{text:field,address})
   const group=result.groups[0]
   const original=indices=>indices.map(i=>rows[i-1].row)
   return {date:day,valid:group?.valid??0,missing:result.incomplete,cited:group?.cited??null,
+    duplicates:rows.length-result.observations.length-result.incomplete,
+    pendingDestinations:result.excluded.filter(r=>r.missing.includes('destination')).length,
+    distinctAnswers:group?.distinctAnswers??null,
     citedRate:group?group.cited/group.valid:null,
     smallSample:group?.smallSample??null,repeatedAnswers:group?.repeatedAnswers??null,interval:group?.interval??null,
     outsideWithoutTarget:group?result.observations.filter(r=>!r.cited&&r.externalDomains.length).length:null,
@@ -118,19 +116,24 @@ function round(day,batch,{question,target,brand}){
 
 // Explicitly marked offline trials can be compared against other offline
 // trials only. The engine name alone does not establish the retrieval mode.
-const localMode=/^(?:local(?:[-_ ](?:corpus|model|only))?|offline(?:[-_ ].*)?|本机(?:材料)?|本地(?:模型)?|离线(?:模式)?|離線(?:模式)?)$/iu
 const signals=['cited','mentionedOnly','incorrect','unverified']
 function compare(group,data){
   const {engine,region,mode,days}=group
-  const rounds=[...days.keys()].sort().map(day=>round(day,days.get(day).batch,data))
+  const rounds=[...days.keys()].sort().map(day=>round(day,days.get(day),data))
   // Never silently skip a newer, incomplete round to show a cleaner result.
   const before=rounds.filter(r=>r.date<data.changedAt).at(-1)??null
   const after=rounds.at(-1).date>data.changedAt?rounds.at(-1):null
   const complete=engine&&region&&mode&&before?.valid&&after?.valid&&!before.missing&&!after.missing
-  const delta=complete?Object.fromEntries(signals.map(key=>[
+  const reasons=[]
+  if(!complete)reasons.push('incomplete')
+  if(before?.smallSample||after?.smallSample)reasons.push('small_sample')
+  if(before?.repeatedAnswers||after?.repeatedAnswers)reasons.push('repeated_answers')
+  const rateComparisonAllowed=!reasons.length
+  const delta=rateComparisonAllowed?Object.fromEntries(signals.map(key=>[
     key+'Rate',before[key]==null||after[key]==null?null:after[key]/after.valid-before[key]/before.valid
   ])):null
-  return {engine,region,mode,local:localMode.test(mode),before,after,rounds,delta,state:complete?'compared':'review'}
+  return {engine,region,mode,local:localCitationMode.test(mode),before,after,rounds,delta,
+    rateComparisonAllowed,rateComparisonBlockedBy:reasons,state:complete?'compared':'review'}
 }
 
 function display(group,brand,t){
@@ -146,12 +149,14 @@ function display(group,brand,t){
   for(const [key,title] of fields){
     const value=r=>r?.valid?r[key]+' / '+r.valid:t('未测')
     let delta='—'
-    if(group.state==='compared'&&before.interval&&after.interval){
+    if(group.rateComparisonAllowed){
       const points=Math.round(group.delta[key+'Rate']*10000)/100
       delta=t('{0} 个百分点',(points>0?'+':'')+points)
     }
     metrics.push({label:label(title),before:value(before),after:value(after),delta})
   }
+  const distinct=r=>r?.distinctAnswers?r.distinctAnswers.cited+' / '+r.distinctAnswers.valid:t('未测')
+  metrics.push({label:label(distinctLabel),before:distinct(before),after:distinct(after),delta:'—'})
   const external=r=>r?.valid?r.outsideWithoutTarget+' / '+r.valid:t('未测')
   metrics.push({label:label('引用站外来源但未引用目标页'),before:external(before),after:external(after),delta:'—'})
   if(before?.missing||after?.missing)metrics.push({label:label('未计入分母'),
@@ -160,8 +165,9 @@ function display(group,brand,t){
 }
 
 function report(data,t){
-  const {question,brand,changedAt,ignored,duplicates}=data
+  const {question,brand,changedAt,ignored}=data
   const groups=[...data.groups.values()].map(g=>compare(g,data))
+  const duplicates=groups.flatMap(g=>g.rounds).reduce((n,r)=>n+r.duplicates,0)
   const compared=groups.filter(g=>g.state==='compared'),count=compared.length
   const latest=groups.flatMap(g=>[g.before,g.after]).filter(Boolean)
   const incomplete=latest.some(r=>r.missing)
@@ -171,6 +177,7 @@ function report(data,t){
   if(groups.some(g=>g.local))warnings.push(t('本机材料测试只反映给定材料的使用情况，不能代表在线平台的引用。'))
   if(latest.some(r=>r.smallSample))warnings.push(t(smallSampleNote))
   if(latest.some(r=>r.repeatedAnswers))warnings.push(t(repeatedAnswerNote))
+  if(latest.some(r=>r.pendingDestinations))warnings.push(t(pendingDestination))
   if(ignored)warnings.push(t('已排除分隔日的 {0} 条记录。',ignored))
   if(duplicates)warnings.push(t('同组同日重复的 {0} 条回答只计一次。',duplicates))
   if(unscoped)warnings.push(t('引擎、地区或模式不同或未填写。'))
@@ -209,7 +216,7 @@ export function reviewGeo(rows=[],options={},t=zh){
   }catch(error){
     // Validation errors are fixed literals. Unexpected errors, including a
     // URL parser failure, may contain input and must not pass through.
-    const allowed=[invalid,conflict,dateError,'先固定问题和目标网址。','回答与固定问题不一致，请拆分不同题目。',
+    const allowed=[invalid,conflict,dateError,futureObservation,'先固定问题和目标网址。','回答与固定问题不一致，请拆分不同题目。',
       '目标网址不同。','同一组每天最多 100 条回答，整表最多 2,500 条。']
     const safe=Error(t(allowed.includes(error.message)?error.message:invalid))
     if(error.issue)safe.issue=error.issue

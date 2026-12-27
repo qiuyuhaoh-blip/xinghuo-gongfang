@@ -1,5 +1,39 @@
 // Column order follows public/i18n.mjs: zh-TW, en, ja, ko, es, fr, de, pt-BR.
 export default {
+  '不同正文中至少一次引用目标页':[
+    '不同正文中至少一次引用目標頁','Distinct answer texts citing the page at least once',
+    '対象ページを一度でも引用した回答文の種類','대상 페이지를 한 번 이상 인용한 고유 답변',
+    'Textos distintos que citaron la página al menos una vez','Textes distincts ayant cité la page au moins une fois',
+    'Verschiedene Antworten mit mindestens einem Zitat der Seite','Textos distintos que citaram a página ao menos uma vez'
+  ],
+  '采样日期不能晚于本机今天。':[
+    '採樣日期不能晚於本機今天。','The sample date cannot be later than today on this device.',
+    '取得日は端末の今日の日付以前にしてください。','기기의 오늘 날짜 이후는 수집일로 지정할 수 없습니다.',
+    'La fecha de muestreo no puede ser posterior a la fecha de hoy del dispositivo.',
+    'La date du relevé ne peut pas dépasser la date du jour sur cet appareil.',
+    'Das Stichprobendatum darf nach der Ortszeit dieses Geräts nicht in der Zukunft liegen.',
+    'A data da coleta não pode ser posterior à data de hoje neste dispositivo.'
+  ],
+  '中转链接的最终网址尚未核实。请在本机确认来源，再补入最终网址。':[
+    '中轉連結的最終網址尚未核實。請在本機確認來源，再補入最終網址。',
+    'The redirect destination is unknown. Check the source locally and enter the final URL.',
+    '転送先は未確認です。端末で出典を確認し、最終 URL を入力してください。',
+    '리디렉션 대상이 확인되지 않았습니다. 기기에서 출처를 확인하고 최종 URL을 입력하세요.',
+    'Se desconoce el destino de la redirección. Comprueba la fuente en tu equipo e introduce la URL final.',
+    'Destination de la redirection inconnue. Vérifiez la source localement et saisissez l’URL finale.',
+    'Weiterleitungsziel unbekannt. Quelle lokal prüfen und die endgültige URL eintragen.',
+    'Destino do redirecionamento desconhecido. Confira a fonte localmente e digite o URL final.'
+  ],
+  '链接文字也包含网址。只提取了链接的实际去向，请核对原文。':[
+    '連結文字也包含網址。只擷取了連結的實際去向，請核對原文。',
+    'A link label contains a URL. Only the destination was extracted. Check the original.',
+    'リンクの表示名に URL があります。実際のリンク先だけを抽出しました。原文を確認してください。',
+    '링크 문구에 URL이 있습니다. 실제 대상만 추출했으니 원문을 확인하세요.',
+    'El texto del enlace contiene una URL. Solo se extrajo el destino. Revisa el original.',
+    'Le libellé contient une URL. Seule la destination a été extraite. Vérifiez l’original.',
+    'Im Linktext steht eine URL. Nur das Ziel wurde übernommen. Bitte das Original prüfen.',
+    'O texto do link contém um URL. Só o destino foi extraído. Confira o original.'
+  ],
   '先填原问题。支持工坊、OpenAI Responses、Gemini 和 Perplexity Sonar 的 JSON，仅在本机预览。':[
     '先填原問題。支援工坊、OpenAI Responses、Gemini 和 Perplexity Sonar 的 JSON，僅在本機預覽。',
     'Enter the original question first. Preview JSON from the app, OpenAI Responses, Gemini or Perplexity Sonar locally.',

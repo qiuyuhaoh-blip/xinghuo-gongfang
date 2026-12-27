@@ -13,6 +13,7 @@ const metadata={
 }
 const gsc={
   ...metadata,query:queryHeaders,clicks:reportHeaders.clicks,impressions:reportHeaders.imp,
+  exportQueries:[],exportOmitted:[],exportPages:[],
   position:reportHeaders.pos,ctr:reportHeaders.ctr,
   market:['Country','Region','国家','国家/地区','市场','國家/地區','国','국가','País','Pays','Land']
 }

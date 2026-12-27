@@ -55,7 +55,14 @@ The first command lists approved questions without making a request. The second 
 node connectors/geo-collect.mjs --stdin --question "How should I position a reading lamp to reduce glare on a page?" < "$PRIVATE_DIR/response.json"
 ```
 
-The same **Import answer JSON** button accepts the converted `geo.input.json` file. To combine runs, group by the exact question, then merge the `observations` arrays for that question, up to 100 rows per batch. Preserve original response IDs to avoid recounting repeated imports. For a before-and-after analysis, put the rows in the `geo` array of a local [Growth review](en/growth-review.md) input with `url`, `question` and `changedAt`. Growth review counts identical answers and citations once per day under the same conditions.
+The same **Import answer JSON** button accepts the converted `geo.input.json` file. To combine runs, group by the exact question, then merge the `observations` arrays for that question, up to 100 rows per batch. Preserve original response IDs to avoid recounting repeated imports. For a before-and-after analysis, put the rows in the `geo` array of a local [Growth review](en/growth-review.md) input with `url`, `question` and `changedAt`. Check the device calendar. Sampling dates after today on the device are rejected.
+
+### Two denominators in one round
+
+- `cited / valid` counts captures. Under the same conditions on the same day, identical IDs count once. Preserve different original IDs for independent online runs. Copies without IDs count once when the text and sources match. Never invent IDs for a single answer.
+- `distinctAnswers.cited / distinctAnswers.valid` counts distinct texts after normalizing whitespace, case, common emphasis and numeric footnotes. A text counts as a hit if any of its captures cited the page. `mixed` counts texts whose copies disagree on page citation.
+- Suppose nine captures with different IDs repeat the same text and cite the page. One other capture uses different text and omits the page. The two counts are 9/10 and 1/2 in the same round. No decline occurred. Repeated text undermines the assumption of independent samples.
+- A recognized redirect such as Gemini’s grounding-api-redirect cannot identify the final page. A panel containing one stays unverified. Confirm the destination locally before rerunning. The app never follows the redirect. When pasting weekly Markdown answers, verify link destinations. URLs inside link labels are excluded.
 
 ## How observations are counted
 

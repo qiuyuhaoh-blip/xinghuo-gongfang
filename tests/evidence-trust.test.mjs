@@ -76,7 +76,8 @@ test('only a complete date contract with the exact URL or path unlocks single-pa
     const report=seo(input)
     assert.equal(report.facts.queries.pageMatch,true)
     assert.equal(report.focus.keyword,keyword)
-    assert.equal(report.next.action,'review')
+    assert.equal(report.next.action,'query_snippet')
+    assert.equal(report.next.instruction,report.actions[0].action)
     assert.ok(report.facts.page.changes.length)
     assert.equal(compareInputs('seo',input,{...base,scope:scope(filter,second)}).sections.queries.state,'compared')
   }

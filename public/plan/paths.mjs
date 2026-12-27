@@ -8,7 +8,7 @@ export function shoppingLinks(doc,url){
   const target=new URL(url),path=target.pathname
   const type=product.test(path)?null:collection.test(path)?'collection':article.test(path)?'guide':null
   if(!type)return
-  const products=new Set(),collections=new Set()
+  const products=new Set(),collections=new Set(),earlyChoices=new Set()
   let base
   try{base=doc.base?new URL(doc.base,target):target}catch{return}
   for(const href of doc.mainLinks){
@@ -19,8 +19,11 @@ export function shoppingLinks(doc,url){
       const route=link.pathname.replace(/\/+$/,'')
       if(route===path.replace(/\/+$/,''))continue
       if(product.test(route))products.add(route)
-      else if(collection.test(route))collections.add(route)
+      else if(collection.test(route)){
+        collections.add(route)
+        if(!products.size)earlyChoices.add(route)
+      }
     }catch{/* An unresolvable href is not a destination. */}
   }
-  return {type,products:products.size,collections:collections.size}
+  return {type,products:products.size,collections:collections.size,...(type==='collection'?{beforeProducts:earlyChoices.size}:{})}
 }

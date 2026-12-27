@@ -105,7 +105,7 @@ test('a low base never produces a percent lift from zero, and missing measures a
   const rendered=outcomeLines(report).join('\n')
   assert.match(rendered,/归因订单 0 → 2  \(\+2\)/)
   assert.doesNotMatch(rendered,/Infinity|NaN|订单 0 → 2.*%/)
-  assert.equal(trial({orders:0,convertingSessions:0}).followUp.decision.action,'collect_more')
+  assert.equal(trial({orders:0,convertingSessions:0}).followUp.decision.action,'inspect_collapse')
   assert.ok(trial({orders:0,convertingSessions:0}).followUp.decision.flags.includes('decline'))
   assert.equal(trial({convertingSessions:null}).followUp.decision.action,'check_sessions')
   assert.equal(trial({revenue:null}).followUp.decision.action,'check_revenue')
@@ -174,4 +174,70 @@ test('untrusted source names remain inert and the opt-in plan excludes the whole
   assert.doesNotMatch(storage.value,/Browsing|orders|attribution|channel|repeat|revenue|decision/)
   const direct=dailyOrders(sheet(),{url,changedAt})
   assert.deepEqual(Object.keys(direct),['kind','rows'])
+})
+
+test('rolling imports refresh their own cutoff while manual dates stay locked and expose unused days',async()=>{
+  const partial=await load(sheet(undefined,days.slice(0,-7)))
+  const refreshed=await load(sheet(),partial)
+  const fresh=await load()
+  assert.deepEqual(runReview(refreshed),runReview(fresh))
+  assert.equal(partial.changedAt,date(-7))
+  assert.equal(refreshed.changedAt,changedAt)
+  const manual=await load(sheet(),{...partial,cutoffSource:'provided'})
+  assert.equal(manual.changedAt,date(-7))
+  const report=runReview(manual),decision=report.followUp.decision
+  assert.equal(decision.historical,false)
+  assert.deepEqual(decision.daily.excluded.after,{days:7,first:date(22),last:date(28)})
+  assert.equal(decision.daily.excluded.pivot,true)
+  assert.ok(decision.flags.includes('excluded_tail'))
+  for(const representation of [outcomeHTML(report),reviewText(report)]){
+    assert.ok(representation.includes(date(22))&&representation.includes(date(28)))
+    assert.match(representation,/未计入/)
+  }
+  for(const other of [{search:traffic},{geo:[{}]}]){
+    await assert.rejects(load(sheet(),{...partial,...other}),/分隔日/)
+  }
+  assert.equal((await load(sheet(),{...fresh,search:traffic})).changedAt,changedAt)
+  await assert.rejects(load(sheet(undefined,days.slice(-56)),partial))
+})
+
+test('a collapse triggers immediate diagnostics even when the second period has few orders',()=>{
+  for(const orders of [0,2,20]){
+    const report=trial({orders,convertingSessions:0,sessions:2800},{orders:100,sessions:2800})
+    const d=report.followUp.decision
+    assert.equal(d.action,'inspect_collapse')
+    assert.ok(d.flags.includes('order_cliff'))
+    assert.equal(d.next,report.sections.orders.next)
+    assert.match(report.next,/库存/)
+    assert.match(report.next,/结账/)
+    assert.ok(outcomeHTML(report).includes(report.next)&&reviewText(report).includes(report.next))
+    if(orders===0)assert.ok(d.flags.includes('low_sample'))
+  }
+  assert.equal(trial({orders:0,convertingSessions:0},{orders:2,convertingSessions:2}).followUp.decision.action,'collect_more')
+})
+
+test('remote periods and unfinished calendar dates never produce order change metrics',async()=>{
+  const gap=trial({start:'2025-03-02',end:'2025-03-29'})
+  assert.equal(gap.sections.orders.state,'waiting')
+  assert.equal(gap.sections.orders.groups[0].reason,'gap')
+  assert.equal(gap.followUp.decision.repeat,null)
+  assert.throws(()=>trial({start:'2099-01-01',end:'2099-01-28'}),e=>e.issue?.record===2)
+  await assert.rejects(load(sheet().replace(date(-55),'2099-01-01')),e=>e.issue?.record===1)
+  const today=new Intl.DateTimeFormat('sv-SE').format(new Date())
+  assert.throws(()=>trial({end:today}))
+})
+
+test('a CLI directory follows the same automatic and locked dates as the browser',async t=>{
+  const {mkdtempSync,rmSync,writeFileSync}=await import('node:fs')
+  const {join}=await import('node:path')
+  const {tmpdir}=await import('node:os')
+  const {readDirectory}=await import('../connectors/commands.mjs')
+  const dir=mkdtempSync(join(tmpdir(),'rolling-review-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  writeFileSync(join(dir,'daily-orders.csv'),sheet())
+  for(const cutoffSource of ['historical','provided']){
+    const config={url,changedAt:date(-7),cutoffSource}
+    writeFileSync(join(dir,'review.json'),JSON.stringify(config))
+    assert.deepEqual(runReview(readDirectory(dir)),runReview(await load(sheet(),config)))
+  }
 })

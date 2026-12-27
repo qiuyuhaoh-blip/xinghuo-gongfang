@@ -61,7 +61,7 @@ For a quick check of the built-in example, look for these values in the larger r
   "sample": true,
   "usesModel": false,
   "status": "review",
-  "next": { "action": "review" }
+  "next": { "action": "query_snippet" }
 }
 ```
 
@@ -178,6 +178,8 @@ Read `inputRules` for the default type, session field requirements, query thresh
 | `status=waiting`, exit 3 | Read `next.fields` and supply only the missing items. Preserve the findings already available. |
 | `next.action=map_page` or `check_export` | Verify the landing page for the query, or check missing rows and export filters. |
 | `check_indexing` | Investigate `noindex` or canonical settings before drafting copy. |
+| `query_snippet` | Check the title and snippet in the search results before editing. |
+| `verify_stock` | Check the selected variant against current stock and the purchase button before recommending it. |
 | `sample_answers` | Explain what the page can support. To measure citations, obtain real answers to the same question and check their sources. |
 | `hold_query` | Check `facts.queries.business.reason`. Pause edits for the query. |
 | `verify_product` | Follow the [diagnostics walkthrough](diagnostics.md) to check the source, model and missing measurements. Never auto-fill `correct`. |

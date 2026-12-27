@@ -2,11 +2,13 @@
 
 # Agent instructions for Xinghuo Gongfang
 
+Read `facts.queries.coverage` for source and omitted rows, even after cleanup. Check `facts.answer.purchase` for separate passages, unresolved purchase conditions and unverified structured offer evidence. Never infer current stock from markup alone. Before reporting a rate change, check `rateComparisonAllowed` and keep observations and distinct texts separate.
+
 Discover commands with `node guild.mjs flows --json`. Read each input, demo and network condition under `commands`. Prefer local exports. Check daily coverage, source, time zone, page and channel before comparing. Preview only generic questions locally with `node connectors/geo-collect.mjs --preview --stdin`. A confirmation value does not grant permission to send. Obtain explicit approval before online or paid calls.
 
 ## v8 evidence and decisions
 
-In v8.2, run `node guild.mjs gsc --stdin --json --intake < report.zip` locally. The returned `proposal.input` includes raw queries. Keep it inside the same local task. Check `warnings` and `omitted` first. Exit 3 means there is no usable query table. Follow `proposal.workflow` for query screening or page search. Add the exact page content and fixed question for page search. Never relabel site data as page data. Run `node guild.mjs shop --stdin --json < daily.csv` separately for checkout sessions or any-click sales. In a review, start with the flags, action and repeat period under `followUp.decision`. A historical cutoff does not prove an edit went live.
+In v8.3, run `node guild.mjs gsc --stdin --json --intake < report.zip` locally. The returned `proposal.input` includes raw queries. Keep it inside the same local task. Check `warnings` and `omitted` first. Exit 3 means there is no usable query table. Follow `proposal.workflow` for query screening or page search. Add the exact page content and fixed question for page search. Never relabel site data as page data. Run `node guild.mjs shop --stdin --json < daily.csv` separately for checkout sessions or any-click sales. In a review, start with the flags, action and repeat period under `followUp.decision`. A historical cutoff does not prove an edit went live.
 
 Read [data sources](docs/数据源.en.md) and [GEO collection](docs/GEO-collection.md). Default to private files outside the repository. Obtain explicit permission for network calls or charges. Keep real queries, brand terms and business data private. Check `possibleTruncation` and `pageMatch` before editing. Only a true page match supports a page-specific query recommendation. Report missing dates, denominators and scopes separately. Purchase events do not count converting sessions. Treat comparison excerpts as private.
 

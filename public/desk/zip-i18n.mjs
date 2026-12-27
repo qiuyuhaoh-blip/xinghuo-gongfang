@@ -1,5 +1,37 @@
 // zh-TW, en, ja, ko, es, fr, de, pt-BR
 export default {
+  '原始查询 {0} 行 · 当前 {1} 行':[
+    '原始查詢 {0} 筆 · 目前 {1} 筆','Original query rows · {0} · Current rows · {1}',
+    '元の検索語 {0} 行 · 現在 {1} 行','원본 검색어 {0}행 · 현재 {1}행',
+    'Consultas originales · {0} filas · Actuales · {1}','Requêtes initiales · {0} lignes · Lignes actuelles · {1}',
+    'Suchanfragen ursprünglich · {0} Zeilen · Aktuell · {1}','Consultas originais · {0} linhas · Atuais · {1}'],
+  '草稿尚未保存':['草稿尚未儲存','Draft not yet saved','下書きは未保存です','초안이 아직 저장되지 않았습니다','Borrador sin guardar','Brouillon non enregistré','Entwurf noch nicht gespeichert','Rascunho ainda não salvo'],
+  '上一页':['上一頁','Previous','前へ','이전','Anterior','Précédente','Zurück','Anterior'],
+  '下一页':['下一頁','Next','次へ','다음','Siguiente','Suivante','Weiter','Próxima'],
+  '搜索网址或路径':['搜尋網址或路徑','Search URL or path','URL またはパスを検索','URL 또는 경로 검색','Buscar URL o ruta','Rechercher une URL ou un chemin','URL oder Pfad suchen','Buscar URL ou caminho'],
+  '原表共 {0} 行，仅在本机检索通过检查的网址。':[
+    '原表共 {0} 筆，僅在本機搜尋通過檢查的網址。','{0} source rows. Only checked URLs are searchable, locally.',
+    '元の表は {0} 行です。確認済みの URL のみ端末内で検索できます。','원본은 {0}행입니다. 검증된 URL만 기기에서 검색합니다.',
+    'Archivo original de {0} filas. Solo se buscan URL validadas en este dispositivo.','{0} lignes au départ. Recherche locale parmi les URL vérifiées.',
+    '{0} Quellzeilen. Nur geprüfte URLs werden lokal durchsucht.','{0} linhas na origem. Busca local apenas entre URLs verificadas.'],
+  '匹配 {0} 页，显示 {1} – {2}':[
+    '符合 {0} 頁，顯示 {1} – {2}','{0} matching pages · {1} – {2}','該当 {0} 件 · {1} – {2} 件目','검색 결과 {0}개 · {1} – {2}',
+    '{0} páginas encontradas · {1} – {2}','{0} pages trouvées · {1} – {2}','{0} passende Seiten · {1} – {2}','{0} páginas encontradas · {1} – {2}'],
+  '原始查询表达到 1,000 行，明细可能不完整。':[
+    '原始查詢表達到 1,000 筆，明細可能不完整。','The original query export reached 1,000 rows and may be incomplete.',
+    '元の検索語が 1,000 行に達したため、一部のみの可能性があります。','원본 검색어 표가 1,000행에 도달하여 일부 데이터가 빠졌을 수 있습니다.',
+    'La tabla de consultas original alcanzó 1.000 filas y podría estar incompleta.','Le tableau des requêtes a atteint 1 000 lignes et peut être incomplet.',
+    'Die ursprüngliche Suchanfragentabelle hat 1.000 Zeilen erreicht und ist möglicherweise unvollständig.','A tabela original de consultas atingiu 1.000 linhas e pode estar incompleta.'],
+  '原始页面表达到 1,000 行，明细可能不完整。':[
+    '原始頁面表達到 1,000 筆，明細可能不完整。','The original page export reached 1,000 rows and may be incomplete.',
+    '元のページ表が 1,000 行に達したため、一部のみの可能性があります。','원본 페이지 표가 1,000행에 도달하여 일부 데이터가 빠졌을 수 있습니다.',
+    'La tabla de páginas original alcanzó 1.000 filas y podría estar incompleta.','Le tableau des pages a atteint 1 000 lignes et peut être incomplet.',
+    'Die ursprüngliche Seitentabelle hat 1.000 Zeilen erreicht und ist möglicherweise unvollständig.','A tabela original de páginas atingiu 1.000 linhas e pode estar incompleta.'],
+  '{0} 行已在导入时略过，不计入当前筛选。':[
+    '匯入時略過 {0} 筆，不計入本次篩選。','{0} rows were omitted at import and excluded from screening.',
+    '取込時に除外した {0} 行は今回の絞り込みに含みません。','가져올 때 제외된 {0}행은 이번 선별에 포함되지 않습니다.',
+    'Se omitieron {0} filas al importar. No se incluyen en la selección.','{0} lignes ont été écartées à l’import et exclues de la sélection.',
+    '{0} beim Import übersprungene Zeilen sind von der Auswahl ausgeschlossen.','{0} linhas omitidas na importação não entram na seleção.'],
   '请在效果报告中选择网页搜索，导出原始 ZIP。只在当前标签页预览，不授予账号访问权。':[
     '請在成效報表選擇網頁搜尋並匯出原始 ZIP。只在此分頁預覽，不授予帳戶存取權。','Export the original ZIP from Performance with Web search selected. Preview stays in this tab and grants no account access.',
     '検索パフォーマンスでウェブ検索を選び、元の ZIP を出力してください。プレビューはこのタブのみで、アカウント権限は付与されません。','실적 보고서에서 웹 검색을 선택하고 원본 ZIP을 내보내세요. 이 탭에서만 미리 보며 계정 접근 권한을 부여하지 않습니다.',

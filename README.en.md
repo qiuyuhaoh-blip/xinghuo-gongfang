@@ -2,7 +2,9 @@
 
 # Xinghuo Gongfang (星火工坊)
 
-**v8.2 · Merchant workspace**　[Four data sources](docs/数据源.en.md) · [Collect and verify AI citations](docs/GEO-collection.md) · [Compare edits](docs/en/compare.md)
+**New in 8.3**　Search all eligible page links in a ZIP. A fresh report updates automatic comparison dates while a manually chosen launch date stays fixed. Check total observations alongside distinct answer texts. Reopen the original ZIP to recover coverage warnings missing from older exports.
+
+**v8.3 · Merchant workspace**　[Four data sources](docs/数据源.en.md) · [Collect and verify AI citations](docs/GEO-collection.md) · [Compare edits](docs/en/compare.md)
 
 **First run**　Open your local `xinghuo-offline.html` without an account. Use **Import search ZIP** to preview the original Search Console web search archive. Check the scope before applying it. You can also start with [one daily orders file](docs/en/daily-orders.md) or [one week of AI observations](docs/en/weekly-tracking.md).
 

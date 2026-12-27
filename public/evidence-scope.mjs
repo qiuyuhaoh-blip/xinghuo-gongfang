@@ -29,3 +29,13 @@ export function matchesPage(scope,url){
 
 export const unassigned='查询仅用于筛选。请按目标页精确过滤后重新导出，填写日期、市场、设备和完整网址或路径，再判断是否改稿。'
 export const rowLimit='查询表恰有 1,000 行，可能已达导出上限。请核对筛选范围，不要把可见行当作全量。'
+export const queryLimitNote='原始查询表达到 1,000 行，明细可能不完整。'
+export const pageLimitNote='原始页面表达到 1,000 行，明细可能不完整。'
+export const omittedNote='{0} 行已在导入时略过，不计入当前筛选。'
+export function coverageNotes({possibleTruncation,coverage},translate=(text,n)=>text.replace('{0}',n)){
+  const notes=[]
+  if(possibleTruncation)notes.push(translate(coverage?queryLimitNote:rowLimit))
+  if(coverage?.listedPages>=1000)notes.push(translate(pageLimitNote))
+  if(coverage?.omitted)notes.push(translate(omittedNote,coverage.omitted))
+  return notes
+}

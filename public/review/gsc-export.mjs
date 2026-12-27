@@ -228,7 +228,7 @@ function displayable(raw,address){
   }catch{return false}
 }
 
-export function summarizeExport(texts){
+export function summarizeExport(texts,{onPages}={}){
   return checked(()=>{
     const {series,totals,pages}=parseExport(texts)
     const listed=[],seen=new Set(),hosts=new Set()
@@ -247,6 +247,9 @@ export function summarizeExport(texts){
     // Without a property identifier, unrelated hosts cannot be joined safely.
     requireValid(hosts.size<=1)
     listed.sort((a,b)=>b.impressions-a.impressions||b.clicks-a.clicks)
+    // Only an active local intake may search the remaining approved URLs.
+    // The serializable summary and growth review keep their top-ten boundary.
+    onPages?.(listed)
     return {kind:totals.url?'page':'site',...totals,days:series.size,listedPages:pages.length,
       ...(pages.length>=1000?{warnings:['pages_export_limit']}:{}),pages:listed.slice(0,10)}
   })

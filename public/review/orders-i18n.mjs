@@ -2,6 +2,36 @@ import {orderTerms as L} from './orders.mjs'
 
 // zh-TW, en, ja, ko, es, fr, de, pt-BR
 export default {
+  [L.unfinished]:[
+    '訂單只接受已結束的自然日，請檢查今天及未來的日期。',
+    'Use completed calendar days for orders. Check for today’s date or future dates.',
+    '注文は終了した日付のみ使用できます。本日以降の日付を確認してください。',
+    '주문은 이미 끝난 날짜만 사용할 수 있습니다. 오늘 또는 미래 날짜가 있는지 확인하세요.',
+    'Usa días completos para los pedidos. Revisa si hay fechas de hoy o futuras.',
+    'Utilisez des jours révolus pour les commandes. Vérifiez les dates du jour et les dates futures.',
+    'Für Bestellungen nur abgeschlossene Kalendertage verwenden. Heutige und künftige Daten prüfen.',
+    'Use dias completos para os pedidos. Verifique se há datas de hoje ou futuras.'
+  ],
+  [L.gap]:[
+    '兩期必須緊鄰分隔日。前期截至前一天，後期從次日開始。',
+    'The first period must end the day before the cutoff and the second must start the day after.',
+    '前期間は基準日の前日まで、後期間は翌日からにしてください。',
+    '이전 기간은 기준일 전날에 끝나고 다음 기간은 그 다음 날에 시작해야 합니다.',
+    'El primer periodo debe terminar el día anterior al corte y el segundo empezar al día siguiente.',
+    'La première période doit finir la veille de la date de référence et la seconde commencer le lendemain.',
+    'Der erste Zeitraum muss am Vortag des Stichtags enden und der zweite am Folgetag beginnen.',
+    'O primeiro período deve terminar na véspera da data de corte e o segundo começar no dia seguinte.'
+  ],
+  [L.collapse]:[
+    '歸因訂單驟降。請立即核對追蹤、付款與結帳、庫存及歸因設定，再判斷原因。',
+    'Attributed orders fell sharply. Check tracking, payments and checkout, stock and attribution settings immediately before drawing conclusions.',
+    '帰属注文が急減しました。原因を判断する前に、計測、決済・購入手続き、在庫、アトリビューション設定をすぐに確認してください。',
+    '기여 주문이 급감했습니다. 원인을 판단하기 전에 추적, 결제, 재고, 기여 설정을 즉시 확인하세요.',
+    'Caída brusca de pedidos atribuidos. Revisa de inmediato el seguimiento, el pago, el proceso de compra, el inventario y la atribución.',
+    'Chute des commandes attribuées. Vérifiez immédiatement le suivi, le paiement, le parcours de commande, les stocks et les paramètres d’attribution.',
+    'Zugeordnete Bestellungen stark gesunken. Sofort Tracking, Zahlung, Bestellablauf, Bestand und Zuordnung prüfen.',
+    'Queda brusca dos pedidos atribuídos. Verifique agora o rastreamento, o pagamento, a finalização da compra, o estoque e a atribuição.'
+  ],
   [L.fields]:[
     '訂單表只接受彙總欄位，請檢查欄名與格式。',
     'Only aggregate order columns are supported. Check the headers and format.',

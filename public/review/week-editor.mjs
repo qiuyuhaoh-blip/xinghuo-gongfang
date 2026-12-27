@@ -2,7 +2,7 @@
 // No browser storage or network. The pasted answer never enters tracking JSON.
 import {esc as e} from '../grimoire.mjs'
 import {t} from '../i18n.mjs'
-import {normalizeCitationURL} from '../citation-evidence.mjs'
+import {normalizeCitationURL,unresolvedSource,pendingDestination} from '../citation-evidence.mjs'
 import {clean,day,requireValid as check,target} from './input.mjs'
 import {readTracking} from './tracking.mjs'
 
@@ -76,16 +76,21 @@ export function weekChoices(raw,selected=resumeWeek(raw)){
 
 function source(value){
   const url=new URL(normalizeCitationURL(clean(value,2000)))
+  if(unresolvedSource(url))throw Error(pendingDestination)
   target(url.origin+url.pathname)
   for(const key of url.searchParams.keys())check(/^(?:variant|size|color|colour|sku|lang|page)$/i.test(key))
   return url.href
 }
+// A URL in the visible label of a Markdown link is never evidence of
+// the destination. Remove the label only, keeping balanced path parentheses.
+const markdownLabel=/\[([^\[\]\n]*)\]\s*\(/gu
 function answerLinks(text){
-  const matches=text.matchAll(/https?:\/\/[^\s<>"\x60\[\]，。；！？、「」【】（）]+/giu)
+  text=text.replace(markdownLabel,'[](')
+  const matches=text.matchAll(/https?:\/\/[^\s<>"\x60\[\]，。；！？、「」【】（）«»“”]+/giu)
   return Array.from(matches,match=>{
     let value=match[0].replace(/[.,;:!?'"’”]+$/u,'')
-    const before=text.slice(Math.max(0,match.index-4),match.index)
-    const wrap=before.match(/(\*{1,3}|_{1,3}|~~)$/u)?.[1]
+    const before=text.slice(Math.max(0,match.index-8),match.index)
+    const wrap=before.match(/(\*{1,3}|_{1,3}|~~)\(?$/u)?.[1]
     if(wrap&&value.endsWith(wrap))value=value.slice(0,-wrap.length)
     // Only strip emphasis paired with an opener, or past a Markdown
     // destination's closing parenthesis. Bare URLs may end in a literal *.
@@ -215,7 +220,10 @@ function reviewLinks(card,q){
   list.replaceChildren()
   at(card,'note').textContent=''
   try{
-    const urls=weekSources(at(card,'status').value,at(card,'input').value)
+    const mode=at(card,'status').value,text=at(card,'input').value
+    const urls=weekSources(mode,text)
+    if(mode==='answer'&&Array.from(text.matchAll(markdownLabel)).some(m=>/https?:\/\//iu.test(m[1])))
+      at(card,'note').textContent=t('链接文字也包含网址。只提取了链接的实际去向，请核对原文。')
     const page=target(q.url),site=new URL(page).origin
     list.innerHTML=`<small>${x('请与完整来源逐条核对。多余或缺失的链接请修改后重新提取。')}</small>`+
       urls.map(url=>{
@@ -223,7 +231,7 @@ function reviewLinks(card,q){
         return `<label class="wkCheck"><input type="checkbox" data-week-verified value="${e(url)}"><span><b>${x(match)}</b> ${e(url)}</span></label>`
       }).join('')
     at(card,'issue').textContent=''
-  }catch{at(card,'issue').textContent=t('未能提取。请核对完整的 http(s) 网址并移除私密参数。')}
+  }catch(error){at(card,'issue').textContent=t(error.message===pendingDestination?pendingDestination:'未能提取。请核对完整的 http(s) 网址并移除私密参数。')}
 }
 
 function readCards(host,raw,start){

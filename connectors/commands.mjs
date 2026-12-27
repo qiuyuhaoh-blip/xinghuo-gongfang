@@ -40,7 +40,7 @@ export function readDirectory(path){
       const base=dailyOrderContext(daily)
       return mergeSources(base,[dailyOrders(daily,base)])
     }
-    const input=decodeInput(config)
+    let input=decodeInput(config)
     const tables=[]
     for(const key of ['search','orders','geo']){
       const csv=optional(root,key+'.csv')
@@ -51,6 +51,7 @@ export function readDirectory(path){
     }
     if(daily!=null){
       requireValid(!Object.hasOwn(input,'orders')&&!tables.some(t=>t.kind==='orders'))
+      if(input.cutoffSource==='historical')input=dailyOrderContext(daily,input)
       tables.push(dailyOrders(daily,input))
     }
     const files=['Filters.csv','Chart.csv','Pages.csv'].map(name=>optional(root,name))

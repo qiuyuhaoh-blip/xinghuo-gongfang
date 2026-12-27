@@ -71,7 +71,8 @@ function focusQuery(q,url,brand){
   if(q?.pageMatch!==true||!q.focus||q.band==='duplicate'||q.business?.blocked||
      !safeScope(q.scope,url,brand)||!label(q.focus.query,brand,160))return null
   const {query,clicks,impressions,position}=q.focus
-  return {scope:q.scope,query,clicks,impressions,position,...(q.possibleTruncation?{possibleTruncation:true}:{})}
+  return {scope:q.scope,query,clicks,impressions,position,...(q.possibleTruncation?{possibleTruncation:true}:{}),
+    ...(q.coverage?{coverage:{...q.coverage}}:{})}
 }
 function shopping(j,url,brand){
   if(!j||!safeScope(j.scope,url,brand,j.kind==='group'))return null
@@ -99,14 +100,20 @@ function checked(item){
   const fields=['format','hasHead','gate','h1','missingAlt','invalidJsonLd']
   const legacy=!Object.hasOwn(page,'signatures')
   if(!legacy){
-    ensure(validSignatures(page.signatures)&&(page.signatures.version===1||page.hasHead))
+    ensure(validSignatures(page.signatures)&&(page.signatures.version===1||[2,4].includes(page.signatures.version)===page.hasHead))
     fields.push('signatures')
   }
   exact(page,fields)
   ensure(['HTML','Markdown','纯文本'].includes(page.format)&&typeof page.hasHead==='boolean'&&
     [null,'noindex','canonical'].includes(page.gate)&&[page.h1,page.missingAlt,page.invalidJsonLd].every(natural))
   if(q!==null){
-    exact(q,['scope','query','clicks','impressions','position',...(q.possibleTruncation===true?['possibleTruncation']:[])])
+    exact(q,['scope','query','clicks','impressions','position',...(q.possibleTruncation===true?['possibleTruncation']:[]),...(q.coverage?['coverage']:[])])
+    if(q.coverage){
+      exact(q.coverage,['sourceRows','omitted','listedPages'])
+      const {sourceRows,omitted,listedPages}=q.coverage
+      ensure([sourceRows,omitted,listedPages].every(n=>natural(n)&&n<=25000)&&
+        listedPages>0&&sourceRows>omitted&&(sourceRows>=1000)===(q.possibleTruncation===true))
+    }
     ensure(label(q.query,null,160)&&safeScope(q.scope,url,null,false,legacy)&&natural(q.clicks)&&natural(q.impressions)&&
       q.impressions>0&&q.clicks<=q.impressions&&(q.position===null||Number.isFinite(q.position)&&q.position>0))
   }
@@ -155,7 +162,7 @@ export function forgetItem(storage,key){
 function queryMetrics(q){
   if(!q)return null
   const {scope,query,clicks,impressions,position}=q
-  return {scope,pageMatch:true,possibleTruncation:q.possibleTruncation===true,focus:{query,clicks,impressions,position,ctr:clicks/impressions}}
+  return {scope,pageMatch:true,coverage:q.coverage,possibleTruncation:q.possibleTruncation===true,focus:{query,clicks,impressions,position,ctr:clicks/impressions}}
 }
 export function reviewSaved(saved,report){
   try{

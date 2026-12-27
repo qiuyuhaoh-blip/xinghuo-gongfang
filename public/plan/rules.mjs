@@ -144,6 +144,9 @@ function shoppingTest(p,t){
   const evidence=join(clip(p.h1[0]||p.title),t('正文路径匹配 · 商品 {0} · 集合 {1}',links.products,links.collections))
   // Trigger a test only when conventional store routes are observable.
   // Twelve is a review heuristic, never a sales or ranking threshold.
+  if(links.type==='collection'&&links.products>=12&&links.beforeProducts)return [
+    task(t,'measure_choice',42,'核对已有选购入口',join(evidence,t('商品前的分类链接')+' '+links.beforeProducts),
+      '先检查已有入口是否可见，再按设备比较入口点击、商品浏览和加购占比。',compareSales)]
   if(links.type==='collection'&&links.products>=12)return [
     task(t,'collection_choice',42,'测试集合页选购入口',evidence,
       '在列表前测试一个按用途选购的入口。保持商品和价格不变，分设备比较商品浏览和加购占比。',compareSales,
@@ -191,6 +194,13 @@ export function candidates(report,t,gate,blocked,locked){
   const incorrect=c?.reviewRows.incorrect.filter(row=>!product?.reviewRows.includes(row))
   if(incorrect?.length)list.push(citationCheck(report,t,incorrect))
   if(!blocked&&status==='review'){
+    const purchase=facts.answer?.purchase
+    if(!locked&&purchase?.unresolved.includes('availability')){
+      const o=purchase.offer
+      list.push(task(t,'verify_stock',18,'款式与实时库存',
+        o?join('JSON-LD',clip(o.name),clip(o.color),clip(o.size),clip(o.stock)):t('请指定唯一款式后再核对。'),
+        '核对所选款式、购买按钮和当前库存。信息不一致时暂停推荐。',comparePage))
+    }
     if(j)list.push(journeyCheck(j,t))
     else if(o)list.push(task(t,'goal_path',o.sessions&&o.convertingSessions===0?27:78,'站内转化',
       join(o.goal,o.sessions?t(labels.convertingSessions)+' '+o.convertingSessions+' / '+o.sessions:t(labels.sessions)+' 0'),

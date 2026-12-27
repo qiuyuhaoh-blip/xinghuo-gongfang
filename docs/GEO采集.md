@@ -55,7 +55,14 @@ node connectors/geo-collect.mjs --file "$PRIVATE_DIR/response.json" --prompt lam
 node connectors/geo-collect.mjs --stdin --question "How should I position a reading lamp to reduce glare on a page?" < "$PRIVATE_DIR/response.json"
 ```
 
-选择「导入回答 JSON」后也能读取转换后的 `geo.input.json`。多次采样时，按原问题分组，合并相同问题下的 `observations` 数组，每批最多 100 条。保留独立请求的原始编号，避免把重复导入当成新实验。若目标是改动前后复盘，请在本机把这些记录放入[增长复盘](增长复盘.md)的 `geo` 数组，并补齐 `url`、`question`、`changedAt`。复盘对同一条件下同一天内容和来源相同的回答只计一次。
+选择「导入回答 JSON」后也能读取转换后的 `geo.input.json`。多次采样时，按原问题分组，合并相同问题下的 `observations` 数组，每批最多 100 条。保留独立请求的原始编号，避免把重复导入当成新实验。若目标是改动前后复盘，请在本机把这些记录放入[增长复盘](增长复盘.md)的 `geo` 数组，并补齐 `url`、`question`、`changedAt`。确认本机日期正确。采样日不能晚于本机今天。
+
+### 同一轮的两个分母
+
+- `cited / valid` 按回答采集次数计。相同条件下，同日同编号的记录只计一次。独立在线采集须保留不同的原始编号。没有编号时，相同正文和相同来源的副本只计一次。不要给同一次回答编造编号。
+- `distinctAnswers.cited / distinctAnswers.valid` 按不同正文计。归并空白、大小写、常用强调标记和数字脚注后，相同正文只计一次，只要其中一次引用了目标页就算命中。`mixed` 表示同一正文有时命中、有时没有命中的正文种数。
+- 例如，十次有独立编号的采集中，九次给出同一段文字并引用目标页，一次给出另一段文字且不引用。两项分别是 9/10 和 1/2。它们来自同一轮，没有发生引用率下跌。重复正文不支持独立性假设。
+- 已识别的中转网址（例如 Gemini 的 grounding-api-redirect）无法证明最终页面。来源面板中含此类地址时，该回答按来源未核实处理，先在本机确认最终网址再重新分析。工坊不会打开中转链接。每周粘贴 Markdown 回答时，核对实际链接去向，显示文字中的网址不计入来源。
 
 ## 真实回答如何计数
 

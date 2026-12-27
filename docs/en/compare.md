@@ -2,6 +2,8 @@
 
 # Compare two checks
 
+Starting with 8.3, new baselines also compare H2–H6, link destinations and parsed JSON-LD offer price and availability. Raw markup is not saved on the shelf. Older snapshots lack some fields. Refresh the baseline before treating them as comparable. Confirm the selected variant and current stock on the actual page. A matching signature only describes the fields examined.
+
 **Comparison scope**　For the same page, full HTML allows comparison of the title, meta description, canonical URL, robots directives, body paragraphs, H1 and image alt text. A saved baseline detects changes. Supply both raw inputs to see the actual edits. Keep exported excerpts private. Check rendering, HTTP headers, styles and image pixels separately. Page-level query comparisons require a verifiable period, market, device and page filter.
 
 [User guide](README.md) · [Prepare inputs](search.md) · [Agent instructions](agents.md)

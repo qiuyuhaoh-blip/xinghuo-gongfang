@@ -1,3 +1,4 @@
+import {purchaseLines} from './purchase-evidence.mjs'
 import {actionLines} from './plan/markdown.mjs'
 import {buildPlan} from './plan/index.mjs'
 import {panels,rules} from './diagnostics.mjs'
@@ -56,6 +57,9 @@ export function workflowDirectory(){
   }
   return {schemaVersion:1,usesModel:false,workflows:definitions,
     commands:{
+      flow:{entry:'guild.mjs',network:false,required:['flow','<workflow>','--stdin','--json'],input:'workflow input object',output:'status, facts, actions, next',demo:['flow','search','--sample','--json']},
+      compare:{entry:'guild.mjs',network:false,required:['compare','<workflow>','--stdin','--json'],input:'{before, after} workflow inputs',output:'sections and comparability',demo:['compare','search','--sample','--json']},
+      batch:{entry:'guild.mjs',network:false,required:['batch','--stdin','--json'],input:'[{id, workflow, input}]',output:'items',demo:['batch','--sample','--json']},
       gsc:{entry:'guild.mjs',required:['gsc','--stdin','--json'],modes:['--intake','--recent','--changed-at YYYY-MM-DD'],input:'Search Console Web CSV ZIP',output:'summary or proposal.input',network:false},
       shop:{entry:'guild.mjs',required:['shop','--stdin','--json'],input:'aggregate checkout or any-click sales CSV',output:'daily measures',network:false},
       track:{entry:'guild.mjs',required:['track','--json'],source:['--stdin','--sample'],input:'tracking plan JSON',output:'rounds and review windows',network:false,demo:['track','--sample','--json']},
@@ -149,7 +153,8 @@ function render(report,input){
       if(p.issues.length)lines.push('### '+t('需要核实'),list(p.issues))
       for(const change of p.changes)lines.push('### '+change.field+' · '+t('差异稿 · 待复核'),item('原值',change.before||t('空')),item('建议',change.after),item('依据',change.basis))
     }
-    if(s.id==='answer'&&a?.source)lines.push(t('原文第 {0} 段',a.source.paragraph)+'　“'+md(a.source.excerpt)+'”')
+    if(s.id==='answer')lines.push(...purchaseLines(a?.purchase,md,t))
+    if(s.id==='answer'&&a?.source&&!a.purchase?.unresolved.includes('availability'))lines.push(t('原文第 {0} 段',a.source.paragraph)+'　“'+md(a.source.excerpt)+'”')
     if(s.id==='citations'&&c?.valid){
       if(c.brand)lines.push(item('品牌词',c.brand)+' · '+t(c.questionType==='branded'?'带品牌问题':'无品牌问题'))
       for(const g of c.groups){

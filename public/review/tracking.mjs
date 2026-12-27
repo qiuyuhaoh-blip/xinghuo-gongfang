@@ -1,4 +1,4 @@
-import {normalizeCitationURL} from '../citation-evidence.mjs'
+import {normalizeCitationURL,unresolvedSource} from '../citation-evidence.mjs'
 // A file is one fixed panel of questions and two independently scoped reports.
 // Source URLs and evidence identifiers are consumed locally and never exported.
 import {clean,day,requireValid as check,target} from './input.mjs'
@@ -63,6 +63,7 @@ function observations(round,site,panel,proofs,asOf){
       target(path)
       return normalized
     })
+    if(urls.some(unresolvedSource))continue
     const q=panel.get(id)
     checked++
     q.checked++

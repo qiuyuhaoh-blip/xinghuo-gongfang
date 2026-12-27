@@ -38,6 +38,11 @@ export function evidence(input){
     ${key==='orders'?`<small>${x('导入每日汇总，自动计算前后各 28 天。')}</small>`:''}
     </div>`).join('')}</div>`
 }
+export function cutoffHint(input){
+  return input.changedAt&&input.cutoffSource!=='historical'
+    ?t('已固定分隔日。清空日期可恢复自动分期。')
+    :t('重新导入日表时，自动日期随数据更新。手动填写可固定日期。')
+}
 export function reviewForm(input,ctx,form){
   return `<div id="rv-plans"></div>
     <section id="rv-gsc" class="wfPaper"></section>
@@ -47,6 +52,7 @@ export function reviewForm(input,ctx,form){
       <div class="row spread"><h2>01　${x('确定改动')}</h2>${btn('reset','清空本次材料','link')}</div>
       ${field('url','目标网址',input.url,'url','https://example.org/guide')}
       ${field('changedAt','分隔日期',input.changedAt,'date')}
+      <small id="rv-cutoff-mode" role="status">${e(cutoffHint(input))}</small>
       <div id="rv-calendar">${calendarHTML(input.changedAt)}</div>
       <small>${x('按同一页面、市场和设备取两段等长数据，排除分隔日。')}</small>
       <details class="wfMore" ${input.geo?.length?'open':''}><summary>GEO · ${x('固定问题')}</summary>

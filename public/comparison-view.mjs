@@ -1,6 +1,6 @@
 import {t,locale} from './i18n.mjs'
-import {unassigned,rowLimit} from './evidence-scope.mjs'
-import {smallSampleNote} from './citation-evidence.mjs'
+import {unassigned,coverageNotes} from './evidence-scope.mjs'
+import {smallSampleNote,distinctLabel,repeatedAnswerNote} from './citation-evidence.mjs'
 
 import {journeyLabels,journeyReasons,journeyNotes} from './journey.mjs'
 import {followUps,labels as outcomeLabels,reasons as outcomeReasons} from './i18n-outcomes.mjs'
@@ -17,6 +17,7 @@ const reasons={
 }
 const labels={
   ...journeyLabels,...outcomeLabels,bodyText:'正文段落',h1Text:'H1 文本',altText:'图片替代文本',
+  sectionTitles:'H2–H6 标题',destinations:'链接目标',prices:'JSON-LD · 价格',availability:'JSON-LD · 库存',
   page:'页面诊断',queries:'查询筛选',citations:'引用核对',title:'页面标题',description:'摘要描述',
   canonical:'规范网址',robots:'robots',h1:'H1',missingAlt:'缺少 alt 的图片',invalidJsonLd:'无效 JSON-LD',
   clicks:'点击',impressions:'展示',position:'平均排名',ctr:'点击率',cited:'引用目标页',mentioned:'品牌提及',
@@ -28,8 +29,19 @@ export const limits='以下变化仅描述两次观测，不能证明改动带�
 function contextLines(info){
   if(info.kind)return [t(info.kind==='group'?journeyLabels.groupScope:journeyLabels.pageScope),info.beforeScope+' → '+info.afterScope,...(info.lowSample?[t(journeyNotes.sparse)]:[])]
   if(info.goal)return [info.goal,info.beforeScope+' → '+info.afterScope]
-  if(info.query)return [info.query,info.beforeScope+' → '+info.afterScope,...(info.possibleTruncation?[t(rowLimit)]:[])]
-  if(info.question)return [info.question,[info.engine,info.region,info.mode].join(' · '),info.beforeDate+' → '+info.afterDate,...(info.smallSample?[t(smallSampleNote)]:[])]
+  if(info.query){
+    const scopes=[info.beforeScope,info.afterScope]
+    const notes=info.coverage?info.coverage.flatMap((entry,i)=>coverageNotes(entry,t).map(note=>scopes[i]+' · '+note)):coverageNotes(info,t)
+    return [info.query,scopes.join(' → '),...notes]
+  }
+  if(info.question){
+    const notes=[info.question,[info.engine,info.region,info.mode].join(' · '),info.beforeDate+' → '+info.afterDate]
+    const ratio=r=>r.cited+' / '+r.valid
+    if(info.beforeDistinct&&info.afterDistinct)notes.push(t(distinctLabel)+' '+ratio(info.beforeDistinct)+' → '+ratio(info.afterDistinct))
+    if(info.smallSample)notes.push(t(smallSampleNote))
+    if(info.repeatedAnswers)notes.push(t(repeatedAnswerNote))
+    return notes
+  }
   const notes=[]
   if(info.beforeGate||info.afterGate)notes.push((info.beforeGate||'—')+' → '+(info.afterGate||'—'))
   if(info.countsOnly)notes.push(t('旧基线只有计数，无法判断文字是否变化。保存新基线即可在下次复查文字。'))

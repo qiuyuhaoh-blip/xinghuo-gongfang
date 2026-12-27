@@ -14,13 +14,11 @@ Data scope　2026-01-01..2026-01-28 &#124; demo &#124; mobile &#124; /guides/rea
 
 ## Priority
 
-Compare the proposed edit with the original. Check that it fits the page before adopting it.
+Confirm which page appears for this query, then check its title and snippet against the search results.
 
 ## Query opportunities · Review the search snippet
 
 Start with queries that have at least 50 impressions, an average position of 10 or better and a CTR of 1% or less. These adjustable thresholds only filter the results.
-
-Confirm which page appears for this query, then check its title and snippet against the search results.
 
 ## Citation details
 
@@ -28,6 +26,7 @@ Counts are per answer. An answer can cite more than one type of source.
 
 - Example engine · 2026-01-29 · US · Search — Target page cited 1/2 · Other pages on this host 0/2 · External sources 1/2 · No citations confirmed 0/2
 - Target page cited 1 / 2
+- Distinct answer texts citing the page at least once 1 / 2
 - Treat groups with fewer than 10 valid answers as individual examples. Repeat on several days under the same conditions.
 - Source other.example · Without the target 1 · Cited together 0 · Answer rows 2
 - Check whether the source is a competitor. Identify the criteria it covers and the evidence missing from your page.

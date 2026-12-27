@@ -36,6 +36,7 @@ export function mountDraft(host,id,state,restore){
   const changed=event=>{
     if(!enabled.has(id)||panel.contains(event.target)||!event.target.matches('[data-panel],[data-field],[data-ob]'))return
     pending=true
+    note.textContent=t('草稿尚未保存')
     clearTimeout(delay)
     delay=setTimeout(save,400)
   }

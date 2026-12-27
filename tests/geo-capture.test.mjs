@@ -77,7 +77,10 @@ test('only explicit confirmation exports original material for this topic, usabl
     stdin:Readable.from([body]),stdout:line=>output.push(JSON.parse(line)),stderr:assert.fail,port:-1
   })
   assert.equal(code,0)
-  assert.equal(output[0].sections.geo.groups[0].delta.citedRate,1)
+  const [group]=output[0].sections.geo.groups
+  assert.equal(group.delta,null)
+  assert.deepEqual([group.before.cited,group.after.cited],[0,1])
+  assert.equal(group.rateComparisonAllowed,false)
   assert.ok(!JSON.stringify(output).includes(draft.answer))
 })
 

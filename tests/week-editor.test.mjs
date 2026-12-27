@@ -88,6 +88,21 @@ test('a missing answer, incomplete panel and verified absence of citations remai
   assert.throws(()=>mergeWeek(example(),{...week,answers:[{...none,proof:'proof-1'}]}))
 })
 
+test('only Markdown destinations count, including wrapped, quoted and balanced links',()=>{
+  const raw=example(),target=raw.questions[0].url,other='https://other.example/item'
+  const text='['+target+']('+other+')'
+  const answer=weekAnswer('a',{mode:'answer',text,proof:'actual-link',verified:[other]})
+  const round=analyze(mergeWeek(raw,{...week,answers:[answer]}))
+  assert.deepEqual([round.checked,round.cited,round.exact],[1,0,0])
+  assert.deepEqual(weekSources('answer','**('+target+')**。 «'+other+'»'),[target,other])
+  assert.deepEqual(weekSources('answer','**['+other+']('+target+'_(a))**'),[target+'_(a)'])
+  assert.throws(()=>weekSources('answer','['+target+'](mailto:invalid-recipient)'))
+  const opaque='https://vertexaisearch.cloud.google.com/grounding-api-redirect/synthetic'
+  assert.throws(()=>weekSources('answer',opaque),/中转链接/)
+  const partial=analyze(mergeWeek(raw,{...week,answers:[{id:'a',proof:'opaque',sources:[opaque]}]}))
+  assert.deepEqual([partial.evidence,partial.checked,partial.exact],['partial',0,0])
+})
+
 test('sources require positive review after extraction and after editing, never silently empty',()=>{
   const text='Text only for this review. [Guide](https://desk.example/guide?utm_campaign=demo#desk) '+
     'https://desk.example/guide, https://desk.example/guide?variant=red&gclid=ad. '+

@@ -78,10 +78,15 @@ export function mountReconcile(host,download){
       }
       const r=reconcilePage(payload)
       requireMatch(demo===r.sample,badFiles)
+      const warning=r.sessionCheck==='mismatch'?t('日表与 GA4 有 {0} 天的会话数不同。请先核对统计范围。',r.sessionMismatchDays):
+        r.sessionCheck==='incomplete'?t('日表会话数据不全，无法核对。'):''
+      const revenue=r.orderRevenue==null?t('未测'):r.orderRevenue+' '+r.currency
       out.innerHTML=`<div class="v8SourceResult"><strong>${demo?x('模拟数据')+' · ':''}${e(r.url)}</strong>
       <small>${r.start} – ${r.end} · ${e(r.zone)} · ${e(r.attribution)}</small>
       <div class="v8SourceMetrics">${[['查询表点击',r.clicks],['会话数',r.sessions],['购买事件',r.purchases],['归因订单',r.orders]].map(([key,value])=>
         `<span>${key==='会话数'||key==='购买事件'?'GA4 · ':''}${x(key)}<b>${value}</b></span>`).join('')}</div>
+      <small>${x('订单日表')} · ${x('落地会话')} ${e(r.orderSessions??t('未测'))} · ${x('归因收入')} ${e(revenue)}</small>
+      ${warning?'<p class="rvWarning">'+e(warning)+'</p>':''}
       <small>${x('搜索点击、自然搜索会话和归因订单口径不同，不能归给单个词或回答。')}</small></div>`
     }catch(error){
       if(turn===revision&&root.isConnected)out.textContent=t([scope,coverage,badOrders,badFiles].includes(error.message)?error.message:badFiles)

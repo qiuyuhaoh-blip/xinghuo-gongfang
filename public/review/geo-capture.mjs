@@ -4,6 +4,7 @@ import {esc as e} from '../grimoire.mjs'
 import {t} from '../i18n.mjs'
 import {target,validateInput,invalid,requireValid} from './input.mjs'
 import {reviewGeo} from './geo.mjs'
+import {unresolvedSource,pendingDestination} from '../citation-evidence.mjs'
 import {describeIssue} from './issues.mjs'
 
 const consent='我已移除私人信息，确认下载含问题、回答原文和来源网址的文件。'
@@ -129,11 +130,14 @@ function record(row,index){
   const urls=Array.isArray(row.citations)?row.citations:
     /^(?:none|\[\s*\])$/iu.test(raw)?[]:raw?raw.split('|'):null
   const panel=urls==null?'unknown':urls.length?'urls':'none'
+  const unresolved=urls?.some(value=>{
+    try{return unresolvedSource(value)}catch{return false}
+  })
   const accuracy=String(row.correct??'').trim().toLowerCase()
   const facts=['true','false'].includes(accuracy)?accuracy:''
   const meta=[index+1,row.date,row.engine,row.region,row.mode].map(e).join(' · ')
   return `<div class="capRecord"><details>
-    <summary>${meta}<small>${x(panelLabels[panel])} · ${x(factLabels[facts])}</small></summary>
+    <summary>${meta}<small>${x(unresolved?pendingDestination:panelLabels[panel])} · ${x(factLabels[facts])}</small></summary>
     <strong>${e(row.question)}</strong><p>${e(row.answer)}</p>
     ${urls?.length?`<ul>${urls.map(url=>`<li>${e(url)}</li>`).join('')}</ul>`:''}
   </details>

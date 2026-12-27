@@ -49,6 +49,21 @@ function scopeFields(options,kind){
 }
 const siteOnly=value=>/^(?:all|site|whole site|全站)$/iu.test(value)
 const metadata=['start','end','market','device','path']
+const coverageColumns=['exportQueries','exportOmitted','exportPages']
+
+// Transport only counts alongside the scope. Re-check all copies so a partial
+// edit, an appended export or a filtered table cannot silently reset coverage.
+function coverageOf({columns,records}){
+  if(!coverageColumns.some(k=>columns.includes(k)))return null
+  const [sourceRows,omitted,listedPages]=coverageColumns.map(k=>{
+    const value=records[0][k]
+    check(typeof value==='string'&&/^(?:0|[1-9]\d{0,4})$/.test(value)&&
+      Number(value)<=25000&&records.every(row=>row[k]===value),'queries')
+    return Number(value)
+  })
+  check(listedPages>0&&sourceRows===records.length+omitted,'queries')
+  return {sourceRows,omitted,listedPages}
+}
 
 // The free-text input also accepts native exports with up to eight preamble
 // lines. When a table carries scope or sample columns, use the same strict
@@ -65,7 +80,7 @@ function structuredTable(text){
       try{headers=parseCSV(line,delimiter)[0]}catch{continue}
       const match=headers&&matchColumns(headers)
       if(match?.kind!=='gsc')continue
-      if(!match.columns.some(k=>k==='sample'||metadata.includes(k)))return null
+      if(!match.columns.some(k=>k==='sample'||metadata.includes(k)||coverageColumns.includes(k)))return null
       return readTable(body.slice(lines.slice(0,index).join('\n').length+(index?1:0)))
     }
   }
@@ -76,6 +91,8 @@ export function pastedQueries(text,scope,url){
   const table=structuredTable(text)
   if(!table)return null
   const {sample,columns,records}=table
+  const queryCoverage=coverageOf(table)
+  const result=scope=>({sample,scope,...(queryCoverage?{queryCoverage}:{})})
   const supplied=queryPeriod(scope)?scopeFields({scope},'gsc').values:{}
   const values={...supplied}
   for(const key of metadata){
@@ -87,18 +104,18 @@ export function pastedQueries(text,scope,url){
       values.path='all'
       continue
     }
-    if(key==='path'&&!cell)return {sample,scope:''}
+    if(key==='path'&&!cell)return result('')
     if(!cell)continue
     if(supplied[key]&&cell!==supplied[key]){
       if(key!=='path'||!matchesPage(scope,url)||!matchesPage(scope.replace(/[^|]+$/u,()=>cell),url))
-        return {sample,scope:''}
+        return result('')
     }
     values[key]=cell
   }
   const {start,end,market,device,path}=values
   const effective=metadata.every(key=>values[key])?[start+'..'+end,market,device,path].join(' | '):''
   check(effective.length<=450,'scope')
-  return {sample,scope:effective}
+  return result(effective)
 }
 
 function scoped(table,options,workflow){
@@ -147,7 +164,9 @@ const total=(rows,key)=>{
 function search(table,selected,scope){
   // Retain explicit provenance in the editable table as well as the scope
   // field. Editing one control must not reassign a site export to a page.
-  const cols=['query','clicks','impressions','position',...metadata,'sample'].filter(key=>table.columns.includes(key))
+  const queryCoverage=coverageOf(table)
+  if(queryCoverage)check(selected.length===table.records.length,'page')
+  const cols=['query','clicks','impressions','position',...metadata,...coverageColumns,'sample'].filter(key=>table.columns.includes(key))
   const validated=scopeFields({scope},'gsc').values
   // Keep localized numeric headers. The canonical CSV format lets queryRows
   // retain the export's original grouping and decimal conventions.
@@ -166,7 +185,7 @@ function search(table,selected,scope){
   for(const r of rows){
     check(r.query&&r.query.length<=450&&r.clicks!==null&&r.impressions!==null&&r.clicks<=r.impressions,'queries')
   }
-  return {patch:{gsc,scope},summary:{scope,...(table.normalized?{normalized:table.normalized}:{}),...(collisions?{collisions}:{}),clicks:total(rows,'clicks'),impressions:total(rows,'impressions')}}
+  return {patch:{gsc,scope},summary:{scope,...(queryCoverage?{queryCoverage}:{}),...(table.normalized?{normalized:table.normalized}:{}),...(collisions?{collisions}:{}),clicks:total(rows,'clicks'),impressions:total(rows,'impressions')}}
 }
 
 function sessionCount(value){

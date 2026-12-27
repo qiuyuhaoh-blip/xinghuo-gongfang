@@ -7,6 +7,7 @@ import {dailySummary} from './daily-orders.mjs'
 import {day} from './input.mjs'
 
 const labels={
+  inspect_collapse:L.collapse,
   verify_scope:L.scope,
   split_groups:L.split,
   check_value:L.revenueDrop,
@@ -52,6 +53,7 @@ function sameFilters(orders,search){
 }
 function orderChoice(group,daily){
   const {delta,lowSample}=group
+  if(group.orderCliff)return 'inspect_collapse'
   if(lowSample)return 'collect_more'
   if(delta.revenue<0&&delta.orders>0)return 'check_value'
   if(delta.orders<0)return 'audit_sales'
@@ -81,6 +83,8 @@ export function outcomeDecision({sections,cutoffSource,orderRows}){
   if(search?.delta.impressions>0&&search.delta.clicks<=0)flags.push('search_gap')
   if(orders){
     const {before,after,delta}=orders
+    if(orders.orderCliff)flags.push('order_cliff')
+    if(daily?.excluded.after)flags.push('excluded_tail')
     if(orders.lowSample)flags.push('low_sample')
     if(delta.orders<0)flags.push('decline')
     if(delta.revenue<0)flags.push('value_drop')
@@ -145,8 +149,13 @@ function describe(report){
   const periods=group?windows(group).map(pair=>pair.join(' – ')):[]
   const keys=orders?['orders','revenue','sessions','conversionRate']:['clicks','impressions','ctr','position']
   const metrics=group?keys.map(k=>metric(group,k)):[]
-  const notes=flags.filter(code=>notices[code]).map(code=>t(notices[code]))
+  const notes=flags.filter(code=>notices[code]).map(code=>
+    t(code==='low_sample'&&orders?.orderCliff?'样本较小，暂不推断趋势。':notices[code]))
   if(daily){
+    for(const edge of [daily.excluded?.before,daily.excluded?.after]){
+      if(edge)notes.unshift(t('未计入窗口的记录共 {0} 天（{1} 至 {2}）。',edge.days,edge.first,edge.last))
+    }
+    if(daily.excluded?.pivot)notes.push(t('分隔日 {0} 的记录未计入。',report.changedAt))
     for(const w of [daily.before,daily.after]){
       if(w.peakShare>=0.5)notes.push(t('{0} 当天占该期订单的 {1}，请核实是否有短期活动。',w.peakDate,
         number(w.peakShare,{style:'percent',maximumFractionDigits:1})))
@@ -202,7 +211,8 @@ export function outcomeHTML(report){
     (periods.length?'<div class="rvOutcomeDates">'+e(t('上期'))+' '+e(periods[0])+' → '+e(t('本期'))+' '+e(periods[1])+'</div>':'')+
     (cards?'<dl class="rvOutcomeMetrics">'+cards+'</dl>':'')+
     (decision.daily?weekTable(decision.daily):'')+
-    (notes.length?'<ul>'+notes.map(note=>'<li>'+e(note)+'</li>').join('')+'</ul>':'')+
+    (notes.length?'<ul>'+notes.map((note,i)=>
+      '<li'+(i===0&&decision.daily?.excluded?.after?' class="rvWarning"':'')+'>'+e(note)+'</li>').join('')+'</ul>':'')+
     (gaps?'<small>'+e(t('待补充'))+' · '+e(gaps)+'</small>':'')+
     (when?'<p class="rvOutcomeWhen">'+e(when)+'</p>':'')+
     '<small>'+e(t(L.limits))+'</small></section>'

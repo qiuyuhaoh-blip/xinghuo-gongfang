@@ -111,6 +111,7 @@
     "plan/paths.mjs",
     "plan/rules.mjs",
     "product-facts.mjs",
+    "purchase-evidence.mjs",
     "relics.mjs",
     "review/capture-i18n.mjs",
     "review/connection-i18n.mjs",

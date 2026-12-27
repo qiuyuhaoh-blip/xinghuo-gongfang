@@ -5,7 +5,13 @@ import {inspectSearchZip,mountZip,resetZip,zipIntake} from '../public/desk/zip-i
 import translations from '../public/desk/zip-i18n.mjs'
 import {languages,setLocale,t} from '../public/i18n.mjs'
 import {runWorkflow} from '../public/workflow.mjs'
-import {pastedQueries} from '../public/imports/index.mjs'
+import {pastedQueries,importTable} from '../public/imports/index.mjs'
+import {parseWorkflowInput} from '../public/workflow-input.mjs'
+import {localReport} from '../public/workflow-report.mjs'
+import {runBatch,batchText} from '../public/batch.mjs'
+import {snapshot,reviewSaved} from '../public/desk/history.mjs'
+import {compareInputs} from '../public/comparison.mjs'
+import {comparisonText} from '../public/comparison-view.mjs'
 import {openGSCArchive} from '../public/review/gsc-import.mjs'
 
 const url='https://lighting.example/lamp'
@@ -46,6 +52,7 @@ test('site ZIP separates three measurement scopes and never invents query-to-pag
   assert.equal(result.summary.impressions,20)
   assert.equal(result.summary.listedPages,3)
   assert.equal(result.summary.pages.length,2)
+  assert.equal(result.findPages(url).rows[0].url,url)
   assert.equal(result.queryCount,2)
   assert.deepEqual(result.queries[0],{query:'desk lamp, white',clicks:1,impressions:10,position:4})
   assert.doesNotMatch(JSON.stringify(result),/hidden|Phone|Filter,Value/)
@@ -118,6 +125,72 @@ test('1,000-query export keeps all approved rows but displays only five represen
   assert.equal(result.queries.length,5)
   assert.deepEqual(result.warnings,['queries_export_limit'])
   assert.equal(runWorkflow('queries',result.propose().input).facts.queries.rows,1000)
+})
+
+test('ZIP origin and omissions survive file, workflow, batch, translations and both comparison paths',async()=>{
+  const queries=['Top queries,'+labels,...Array.from({length:1000},(_,i)=>
+    (i<32?'skip'+i+'@example.invalid':'reading lamp '+i)+',1,10,10%,6')].join('\n')
+  const zip=await inspectSearchZip(archive({queries,filters:page}))
+  const source=zip.propose().input
+  const before={...source,page:'# Desk lamps\n\nA lamp with an adjustable arm.'}
+  const after=JSON.parse(JSON.stringify(before).replaceAll('2026-01-01','2026-01-03').replaceAll('2026-01-02','2026-01-04'))
+  const coverage={sourceRows:1000,omitted:32,listedPages:1}
+  assert.doesNotMatch(JSON.stringify(source),/example.invalid/)
+  const {input}=parseWorkflowInput('seo',JSON.stringify(before))
+  const imported=importTable(input.gsc,{workflow:'seo',url})
+  assert.deepEqual(imported.summary.queryCoverage,coverage)
+  assert.equal(imported.patch.gsc,input.gsc)
+  const current=runWorkflow('seo',after)
+  const report=runWorkflow('seo',input),q=report.facts.queries
+  assert.equal(q.rows,968)
+  assert.equal(q.skipped,32)
+  assert.equal(q.possibleTruncation,true)
+  assert.deepEqual(q.coverage,coverage)
+  assert.match(report.markdown,/原始查询表达到 1,000 行/)
+  assert.match(report.markdown,/32 行已在导入时略过/)
+  const batch=runBatch(JSON.stringify([{id:'check',workflow:'seo',input}]))
+  assert.deepEqual(batch.items[0].queries.coverage,coverage)
+  assert.match(batchText(batch),/32 行已在导入时略过/)
+  const snap=snapshot(report)
+  assert.deepEqual(snap.queries.coverage,coverage)
+  for(const comparison of [compareInputs('seo',input,after),reviewSaved(snap,current)]){
+    const context=comparison.sections.queries.context
+    assert.equal(context.possibleTruncation,true)
+    assert.deepEqual(context.coverage[0].coverage,coverage)
+    assert.match(comparisonText(comparison),/32 行已在导入时略过/)
+  }
+  assert.throws(()=>parseWorkflowInput('seo',JSON.stringify({...input,gsc:input.gsc.replace('"32","1"\n','"0","1"\n')})))
+  assert.throws(()=>runWorkflow('seo',{...input,gsc:input.gsc.split('\n').slice(0,-1).join('\n')}))
+  const corrupt=structuredClone(snap)
+  corrupt.queries.coverage.extra='sensitive'
+  assert.equal(reviewSaved(corrupt,current),null)
+  try{
+    setLocale('en')
+    const translated=localReport(report,input)
+    assert.match(translated.markdown,/32 rows were omitted at import/)
+    assert.match(translated.markdown,/original query export reached 1,000/)
+  }finally{setLocale('zh-CN')}
+})
+
+test('local URL lookup and paging use the entire safe list while summary and page-only handoff stay minimal',async()=>{
+  const extra=Array.from({length:998},(_,i)=>url+'-'+i+',1,100,1%,5')
+  const deep=url+'-%E7%81%AF'
+  const urls=['Top pages,'+labels,...extra,deep+',1,10,10%,5',url+'?secret=hidden,1,50,2%,4'].join('\n')
+  const result=await inspectSearchZip(archive({urls}))
+  assert.equal(result.summary.pages.length,10)
+  assert.doesNotMatch(JSON.stringify(result),/E7%81%AF|hidden/)
+  assert.equal(result.findPages('').count,999)
+  assert.equal(result.findPages('',10).rows[0].index,10)
+  assert.equal(result.findPages('hidden').count,0)
+  assert.equal(result.findPages('灯').rows[0].index,998)
+  assert.equal(result.findPages('/lamp-灯').rows[0].index,998)
+  assert.equal(result.findPages(deep).rows[0].url,deep)
+  assert.throws(()=>{result.findPages(deep).rows[0].url=url})
+  assert.deepEqual(result.propose({page:998}),{workflow:'search',input:{url:deep}})
+  assert.throws(()=>result.propose({page:999}))
+  const report=runWorkflow('queries',result.propose().input)
+  assert.equal(report.facts.queries.possibleTruncation,false)
+  assert.match(report.markdown,/原始页面表达到 1,000 行/)
 })
 
 function panel({getInput=()=>({}),apply=()=>true}={}){

@@ -6,7 +6,7 @@ import {parseCSV} from '../lab.mjs'
 import {checkQuotes} from '../imports/table.mjs'
 import {clean,day,target} from './input.mjs'
 import {atRecord} from './issues.mjs'
-import {orderTerms as terms} from './orders.mjs'
+import {orderTerms as terms,orderToday} from './orders.mjs'
 
 export const dailyTemplate='date,url,channel,device,market,attribution,sessions,orders,revenue,currency,convertingSessions\n'
 const dimensions=['url','channel','device','market','attribution','currency']
@@ -125,7 +125,8 @@ function metrics(row){
 // 28-day pair only as a historical comparison. The full parser below still
 // checks every row and rejects gaps, duplicates and mismatched dimensions.
 export function dailyOrderContext(text,original={}){
-  if(original.url&&original.changedAt)return original
+  const locked=original.changedAt&&original.cutoffSource!=='historical'
+  if(original.url&&locked)return original
   const {fields,rows}=readTable(text)
   const dateColumn=fields.indexOf('date'),urlColumn=fields.indexOf('url')
   let first=Infinity,last=-Infinity
@@ -140,9 +141,12 @@ export function dailyOrderContext(text,original={}){
     last=Math.max(last,n)
   }))
   if(!url)bad('url',terms.target)
-  if(original.changedAt)return {...original,url}
+  if(locked)return {...original,url}
   if(last-first<56)fail(t('日表不足以自动分期。请补齐前后各 28 天的记录，或填写实际分隔日。'))
-  return {...original,url,changedAt:iso(last-28),cutoffSource:'historical'}
+  const changedAt=iso(last-28)
+  if(original.changedAt!==changedAt&&(original.search?.length||original.geo?.length))
+    fail(t('自动分隔日已改变。请先移除原搜索与引用数据，或手动指定分隔日。'))
+  return {...original,url,changedAt,cutoffSource:'historical'}
 }
 
 // Weekly aggregates exist only for the exact validated in-memory pair.
@@ -184,7 +188,7 @@ function windowTotal(series,start,scope){
 }
 
 export function dailyOrders(text,{url,changedAt}={}){
-  const cutoff=date(changedAt)
+  const cutoff=date(changedAt),today=orderToday()
   const scope={url:dimension('url',url)}
   const {fields,rows}=readTable(text)
   const series=new Map()
@@ -192,6 +196,7 @@ export function dailyOrders(text,{url,changedAt}={}){
     if(values.length!==fields.length)fail(t(problem))
     const row=Object.fromEntries(fields.map((key,i)=>[key,values[i]]))
     const n=date(row.date)
+    if(row.date>=today)fail(t(terms.unfinished))
     if(series.has(n))fail(t('日期 {0} 重复，请按天汇总后重试。',iso(n)))
     for(const key of dimensions){
       const value=dimension(key,row[key])
@@ -204,20 +209,31 @@ export function dailyOrders(text,{url,changedAt}={}){
   const before=orderStats(series,cutoff-28),after=orderStats(series,cutoff+1)
   const changes=after.weeks.map((count,index)=>count-before.weeks[index])
   const higher=changes.filter(n=>n>0).length,lower=changes.filter(n=>n<0).length
+  const excluded={before:null,after:null,pivot:series.has(cutoff)}
+  for(const n of series.keys()){
+    if(Math.abs(n-cutoff)<=28)continue
+    const side=n<cutoff?'before':'after',key=iso(n)
+    const edge=excluded[side]??={days:0,first:key,last:key}
+    edge.days++
+    if(key<edge.first)edge.first=key
+    if(key>edge.last)edge.last=key
+  }
   summaries.set(result,{windows:result.map(row=>({...row})),
-    stats:{before,after,higher,lower,mixed:higher>0&&lower>0,
+    stats:{before,after,higher,lower,excluded,mixed:higher>0&&lower>0,
       concentrated:[before,after].some(w=>w.peakShare>=0.5)}})
   return {kind:'orders',rows:result}
 }
 
 // A single complete calendar for cross-report reconciliation. Use the same
 // validators as the two-window review, including duplicate and private fields.
-export function pageOrders(csv,{url,start,end,channel,currency}){
+export function pageOrders(csv,{url,start,end,channel,currency,timeZone,rows:analytics=[]}){
   const {fields,rows}=readTable(csv)
   const first=date(start),last=date(end)
   const scope={url,channel,currency,market:'all',device:'all'}
   const seen=new Set()
-  let orders=0
+  const byDay=new Map(analytics.map(r=>[r.date,r.sessions]))
+  let orders=0,orderSessions=0,sessionMismatchDays=0,revenue=0n
+  if(end>=orderToday(timeZone))fail(t(terms.unfinished))
   if(first>last||rows.length!==last-first+1)fail(t(problem))
   for(const values of rows){
     if(values.length!==fields.length)fail(t(problem))
@@ -230,8 +246,16 @@ export function pageOrders(csv,{url,start,end,channel,currency}){
       if(scope[key]!==undefined&&value!==scope[key])bad(key)
       scope[key]=value
     }
-    orders+=metrics(row).orders
-    if(!Number.isSafeInteger(orders))bad('orders',terms.counts)
+    const value=metrics(row)
+    orders+=value.orders
+    if(value.sessions!==null&&byDay.has(row.date)&&value.sessions!==byDay.get(row.date))sessionMismatchDays++
+    orderSessions=orderSessions===null||value.sessions===null?null:orderSessions+value.sessions
+    revenue=revenue===null||value.revenue===null?null:revenue+value.revenue
+    if(!Number.isSafeInteger(orders)||orderSessions!==null&&!Number.isSafeInteger(orderSessions))fail(t(problem))
   }
-  return {orders,attribution:scope.attribution}
+  if(revenue!==null&&(revenue>limit||revenue < -limit))fail(t(problem))
+  const incomplete=orderSessions===null||byDay.size!==seen.size
+  const sessionCheck=sessionMismatchDays?'mismatch':incomplete?'incomplete':'aligned'
+  return {orders,attribution:scope.attribution,orderSessions,sessionCheck,sessionMismatchDays,
+    orderRevenue:revenue===null?null:Number(revenue)/10000,currency}
 }

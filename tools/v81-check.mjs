@@ -21,7 +21,7 @@ const word=n=>{const b=Buffer.alloc(2);b.writeUInt16LE(n);return b}
 const long=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b}
 // Both exports contain the same single listed page. Only the filter proves
 // an exact URL. Distinct terms make accidental reuse visible in the editor.
-function report(single){
+function report(single,large=false){
   const header='Clicks,Impressions,CTR,Position'
   const entries=[
     ['Filters','Filter,Value\nSearch type,Web\nDate,2026-01-01-2026-01-02\nCountry,USA\nDevice,Mobile'+
@@ -30,6 +30,12 @@ function report(single){
     ['Pages','Top pages,'+header+'\n'+target+',1,200,0.5%,5'],
     ['Queries','Top queries,'+header+'\n'+(single?'shielded reading lamp':'types of lamp')+',1,100,1%,5']
   ]
+  if(large){
+    entries[2][1]+='\n'+Array.from({length:12},(_,i)=>target+'-'+i+',0,10,0%,4').join('\n')+
+      '\n'+target+'?hidden=yes,1,50,2%,5'
+    entries[3][1]+='\n'+Array.from({length:999},(_,i)=>
+      (i<32?'skip'+i+'@example.invalid':'desk lamp '+i)+',0,10,0%,6').join('\n')
+  }
   const local=[],central=[]
   let offset=0
   for(const [filename,csv] of entries){
@@ -170,9 +176,76 @@ try{
   }
   await at('[data-flow=run]').click()
   await at('#wfResult').waitFor()
+  await page.reload()
+  await field('url').waitFor()
+  const largeReport=report(false,true)
+  await at('[data-zip-file]').setInputFiles(largeReport)
+  await at('.zipPages summary').click()
+  await at('[data-zip-action=next]').click()
+  assert.equal(await at('[data-zip-page]').count(),3)
+  await at('[data-zip-action=prev]').click()
+  const filter=at('[data-zip-filter]')
+  await filter.fill('hidden')
+  assert.equal(await at('[data-zip-page]').count(),0)
+  await filter.fill(target+'-11')
+  assert.equal(await at('[data-zip-page]').count(),1)
+  await at('[data-zip-page]').click()
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  await apply.click()
+  await waitForField('url',target+'-11')
+  assert.equal(await field('gsc').inputValue(),'')
+  assert.equal(await field('keyword').inputValue(),'')
+
+  // The final action is a file import, not another keystroke. The latest
+  // imported document must survive reload, even when replacing an older draft.
+  const load=async(key,value)=>{
+    await at('[data-file='+key+']').setInputFiles({name:key+'.txt',mimeType:'text/plain',buffer:Buffer.from(value)})
+    await waitForField(key,value)
+  }
+  await load('page',content)
+  const stored=()=>page.evaluate(()=>sessionStorage.getItem('xinghuo.session.v8.search'))
+  assert.equal(await stored(),null)
+  await at('[data-autosave]').check()
+  const revised=content+' Test the switch.'
+  await load('page',revised)
+  await page.reload()
+  await at('[data-recover]').click()
+  await waitForField('page',revised)
+  const csv='Query,Clicks,Impressions,Position\nreading,3,60,8'
+  await load('gsc',csv)
+  await page.reload()
+  await at('[data-recover]').click()
+  await waitForField('gsc',csv)
+  assert.equal(await field('page').inputValue(),revised)
+  const good=await stored()
+  await load('gsc','Query,Clicks,Impressions,Position,exportQueries\nreading,3,60,8,1')
+  assert.match(await at('.v8Draft [role=status]').innerText(),/Not saved/)
+  assert.equal(await stored(),good)
+  await at('[data-forget]').click()
+  assert.equal(await stored(),null)
+
+  // Source coverage must remain visible after the sanitized CSV is passed
+  // to the workflow, and in the machine-readable result.
+  await page.reload()
+  await at('[data-zip-file]').setInputFiles(largeReport)
+  await apply.click()
+  await at('[data-flow=run]').click()
+  const warning=at('[data-query-coverage]')
+  await warning.waitFor()
+  assert.match(await warning.innerText(),/1,000/)
+  assert.match(await warning.innerText(),/32 rows were omitted/)
+  assert.match(await warning.innerText(),/968/)
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  const [file]=await Promise.all([page.waitForEvent('download'),at('[data-flow=json]').click()])
+  const chunks=[]
+  for await(const chunk of await file.createReadStream())chunks.push(chunk)
+  const result=JSON.parse(Buffer.concat(chunks))
+  assert.equal(result.facts.queries.possibleTruncation,true)
+  assert.equal(result.facts.queries.skipped,32)
+  assert.doesNotMatch(JSON.stringify(result),/example.invalid|hidden=yes/)
   await context.close()
   assert.deepEqual(errors,[])
-  console.log('V8.1 Chrome passed target switching, page ZIP replacement and visible 320 px validation without external requests.')
+  console.log('Chrome passed target switching, searchable ZIP pages, coverage handoff, draft recovery and 320 px validation without external requests.')
 }finally{
   await browser?.close()
   server.close()

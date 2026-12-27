@@ -10,15 +10,15 @@ export const lastCutoff=summary=>new Date((day(summary.end)-28)*86400000).toISOS
 async function readSummary(bytes,options){
   let queryLimit=false
   const tables=await readGSCArchive(bytes,{...options,onQueryLimit:()=>{queryLimit=true}})
-  const summary=summarizeExport(tables)
+  const summary=summarizeExport(tables,{onPages:options?.onPages})
   if(queryLimit)summary.warnings=[...(summary.warnings||[]),'queries_export_limit']
   return {tables,summary}
 }
 
 // Unlike growth review, home intake never retains the three raw CSV tables.
-export async function readSearchIntake(bytes,{inflateRaw}={}){
+export async function readSearchIntake(bytes,{inflateRaw,onPages}={}){
   let queries={rows:[],queryCount:0,omitted:0}
-  const {summary}=await readSummary(bytes,{inflateRaw,onQueries:result=>{queries=result}})
+  const {summary}=await readSummary(bytes,{inflateRaw,onPages,onQueries:result=>{queries=result}})
   return {summary,...queries}
 }
 

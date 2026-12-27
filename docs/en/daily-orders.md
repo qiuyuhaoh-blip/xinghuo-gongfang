@@ -6,6 +6,13 @@ Did the visitors who arrived after an update place more orders? Import daily att
 
 **If you only have one file**, select it from a blank review. Use at least 57 calendar days for one URL and scope, with full coverage on either side of the divider. The last day minus 28 days becomes a historical cutoff. The cutoff day is excluded. Review the eight weekly totals, variation, missing evidence and next observation window. To assess a specific change, enter its actual effective date first. The CLI also accepts a dedicated directory containing only `daily-orders.csv`. Include `review.json` for multiple sources.
 
+## Reimport and check anomalies
+
+- In automatic mode each new daily file updates the cutoff from its own last day. Type a date to lock it or clear the date to resume automatic windows. If an automatic change would move existing search or citation evidence to a different period, review those sources before removing them or entering a fixed cutoff. The preview shows excluded dates. `followUp.decision.daily.excluded` separates earlier and later rows from the cutoff day.
+- Daily files and order aggregates require completed days on the local calendar. Landing page reconciliation uses the report time zone. Use equal periods ending the day before and starting the day after the cutoff.
+- A drop of at least 80% from five or more orders triggers `inspect_collapse`. Check tracking, payment and checkout, stock and attribution settings immediately. This is a diagnostic threshold. It cannot establish causality. The `low_sample` flag remains when applicable.
+- Landing page reconciliation keeps GA4 sessions separate from order-file sessions and attributed revenue. Daily session differences trigger a warning even when the totals agree. Missing values stay unknown. Do not substitute one denominator for another.
+
 ## Start with your store report
 
 1. Filter the report to **one exact landing page URL**. Keep the channel, device, market, currency and attribution model fixed. Group by calendar day in one reporting time zone. Use the same revenue definition, refund treatment and attribution window for both periods. Wait until both periods are complete.

@@ -59,7 +59,8 @@ export function compareQueryMetrics(a,b,{queryOnly=false}={}){
   if(earlier.end>=later.start||earlier.end-earlier.start!==later.end-later.start)return skip('dates')
   const rows=['impressions','clicks','ctr'].map(k=>metric(k,a.focus[k],b.focus[k]))
   if([a,b].every(q=>Number.isFinite(q.focus.position)))rows.push(metric('position',a.focus.position,b.focus.position))
-  return compared(rows,{query,beforeScope:a.scope,afterScope:b.scope,possibleTruncation:!!(a.possibleTruncation||b.possibleTruncation)})
+  return compared(rows,{query,beforeScope:a.scope,afterScope:b.scope,possibleTruncation:!!(a.possibleTruncation||b.possibleTruncation),
+    ...(a.coverage||b.coverage?{coverage:[a,b].map(q=>({coverage:q.coverage??null,possibleTruncation:!!q.possibleTruncation}))}:{})})
 }
 
 function citations(a,b){
@@ -75,8 +76,11 @@ function citations(a,b){
   const rows=[metric('cited',x.cited,y.cited)]
   if(first.brand)rows.push(metric('mentioned',x.mentioned,y.mentioned))
   rows.push(metric('incorrect',x.incorrect,y.incorrect),metric('unverified',x.unverified,y.unverified))
+  const smallSample=x.smallSample||y.smallSample,repeatedAnswers=x.repeatedAnswers||y.repeatedAnswers
   return compared(rows,{question:a.focus.question,engine:x.engine,region:x.region,mode:x.mode,
-    beforeDate:x.date,afterDate:y.date,beforeN:x.valid,afterN:y.valid,smallSample:x.smallSample||y.smallSample})
+    beforeDistinct:x.distinctAnswers,afterDistinct:y.distinctAnswers,repeatedAnswers,
+    rateComparisonAllowed:!smallSample&&!repeatedAnswers,
+    beforeDate:x.date,afterDate:y.date,beforeN:x.valid,afterN:y.valid,smallSample})
 }
 
 export function compareInputs(workflow,before,after){

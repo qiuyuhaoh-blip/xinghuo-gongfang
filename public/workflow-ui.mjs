@@ -10,6 +10,7 @@ import {reportHTML} from './markdown.mjs'
 import {art,esc as e} from './grimoire.mjs'
 import {icon} from './icons.mjs'
 import {queryFields,rule,ruleError,bands} from './opportunities.mjs'
+import {coverageNotes} from './evidence-scope.mjs'
 import {labels as outcomeLabels} from './i18n-outcomes.mjs'
 import {outcomeErrors,outcomeLimits} from './outcomes.mjs'
 import {suppressedLines} from './business.mjs'
@@ -237,6 +238,8 @@ function comparisonPanel(){
 
 function outputPanel(ctx){
   const {display:r}=state()
+  const q=r.facts.queries
+  const coverage=q?coverageNotes(q,t):[]
   const citation=r.facts.citations?.groups
   const headline=[
     r.facts.queries&&['零点击查询',x('{0} 行',r.facts.queries.zeroClick)],
@@ -249,10 +252,12 @@ function outputPanel(ctx){
   return `<section class="wfPaper wfOutput" aria-label="${x('本机报告')}">
     <div class="row spread"><h2 id="wfResult" tabindex="-1">${x(r.status==='waiting'?'需要补充材料':r.sample?'模拟报告':'检查报告')}</h2>
       ${button('edit','返回编辑')}</div>
+    ${coverage.length?`<div class="wfNext" data-query-coverage><strong>${x('范围与限制')}</strong>
+      ${q.coverage?x('原始查询 {0} 行 · 当前 {1} 行',q.coverage.sourceRows,q.rows)+'<br>':''}${coverage.map(e).join('<br>')}</div>`:''}
     ${actionPanel(state())}
     <div class="wfStats">${headline.map(([label,value])=>`<span>${x(label)}<b>${value}</b></span>`).join('')}</div>
     <div class="wfNext" role="status"><strong>${x('优先处理')}</strong>${e(r.next.instruction)}</div>
-    ${r.next.action==='review'?(r.facts.page?.changes||[]).map((change,i)=>`<div class="wfProposal">
+    ${['review','query_snippet'].includes(r.next.action)?(r.facts.page?.changes||[]).map((change,i)=>`<div class="wfProposal">
       <div class="row spread"><b>${x(change.field==='title'?'页面标题':'摘要描述')}</b><small>${x('依据')} · ${e(change.basis)}</small></div>
       <p>${e(change.after)}</p>
       ${button('copyDraft-'+i,'复制候选稿','link')}
@@ -270,7 +275,7 @@ function outputPanel(ctx){
 
 export function mountWorkflow(root,ctx){
   root.innerHTML=`<section class="wfMasthead">
-    <div class="v8Mark">SEO &nbsp; / &nbsp; GEO &nbsp; + &nbsp; COMMERCE &nbsp; · &nbsp; V8.2</div>
+    <div class="v8Mark">SEO &nbsp; / &nbsp; GEO &nbsp; + &nbsp; COMMERCE &nbsp; · &nbsp; V8.3</div>
     <div class="wfHeading"><h1>${x('搜索流程')}</h1>
       <p id="wfGoal"></p><div id="wfQuick"></div></div>
   </section><div id="wfContent"></div>`
@@ -446,12 +451,10 @@ export function mountWorkflow(root,ctx){
       if(value.length>1000000)throw Error()
       if(token!==importVersion||!el.isConnected||source!==state()||old!==box.value)return
       box.value=value
-      source.edited=true
-      if(key==='page')delete source.input.headerNoindex
-      source.input[key]=value
-      box.removeAttribute('aria-invalid')
-      $('wfError').textContent=''
-      $('wfReady').innerHTML=progress()
+      // Programmatic assignments do not emit input. Take the same validation
+      // and draft path as typing, then flush before a possible immediate reload.
+      box.dispatchEvent(new Event('input',{bubbles:true}))
+      sessionDraft?.saveNow()
       ctx.notify(t('已在本机载入文件。'))
     }catch{ctx.notify(t('请使用不超过 100 万字符的 UTF-8 文本。'))}
   }

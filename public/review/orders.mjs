@@ -10,6 +10,9 @@ export const orderExample=`start,end,url,channel,device,market,attribution,sessi
 export const orderTerms=Object.freeze({
   fields:'订单表只接受汇总列，请检查列名和格式。',
   dates:'请使用有效日期 YYYY-MM-DD，结束日不能早于开始日。',
+  unfinished:'订单只接受已结束的自然日，请检查今天及未来的日期。',
+  gap:'两期必须紧邻分隔日。前期截至前一天，后期从次日开始。',
+  collapse:'归因订单骤降。请立即核对采集、支付与结账、库存及归因配置，再判断原因。',
   target:'请填写完整的公开网页地址，不要带账号、参数或片段。',
   counts:'请使用非负整数。购买会话数不能超过落地会话数或订单数。',
   amount:'收入用小数点，最多保留四位小数。币种用三位字母代码，金额未知时留空。',
@@ -46,6 +49,14 @@ const unknown=/^(?:[-–—?]+|n\/?a|null|none|unknown|undefined|\(not set\)|未
 const missing=value=>value==null||typeof value==='string'&&(!value.trim()||unknown.test(value.trim()))
 const day=86400000
 
+// A standalone CSV has no timezone. Use the local calendar unless a
+// reconciled report supplies its own validated source timezone.
+export function orderToday(timeZone){
+  const now=new Date()
+  if(!timeZone)return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  const parts=new Intl.DateTimeFormat('en',{year:'numeric',month:'2-digit',day:'2-digit',timeZone}).formatToParts(now)
+  return ['year','month','day'].map(key=>parts.find(p=>p.type===key).value).join('-')
+}
 function date(value,error){
   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/u.test(value)||
     !Number.isFinite(Date.parse(value))||new Date(value).toISOString().slice(0,10)!==value)error(L.dates)
@@ -73,10 +84,11 @@ function numeric(value,money,error){
   return Number(value)
 }
 
-function parse(row,error){
+function parse(row,error,today){
   if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(key=>!columns.has(key)))error(L.fields)
   const start=date(row.start,error),end=date(row.end,error)
   if(end<start)error(L.dates)
+  if(end>=today)error(L.unfinished)
   const scope={url:address(row.url,error)}
   for(const key of fields.slice(1))scope[key]=dimension(row[key],error)
   if(scope.currency){
@@ -126,6 +138,7 @@ function compare(bucket,t){
   if(first.length>1||second.length>1)return skip('ambiguous')
   if(overlap||first.length!==1||second.length!==1)return skip('windows')
   const [before]=first,[after]=second
+  if(Date.parse(after.start)-Date.parse(before.end)!==2*day)return skip('gap')
   if(before.orders==null||after.orders==null)return skip('missing')
   const delta={}
   const keys=['sessions','orders','ordersPer100','revenue','revenuePerSession','revenuePerOrder']
@@ -140,8 +153,11 @@ function compare(bucket,t){
     return {label:t(L[key]),before:format(before[key]),after:format(after[key]),delta:format(delta[key],true)}
   })
   const lowSample=[before,after].some(v=>v.sessions!=null&&v.sessions<30||v.orders<5)
-  return {scope,days,state:'compared',before,after,delta,metrics,lowSample,
-    next:t(lowSample?L.sparse:followUp(delta))}
+  // Triage heuristic only. A zero can be a broken measurement. Keep the
+  // low-sample flag, but do not tell the merchant to wait before checking.
+  const orderCliff=before.orders>=5&&after.orders<=before.orders/5
+  return {scope,days,state:'compared',before,after,delta,metrics,lowSample,orderCliff,
+    next:t(orderCliff?L.collapse:lowSample?L.sparse:followUp(delta))}
 }
 
 // Each cohort and period length is independent. Never pool overlapping slices,
@@ -153,9 +169,9 @@ export function reviewOrders(rows=[],{url,changedAt}={},t=chinese){
     next:t(reason===L.windows?L.scope:L.windows),metrics:[],groups,warnings})
   if(!rows.length||missing(url)||missing(changedAt))return wait(L.needed)
   const target=address(url,error),change=date(changedAt,error)
-  const buckets=new Map(),notes=new Set()
+  const buckets=new Map(),notes=new Set(),today=orderToday()
   for(const [index,row] of rows.entries()){
-    const {scope,days,value}=atRecord('orders',index,()=>parse(row,error))
+    const {scope,days,value}=atRecord('orders',index,()=>parse(row,error,today))
     if(scope.url!==target||Object.values(scope).includes(null)){notes.add(L.scope);continue}
     const key=JSON.stringify([scope,days])
     if(!buckets.has(key))buckets.set(key,{scope,days,first:[],second:[],overlap:false})
@@ -170,7 +186,9 @@ export function reviewOrders(rows=[],{url,changedAt}={},t=chinese){
   for(const g of groups){
     if(g.reason)notes.add(L[g.reason])
     else{
-      if(g.lowSample)notes.add(L.sparse)
+      if(g.orderCliff){
+        if(matched.length>1)scopedWarnings.push(describe(g,t)+' · '+t(L.collapse))
+      }else if(g.lowSample)notes.add(L.sparse)
       if(followUp(g.delta)===L.revenueDrop){
         if(matched.length>1)scopedWarnings.push(describe(g,t)+' · '+t(L.revenueDrop))
         else if(g.lowSample)notes.add(L.revenueDrop)
@@ -180,7 +198,7 @@ export function reviewOrders(rows=[],{url,changedAt}={},t=chinese){
     }
   }
   if(!matched.length){
-    const reason=[L.ambiguous,L.missing,L.scope,L.windows].find(k=>notes.has(k))||L.needed
+    const reason=[L.ambiguous,L.missing,L.scope,L.gap,L.windows].find(k=>notes.has(k))||L.needed
     if(buckets.size>1)notes.add(L.scope)
     notes.delete(reason)
     return wait(reason,groups,Array.from(notes,n=>t(n)))

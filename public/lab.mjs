@@ -1,3 +1,4 @@
+import {collectOffers} from './purchase-evidence.mjs'
 import {canonicalEvidence,languageBundle,languageEvidence,reviewProducts} from './specialist-evidence.mjs'
 
 // Local, deterministic checks. No page loads, dynamic HTML or external dependencies.
@@ -426,6 +427,7 @@ function attrs(s) {
 function scanSchema(body,page) {
   try{
     const value=JSON.parse(body);
+    collectOffers(value,page.offers);
     if(page.productReview)reviewProducts(value,page.productReview);
     const pending=[value];let found=false;
     while(pending.length) {
@@ -512,7 +514,7 @@ function contentReader(){
 }
 
 export function readPage(source,{checkProducts=false}={}) {
-  const page={alternates:[],titles:[],desc:[],canonical:[],robots:[],types:new Set(),parsed:0,invalid:0,noType:0,links:[],images:[],meta:new Set(),body:'',base:''};
+  const page={offers:[],alternates:[],titles:[],desc:[],canonical:[],robots:[],types:new Set(),parsed:0,invalid:0,noType:0,links:[],images:[],meta:new Set(),body:'',base:''};
   if(checkProducts)page.productReview={total:0,flagged:0,notes:[]};
   source=source.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*$/gm,'\n');
   const isHTML=/<(?:!doctype|html|body|head|p|h[1-6]|a|div|article|main|section|title|link|meta|img|script|ul|li|span|table|figure|nav|footer|header|dialog|button|aside|select|textarea|label|svg)\b/i.test(source);
@@ -753,6 +755,14 @@ function specialist(page,warnings,opts,bundle){
         ...(parsed?['核对实体类型与正文，使用富媒体结果测试复核适用字段。']:['未见可解析的 JSON-LD，核实客户端渲染及其他标记格式。'])];
       if(product){
         tasks.unshift(...notes);
+        if(commerce&&page.offers.length){
+          for(const offer of page.offers.slice(0,10)){
+            const values=[/^[A-Z]{3}$/.test(offer.currency)&&offer.currency,
+              /^\d+(?:\.\d+)?$/.test(offer.price)&&offer.price,
+              /^(InStock|OutOfStock|PreOrder|Discontinued|LimitedAvailability|BackOrder|SoldOut)$/.test(offer.stock)&&offer.stock].filter(Boolean);
+            if(values.length)tasks.push('JSON-LD · '+quote(values.join(' · '),200));
+          }
+        }
         warnings.push('商品字段仅按所给 JSON-LD 逐项筛查，最多列出前 10 条提示。未验证外部引用、可见内容或富媒体资格。');
       }
       if(commerce)tasks.push(product?'逐个款式核对价格、货币、库存及所选变体。':'先确认是否为商品详情页，再核对 Product 标记。');
