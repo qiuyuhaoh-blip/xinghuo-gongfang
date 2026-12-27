@@ -1,3 +1,4 @@
+import {workspaceSource} from './connectors/workspace-source.mjs'
 import {buildUI,writeRepresentation} from './ui-assets.mjs'
 import { createServer } from 'node:http'
 import { randomBytes,randomUUID } from 'node:crypto'
@@ -76,7 +77,7 @@ async function execute({p,kind,skill},all,signal,model){
  if(kind==='codex')return {markdown:await model(promptFor(skill,p,all),signal)}
  throw Error('未知执行方式')
 }
-export function makeApp({dir=join(root,'data'),model=codexText,audit,sync,inspect,google=createGoogleSession({dir}),buildLibrary=()=>library(join(dir,'library'))}={}){
+export function makeApp({dir=join(root,'data'),model=codexText,audit,sync,inspect,google=createGoogleSession({dir}),sourceReader,sourceEnv,analytics=createGoogleSession({dir,analytics:true}),buildLibrary=()=>library(join(dir,'library'))}={}){
  mkdirSync(dir,{recursive:true,mode:0o700})
  const db=new DatabaseSync(join(dir,'guild.sqlite'))
  db.exec("PRAGMA busy_timeout=2500; CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, nonce TEXT UNIQUE, skillId TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, created TEXT, updated TEXT, body TEXT NOT NULL, result TEXT, error TEXT, reviewed TEXT, archived INTEGER DEFAULT 0);")
@@ -164,6 +165,7 @@ export function makeApp({dir=join(root,'data'),model=codexText,audit,sync,inspec
   }else throw Error('任务状态已有变化，请刷新后重试。')
   return details(id)
  }
+ const sources=workspaceSource({dir,google,analytics,reader:sourceReader,env:sourceEnv})
  const handleAudit=createAuditHandler(audit)
  const canConnect=!sync&&!inspect&&!searchReady()
  const currentSearch=()=>canConnect?google.environment():process.env
@@ -215,8 +217,9 @@ export function makeApp({dir=join(root,'data'),model=codexText,audit,sync,inspec
    }
    if(req.method==='POST'&&req.headers.origin==='http://'+host&&req.headers['content-type']?.split(';')[0]==='application/json'){
     let size=0;const chunks=[]
-    for await(const chunk of req){size+=chunk.length;if(size>(['/api/audit','/api/sync','/api/inspect','/api/google'].includes(path)?8192:4100000))return send(413,{error:'材料过大，请分段处理。'});chunks.push(chunk)}
+    for await(const chunk of req){size+=chunk.length;if(size>(['/api/audit','/api/sync','/api/inspect','/api/google','/api/sources/read','/api/sources/setup'].includes(path)?8192:4100000))return send(413,{error:'材料过大，请分段处理。'});chunks.push(chunk)}
     const input=JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if(path==='/api/sources/setup'||path==='/api/sources/read')return await sources.handle(path,input,res,send)
     if(path==='/api/google'&&canConnect){
      try{return send(200,await google.action(input))}
      catch{return send(400,{code:'invalid_input'})}
@@ -236,7 +239,7 @@ export function makeApp({dir=join(root,'data'),model=codexText,audit,sync,inspec
   }
  })
  server.on('listening',recover)
- server.on('close',()=>{closing=true;google.close();recover();for(const c of active.values())c.abort();if(!active.size)db.close()})
+ server.on('close',()=>{closing=true;sources.close();google.close();recover();for(const c of active.values())c.abort();if(!active.size)db.close()})
  return server
 }
 if(process.argv[1]&&existsSync(process.argv[1])&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){

@@ -2,7 +2,7 @@
 
 # Compare two checks
 
-**v8 comparison rules**　Two raw inputs reveal differences in parsed paragraphs, H1 text and image alt text. Exports can include excerpts and should stay private. A saved baseline stores only change fingerprints for these fields. Older baselines support the original counters only. Check rendered content, styles and image pixels separately. Page-level query comparisons require a verifiable period, market, device and page filter.
+**Comparison scope**　For the same page, full HTML allows comparison of the title, meta description, canonical URL, robots directives, body paragraphs, H1 and image alt text. A saved baseline detects changes. Supply both raw inputs to see the actual edits. Keep exported excerpts private. Check rendering, HTTP headers, styles and image pixels separately. Page-level query comparisons require a verifiable period, market, device and page filter.
 
 [User guide](README.md) · [Prepare inputs](search.md) · [Agent instructions](agents.md)
 
@@ -27,9 +27,11 @@ The numbers are fictional. Two observations like these cannot establish whether 
 
 For a completed **Single-page SEO** or **SEO + GEO** report with an eligible real URL, choose **Save baseline**. The browser retains up to eight summaries. Saving the same workflow and URL again replaces its earlier entry. Review the comparison first. Sample reports cannot be saved as baselines.
 
-Open **Review baselines** in the same workflow, select **Use URL**, supply current evidence and rerun. Open the comparison to review page counts and any comparable focus-query or shopping-session metrics. Suggested dates are 14 and 28 days after saving. There are no scheduled checks. Use **Delete baseline** to remove an entry.
+Open **Review baselines** in the same workflow, select **Use URL**, supply current evidence and rerun. Open the comparison to review page counts, field changes and any comparable focus-query or shopping-session metrics. Suggested dates are 14 and 28 days after saving. There are no scheduled checks. Use **Delete baseline** to remove an entry.
 
-Summaries may include the URL, date, workflow, page counts, focus query, filters and metrics. They omit page and answer text. Use caution on shared computers. Export the input if browser storage is disabled. For exact copy, AI answers and conversion goals, keep both input JSON files and follow the steps below.
+**Read tag changes.** Save a baseline from HTML with a complete head. Change only the title and rerun. The title row should say **Changed**. Inserting or removing a meta description gives **Added** or **Removed**. **Tag absent** means that no such tag was found on that side. **Not recorded** means the earlier baseline predates tag fingerprints, so the edit is unknown. Existing metrics remain available. Review them before saving a replacement. For early count-only baselines, save a new baseline to track body text as well.
+
+Summaries may include the URL, date, workflow, page counts, focus query, filters, metrics and field fingerprints. Fingerprints detect changes without storing excerpts. They do not encrypt data. Summaries omit page and answer text. Use caution on shared computers. Export the input if browser storage is disabled. For exact copy, AI answers and conversion goals, keep both input JSON files and follow the steps below.
 
 ## Compare your own work
 

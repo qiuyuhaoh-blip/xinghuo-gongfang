@@ -1,6 +1,7 @@
 // Compare the parsed, visible copy. No raw HTML, source attributes or image
 // URLs are retained on the review shelf. The signatures below detect edits.
 // They are not proof of authorship and should be treated as private metadata.
+const headKeys=['title','description','canonical','robots']
 const fields=['bodyText','h1Text','altText']
 const normalize=value=>value==null?null:value.normalize('NFC').replace(/\s+/gu,' ').trim()
 function copy(page){
@@ -20,20 +21,54 @@ function signature(values){
   return hash.toString(16).padStart(16,'0')
 }
 
-export function copySignatures(page){
-  const data=copy(page)
-  return {version:1,...Object.fromEntries(fields.map(key=>[key,signature(data[key])]))}
+// Preserve repeated tags, their order and explicitly empty values. The
+// absence of a tag in a supplied head is different from an unrecorded field.
+function headValues(page){
+  return {title:page.titles,description:page.desc,canonical:page.canonical,robots:page.robots}
 }
 
+export function copySignatures(page){
+  const data=copy(page)
+  const text=Object.fromEntries(fields.map(key=>[key,signature(data[key])]))
+  if(!page.hasHead)return {version:1,...text}
+  const tags=headValues(page)
+  const head=Object.fromEntries(headKeys.map(key=>[key,tags[key].length?signature(tags[key]):null]))
+  return {version:2,...text,...head}
+}
+
+const digest=value=>typeof value==='string'&&/^[0-9a-f]{16}$/.test(value)
 export function validSignatures(value){
-  return !!value&&Object.getPrototypeOf(value)===Object.prototype&&
-    Object.keys(value).length===fields.length+1&&Object.hasOwn(value,'version')&&value.version===1&&
-    fields.every(key=>Object.hasOwn(value,key)&&typeof value[key]==='string'&&/^[0-9a-f]{16}$/.test(value[key]))
+  if(!value||Object.getPrototypeOf(value)!==Object.prototype||!Object.hasOwn(value,'version')||
+    !fields.every(key=>Object.hasOwn(value,key)&&digest(value[key])))return false
+  const size=Object.keys(value).length
+  if(value.version===1)return size===fields.length+1
+  return value.version===2&&size===fields.length+headKeys.length+1&&
+    headKeys.every(key=>Object.hasOwn(value,key)&&(value[key]===null||digest(value[key])))
 }
 
 export function signatureRows(a,b){
   if(!validSignatures(a)||!validSignatures(b))return []
   return fields.map(key=>({key,changed:a[key]!==b[key],before:'recorded',after:a[key]===b[key]?'unchanged':'changed'}))
+}
+
+export function headSignatureRows(a,b){
+  const known=a?.version===2&&b?.version===2
+  return headKeys.map(key=>{
+    const status=s=>s?.version!==2?'unrecorded':s[key]===null?'absent':'recorded'
+    const before=status(a),after=status(b)
+    if(!known)return {key,changed:null,before,after,change:'unknown'}
+    const changed=a[key]!==b[key]
+    const change=!changed?'unchanged':a[key]===null?'added':b[key]===null?'removed':'changed'
+    return {key,changed,before,after,change}
+  })
+}
+
+// Only raw comparisons display the values. Keep the usual single-tag values
+// and make a changed second tag visible instead of showing just the first.
+export function headValueRows(before,after){
+  const a=headValues(before),b=headValues(after)
+  const show=values=>values.length>1?JSON.stringify(values):values[0]??null
+  return headKeys.map(key=>({key,before:show(a[key]),after:show(b[key])}))
 }
 
 // Only the two-input workflow has permission to show bounded excerpts.

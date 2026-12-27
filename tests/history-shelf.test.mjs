@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {runWorkflow} from '../public/workflow.mjs'
 import {compareInputs} from '../public/comparison.mjs'
-import {sectionsForDisplay} from '../public/comparison-view.mjs'
+import {languages,setLocale,t} from '../public/i18n.mjs'
+import {sectionsForDisplay,comparisonText} from '../public/comparison-view.mjs'
 import {snapshot,saveItem,forgetItem,readShelf,reviewSaved} from '../public/desk/history.mjs'
 
 const host='https://desk.example'
@@ -38,7 +39,7 @@ test('short review keeps only technical counts, the scoped focus query and journ
   const full=compareInputs('search',old,next)
   for(const section of ['queries','journey'])assert.deepEqual(result.sections[section],full.sections[section])
   assert.equal(result.sections.page.rows.find(row=>row.key==='missingAlt').after,0)
-  assert.ok(!result.sections.page.rows.some(row=>row.key==='title'))
+  assert.equal(result.sections.page.rows.find(row=>row.key==='title').change,'unchanged')
   assert.equal(result.sections.citations,undefined)
   assert.equal(result.sections.outcomes,undefined)
   assert.ok(sectionsForDisplay(result).every(group=>group.name))
@@ -168,4 +169,76 @@ test('every restored timestamp can also render the 14- and 28-day follow-up date
     const record=snapshot(report,at)
     for(const offset of [14,28])assert.doesNotThrow(()=>formatter.format(record.at+offset*day))
   }
+})
+
+const tagged=(tags='')=>({url:host+path,page:'<html><head>'+tags+'</head><body><h1>Desk</h1><p>Notes.</p></body></html>'})
+const tagReport=(tags='')=>runWorkflow('seo',tagged(tags))
+const tagCases={
+  title:['<title>First draft</title>','<title>Latest draft</title>'],
+  description:['<meta name="description" content="First copy">','<meta name="description" content="Latest copy">'],
+  canonical:['<link rel="canonical" href="/old-target">','<link rel="canonical" href="/new-target">'],
+  robots:['<meta name="robots" content="index,follow">','<meta name="robots" content="index,nofollow">']
+}
+test('one changed head field yields one edit whether the user saved a baseline or kept both inputs',()=>{
+  for(const [key,[a,b]] of Object.entries(tagCases)){
+    for(const [left,right,change] of [[a,b,'changed'],['',b,'added'],[a,'','removed'],[a,a,'unchanged'],['','','unchanged'],[a+a,a+b,'changed']]){
+      const storage=shelf()
+      const original=tagReport(left)
+      saveItem(storage,snapshot(original))
+      const [saved]=readShelf(storage)
+      const result=reviewSaved(saved,tagReport(right))
+      assert.doesNotMatch(JSON.stringify([saved,result]),/First draft|Latest draft|First copy|Latest copy|old-target|new-target|index,follow|index,nofollow/)
+      const row=result.sections.page.rows.find(r=>r.key===key)
+      assert.equal(row.change,change,key)
+      assert.equal(row.changed,change!=='unchanged',key)
+      for(const check of [result,compareInputs('seo',tagged(left),tagged(right))]){
+        const edited=sectionsForDisplay(check)[0].rows.filter(r=>r.changed)
+        assert.equal(edited.length,Number(change!=='unchanged'),key)
+        assert.equal(check.sections.page.rows.filter(r=>r.key===key).length,1)
+      }
+    }
+  }
+  const empty=snapshot(tagReport('<title></title>'))
+  assert.equal(reviewSaved(empty,tagReport()).sections.page.rows.find(r=>r.key==='title').change,'removed')
+})
+
+test('v1 text fingerprints survive migration without silently certifying head tags or leaking values',()=>{
+  const legacy=snapshot(tagReport('<title>First draft</title>'))
+  const {bodyText,h1Text,altText}=legacy.page.signatures
+  legacy.page.signatures={version:1,bodyText,h1Text,altText}
+  const storage=shelf()
+  saveItem(storage,legacy)
+  const [saved]=readShelf(storage)
+  assert.deepEqual(saved,legacy)
+  const current=tagReport('<title>Latest draft</title>')
+  const result=reviewSaved(saved,current)
+  assert.equal(result.sections.page.context.headNotRecorded,true)
+  assert.equal(result.sections.page.context.countsOnly,false)
+  assert.equal(result.sections.page.rows.find(row=>row.key==='bodyText').changed,false)
+  for(const key of Object.keys(tagCases)){
+    const row=result.sections.page.rows.find(row=>row.key===key)
+    assert.equal(row.change,'unknown')
+    assert.equal(row.changed,null)
+  }
+  const replacement=snapshot(current)
+  for(const patch of [{title:'Private words'},{canonical:['x']},{robots:undefined},{version:1},{description:{}},{extra:'unexpected'}]){
+    const broken=structuredClone(replacement)
+    Object.assign(broken.page.signatures,patch)
+    assert.throws(()=>saveItem(storage,broken))
+    assert.deepEqual(readShelf(storage),[legacy])
+  }
+  saveItem(storage,replacement)
+  assert.equal(reviewSaved(readShelf(storage)[0],current).sections.page.rows.find(row=>row.key==='title').change,'unchanged')
+  try{
+    for(const lang of Object.keys(languages)){
+      setLocale(lang)
+      const text=comparisonText(result)
+      assert.ok(text.includes(t('未记录')),lang)
+      assert.doesNotMatch(text,/First draft|Latest draft/)
+      const added=comparisonText(reviewSaved(snapshot(tagReport()),current))
+      const removed=comparisonText(reviewSaved(replacement,tagReport()))
+      assert.ok(added.includes(t('已新增'))&&removed.includes(t('已移除')),lang)
+      if(['en','es','fr','de','pt-BR','ko'].includes(lang))assert.doesNotMatch(text+added+removed,/\p{Script=Han}/u,lang)
+    }
+  }finally{setLocale('zh-CN')}
 })

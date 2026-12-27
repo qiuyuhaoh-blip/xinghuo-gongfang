@@ -36,7 +36,7 @@ Choose one of these two methods.
 [Download the main branch](https://github.com/qiuyuhaoh-blip/xinghuo-gongfang/archive/refs/heads/main.zip) and extract the archive into a folder where you have write access. Open the folder that contains `server.mjs`, `guild.mjs`, and the `public` directory. Extract the files before running any of them.
 
 - **Mac** — Double-click `启动星火工坊.command` to start the server in the background. If the browser opens, skip to step 4. To run in the foreground instead, open Terminal, type `cd` and a space, drag the extracted project folder into the window, then press Return.
-- **Windows** — Open a terminal in the extracted project folder and use the Node.js command in step 3.
+- **Windows** — Once Node.js is installed, double-click `start-windows.cmd` in the extracted folder or run the Node.js command in step 3.
 - **Linux** — Use the file manager to open a terminal in the project folder, or use `cd` to navigate there.
 
 **If macOS garbles Chinese filenames or `unzip` stops partway through**, open Terminal in the folder containing the original ZIP and run the following commands. Use a fresh destination folder to keep partial extractions separate. Adjust the ZIP filename if your browser saved it under a different name.

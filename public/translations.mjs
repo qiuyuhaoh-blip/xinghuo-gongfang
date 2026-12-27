@@ -1,3 +1,4 @@
+import upgrade from './desk/upgrade-i18n.mjs'
 import weekStrings from './review/week-i18n.mjs'
 import outcomeStrings from './review/outcome-i18n.mjs'
 import shopStrings from './desk/shop-i18n.mjs'
@@ -28,4 +29,4 @@ import shell from './i18n-shell.mjs'
 import workflow from './i18n-workflow.mjs'
 import table from './i18n-table.mjs'
 
-export const dictionary = Object.assign(Object.create(null), table, workflow, shell, queries, citations, outcomes, business, productFacts, journey, diagnostics, desk, plan, imports, review, geoRounds, orders, follow, capture, daily, inspection,tracking,connection,evidenceTranslations,v8,sources,zipStrings,outcomeStrings,shopStrings,weekStrings)
+export const dictionary = Object.assign(Object.create(null), table, workflow, shell, queries, citations, outcomes, business, productFacts, journey, diagnostics, desk, plan, imports, review, geoRounds, orders, follow, capture, daily, inspection,tracking,connection,evidenceTranslations,v8,sources,zipStrings,outcomeStrings,shopStrings,weekStrings,upgrade)

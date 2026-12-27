@@ -105,3 +105,17 @@ body:has(.v8Mark) .wfRail .v8Sources>summary{line-height:1.55}
 .wfField .wfLoad{overflow:hidden;isolation:isolate}
 .wfField .wfLoad input[type=file]{overflow:hidden;max-width:100%;max-height:100%;min-width:0;inset:0}
 .zipIntake button.minor{clip-path:none;box-shadow:none}
+
+.sourceConnect{color:var(--ink,#e5ecfa);background:#121c2c;border:1px solid #405571;border-radius:16px;padding:22px;width:min(490px,92vw);max-height:86dvh;overflow:auto;overflow-wrap:anywhere}
+.sourceConnect::backdrop{background:#050b17b8}
+.sourceConnect .row{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.sourceConnect h2{font-size:19px;margin:0;flex:1}
+.sourceConnect [data-settings]{display:grid;gap:16px;margin-top:20px;line-height:1.6}
+.sourceConnect :is(input,select),.pageJoin input{width:100%;min-width:0;max-width:100%;padding:9px;border:1px solid var(--border);border-radius:7px;color:#f0f5ff;background:#0b1423}
+.sourceConnect .wfField,.pageJoin .wfField{display:grid;min-width:0;gap:6px}
+.sourceConnect [role=status],.sourceConnect details[open],.pageJoin[open]{display:grid;gap:12px}
+.pageJoin{margin-top:12px;overflow-wrap:anywhere}
+.pageJoin .joinFiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.pageJoin input[type=file]{font-size:12px}
+.pageJoin p,.pageJoin small{margin:0;line-height:1.6}
+.pageJoin .row{flex-wrap:wrap}

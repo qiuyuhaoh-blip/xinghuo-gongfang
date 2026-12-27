@@ -20,11 +20,13 @@ export function normalizeCitationURL(value){
 
 // Wilson score bounds describe binomial sampling noise only. Repeated model
 // outputs can be correlated, so even wide samples do not establish causation.
-function reliability(cited,valid){
+function reliability(cited,valid,repeatedAnswers){
+  const smallSample=valid<10
+  if(smallSample||repeatedAnswers)return {smallSample,repeatedAnswers,interval:null}
   const z=1.959963984540054,ratio=cited/valid,denom=1+z*z/valid
   const center=(ratio+z*z/(2*valid))/denom
   const radius=z*Math.sqrt(ratio*(1-ratio)/valid+z*z/(4*valid*valid))/denom
-  return {smallSample:valid<10,interval:{low:cited?Math.max(0,center-radius):0,
+  return {smallSample,repeatedAnswers,interval:{low:cited?Math.max(0,center-radius):0,
     high:cited===valid?1:Math.min(1,center+radius)}}
 }
 
@@ -59,12 +61,12 @@ function classify(urls,target,host){
   return {sourceType,cited,sameSite,externalDomains:[...domains].sort()}
 }
 
-function summarize({domains,...group}){
+function summarize({domains,answerTexts,...group}){
   const popular=(a,b)=>b.count-a.count||(a.domain<b.domain?-1:a.domain>b.domain?1:0)
   const items=Array.from(domains.values())
   const topDomains=items.sort(popular).slice(0,5).map(({domain,count})=>({domain,count}))
   const competitors=items.sort((a,b)=>b.withoutTarget-a.withoutTarget||popular(a,b)).slice(0,5)
-  return {...group,topDomains,competitors,...reliability(group.cited,group.valid)}
+  return {...group,topDomains,competitors,...reliability(group.cited,group.valid,answerTexts.size<group.valid)}
 }
 
 export function citationEvidence(records,question,url,brand,warnings,{text,address}){
@@ -120,7 +122,8 @@ export function citationEvidence(records,question,url,brand,warnings,{text,addre
     const signal=classify(urls,url,host)
     if(mentioned&&!signal.cited)reviewRows.mentionedOnly.push(number)
     const group=groups.get(key)||{...source,valid:0,cited:0,mentioned:term?0:null,correct:0,incorrect:0,unverified:0,
-      sameSite:0,external:0,none:0,domains:new Map()}
+      sameSite:0,external:0,none:0,domains:new Map(),answerTexts:new Set()}
+    group.answerTexts.add(fold(answer))
     group.valid++
     if(signal.cited)group.cited++
     if(mentioned)group.mentioned++
@@ -159,18 +162,22 @@ export function citationInsights(observations,url){
   }
   const question=text(observations?.find?.(r=>r?.question)?.question)
   const result=citationEvidence(observations,question,url,'',[],{text,address:normalizeCitationURL})
-  return result.groups.map(({engine,date,region,mode,valid,cited,smallSample,interval,competitors})=>
-    ({engine,date,region,mode,valid,cited,smallSample,interval,competitors}))
+  return result.groups.map(({engine,date,region,mode,valid,cited,smallSample,repeatedAnswers,interval,competitors})=>
+    ({engine,date,region,mode,valid,cited,smallSample,repeatedAnswers,interval,competitors}))
 }
 
 export const smallSampleNote='每组有效回答不足 10 条时，只看个例，请按原条件多日复测。'
+export const repeatedAnswerNote='同组有重复回答文本，仅核对记录数，不能视为独立样本。'
 const zh=(key,...values)=>key.replace(/\{(\d+)\}/gu,(_,index)=>values[index])
 export function groupDetailLines(group,t=zh,md=value=>value.replace(/[^a-z0-9.:-]/giu,'_')){
-  if(!group?.valid||!group.interval)return []
+  if(!group?.valid)return []
   const pct=value=>(100*value).toFixed(1)+'%'
-  const lines=[t('目标页引用率 {0} · 95% Wilson 参考区间 {1}–{2} · 回答可能相关',
-    pct(group.cited/group.valid),pct(group.interval.low),pct(group.interval.high))]
+  const lines=group.interval&&!group.smallSample&&!group.repeatedAnswers?
+    [t('目标页引用率 {0} · 95% Wilson 参考区间 {1}–{2} · 回答可能相关',
+      pct(group.cited/group.valid),pct(group.interval.low),pct(group.interval.high))]:
+    [t('引用目标页')+' '+group.cited+' / '+group.valid]
   if(group.smallSample)lines.push(t(smallSampleNote))
+  if(group.repeatedAnswers)lines.push(t(repeatedAnswerNote))
   for(const item of group.competitors){
     lines.push(t('对照来源 {0} · 未同时引用目标页 {1} 次 · 共同引用 {2} 次 · 回答序号 {3}',
       md(item.domain),item.withoutTarget,item.together,item.rows.join(', ')))

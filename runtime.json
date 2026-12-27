@@ -14,6 +14,7 @@
     "connectors/local-sample.mjs",
     "connectors/sample-command.mjs",
     "connectors/search-console.mjs",
+    "connectors/workspace-source.mjs",
     "engine-report.mjs",
     "firecrawl-evidence.mjs",
     "guild.mjs",
@@ -45,6 +46,7 @@
     "comparison.mjs",
     "deck.css",
     "desk/audit.mjs",
+    "desk/connect-dialog.mjs",
     "desk/control.mjs",
     "desk/dashboard.css",
     "desk/dashboard.mjs",
@@ -52,10 +54,13 @@
     "desk/draft.mjs",
     "desk/history.mjs",
     "desk/i18n.mjs",
+    "desk/reconcile.mjs",
     "desk/shop-i18n.mjs",
     "desk/shop-panel.mjs",
     "desk/source-i18n.mjs",
     "desk/source-panel.mjs",
+    "desk/source-read.mjs",
+    "desk/upgrade-i18n.mjs",
     "desk/v8-i18n.mjs",
     "desk/workspace.css",
     "desk/zip-i18n.mjs",
@@ -92,6 +97,7 @@
     "index.html",
     "intent.mjs",
     "journey.mjs",
+    "json-keys.mjs",
     "lab.mjs",
     "markdown.mjs",
     "marketing-report.mjs",
@@ -151,6 +157,7 @@
     "review/week-editor.mjs",
     "review/week-i18n.mjs",
     "routes.mjs",
+    "specialist-evidence.mjs",
     "styles.css",
     "table.mjs",
     "theater.mjs",
@@ -162,5 +169,8 @@
     "workflow.css",
     "workflow.mjs",
     "world.mjs"
+  ],
+  "windows": [
+    "start-windows.cmd"
   ]
 }

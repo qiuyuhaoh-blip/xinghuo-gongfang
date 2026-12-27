@@ -6,7 +6,9 @@
 
 Xinghuo Gongfang (星火工坊) opens on **Search workflows (搜索流程)**. To learn how an individual skill works, follow the reading lamp exercise below. You’ll locate an image with missing alternative text, check the original HTML, and reopen the saved task. You can do all three offline without signing in.
 
-## Find your way around the six tabs
+## Start with the search workflow
+
+The home screen keeps Search workflow and the skill catalog visible. Open More tools for the other four destinations. In the catalog, filter for [local specialist checks](specialists.md). Method guides, file checks and external tools have separate labels.
 
 The table follows the navigation bar from left to right. Use the globe in the header to select **English**. The Chinese names match the screenshots.
 

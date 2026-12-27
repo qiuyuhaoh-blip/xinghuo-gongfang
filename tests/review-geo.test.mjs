@@ -45,7 +45,8 @@ test('unmeasured vs explicit zero, mentions, correctness and citations stay sepa
   assert.equal(post.citedRate,0.5)
   assert.ok(result.warnings.some(warning=>warning.endsWith(' 2')))
   assert.deepEqual(before.reviewRows.incorrect,[2])
-  assert.match(result.metrics.find(m=>m.label.includes('引用目标页')).delta,/\+50/)
+  assert.equal(result.metrics.find(m=>m.label.includes('引用目标页')).delta,'—')
+  assert.ok(!result.metrics.some(m=>m.label.includes('Wilson')))
   assert.equal(run(rows,{brand:''}).groups[0].after.mentionedOnly,null)
   assert.doesNotMatch(JSON.stringify(result),/Turn the lamp|elsewhere|\?v=2|Read an alternative|glare first/)
   const unknown=run([{...row,citations:''}]).groups[0].before

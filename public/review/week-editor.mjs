@@ -37,14 +37,39 @@ export function createWeekPlan(fields,questions){
     questions:panel,rounds:[blank(fields.start)]})
 }
 
-export function weekChoices(raw){
+function schedule(raw){
   const first=raw.rounds[0].start
-  const latest=Math.floor((day(cutoff(raw))-day(first))/7)-1
+  const count=Math.floor((day(cutoff(raw))-day(first))/7)
   const starts=new Set(raw.rounds.map(r=>r.start))
-  // Bound the menu even if a legacy file has a very large gap.
+  return {first,count,starts}
+}
+function allowedWeek({first,count,starts},start){
+  const index=(day(start)-day(first))/7
+  return Number.isInteger(index)&&index>=0&&index<count&&(starts.size<156||starts.has(start))
+}
+export function resumeWeek(raw){
+  const {first,count,starts}=schedule(raw)
+  // Prefer the next missing week on the original cadence. Never create rows
+  // for a gap, and keep partial observations in their original slots.
   if(starts.size<156){
-    for(let i=0;i<=Math.min(latest,11);i++)starts.add(shift(first,7*i))
-    for(let i=Math.max(12,latest-11);i<=latest;i++)starts.add(shift(first,7*i))
+    for(let i=0;i<Math.min(count,157);i++){
+      const start=shift(first,i*7)
+      const row=raw.rounds[i]
+      if(row?.start!==start||(!row.observedAt&&Object.keys(measures).every(key=>row[key]===null)))return start
+    }
+  }
+  return raw.rounds.at(-1).start
+}
+export function weekChoices(raw,selected=resumeWeek(raw)){
+  const plan=schedule(raw),{first,count,starts}=plan
+  check(allowedWeek(plan,selected))
+  // Keep the list bounded for imported plans spanning centuries. A week
+  // number can jump to every aligned closed week, even outside this page.
+  if(starts.size<156){
+    const index=(day(selected)-day(first))/7
+    const offset=Math.max(0,Math.min(index-78,count-156))
+    for(let i=offset;i<Math.min(count,offset+156);i++)starts.add(shift(first,7*i))
+    starts.add(shift(first,7*(count-1)))
   }
   return [...starts].sort().reverse()
 }
@@ -55,15 +80,36 @@ function source(value){
   for(const key of url.searchParams.keys())check(/^(?:variant|size|color|colour|sku|lang|page)$/i.test(key))
   return url.href
 }
+function answerLinks(text){
+  const matches=text.matchAll(/https?:\/\/[^\s<>"\x60\[\]，。；！？、「」【】（）]+/giu)
+  return Array.from(matches,match=>{
+    let value=match[0].replace(/[.,;:!?'"’”]+$/u,'')
+    const before=text.slice(Math.max(0,match.index-4),match.index)
+    const wrap=before.match(/(\*{1,3}|_{1,3}|~~)$/u)?.[1]
+    if(wrap&&value.endsWith(wrap))value=value.slice(0,-wrap.length)
+    // Only strip emphasis paired with an opener, or past a Markdown
+    // destination's closing parenthesis. Bare URLs may end in a literal *.
+    if(before.endsWith('](')){
+      let depth=1
+      for(let i=0;i<value.length;i++){
+        if(value[i]==='(')depth++
+        if(value[i]===')'&&--depth===0){
+          check(!/https?:\/\//iu.test(value.slice(i)))
+          value=value.slice(0,i)
+          break
+        }
+      }
+    }else{
+      const extra=value.split(')').length-value.split('(').length
+      if(extra>0)value=value.replace(/\)+$/,ending=>ending.slice(extra))
+    }
+    return value
+  })
+}
 export function weekSources(mode,text){
   check(typeof text==='string'&&text.length<=100000&&['answer','list'].includes(mode))
   const parts=mode==='list'?text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean):
-    (text.match(/https?:\/\/[^\s<>"`\[\]，。；！？、「」【】（）]+/giu)||[]).map(link=>{
-      let value=link.replace(/[.,;:!?'"’”]+$/u,'')
-      const opens=value.split('(').length,closes=value.split(')').length
-      if(closes>opens)value=value.replace(/\)+$/,ending=>ending.slice(closes-opens))
-      return value
-    })
+    answerLinks(text)
   check(parts.length>0&&parts.length<=100)
   return [...new Set(parts.map(value=>{
     check((value.match(/https?:\/\//giu)||[]).length===1)
@@ -83,7 +129,7 @@ export function weekAnswer(id,{mode,proof,text,verified=[]}){
 
 // Preserve previous rows including original URLs, IDs and unknown values.
 export function mergeWeek(raw,{start,observedAt,answers,...values}){
-  check(weekChoices(raw).includes(start))
+  check(allowedWeek(schedule(raw),start))
   const row={...blank(start),observedAt:observedAt||null,answers}
   for(const k of Object.keys(measures)){
     const v=values[k]
@@ -135,11 +181,17 @@ function questionHTML(q,answer,index){
 function editHTML(raw,start){
   const row=raw.rounds.find(r=>r.start===start)||blank(start)
   const week=s=>1+(day(s)-day(raw.rounds[0].start))/7
-  const options=weekChoices(raw).map(s=>`<option value="${s}" ${s===start?'selected':''}>${week(s)} · ${s} – ${shift(s,6)}${raw.rounds.some(r=>r.start===s)?' ✓':''}</option>`)
+  const {count}=schedule(raw)
+  const options=weekChoices(raw,start).map(s=>`<option value="${s}" ${s===start?'selected':''}>${week(s)} · ${s} – ${shift(s,6)}${raw.rounds.some(r=>r.start===s)?' ✓':''}</option>`)
   return `<strong>${e(raw.engine)} · ${e(raw.mode)} · ${e(raw.region)}</strong>
     <small>${x('仅列已结束的周。✓ 表示已有记录。')} ${e(raw.timezone)}</small>
     <div class="wkGrid"><label class="wfField">${x('跟踪周')}<select data-week-period>${options.join('')}</select></label>
       ${field('date','采样日期',row.observedAt,`type="date" min="${start}" max="${shift(start,7)}"`)}</div>
+    ${count>156&&raw.rounds.length<156?`<div class="row">
+      <label class="wfField">${x('跳到周次（1–{0}）',count)}
+        <input type="number" required data-week-jump min="1" max="${count}" step="1" value="${week(start)}">
+      </label>${button('jump','跳转')}</div>`:''}
+    ${raw.rounds.length>=156?`<small>${x('已记录 156 周。如需继续，请另存并新建计划。')}</small>`:''}
     <small>${x('有回答时填写实际采样日，限当周或结束次日。每条证据使用不同的英文或数字代号。')}</small>
     ${raw.questions.map((q,i)=>questionHTML(q,row.answers.find(a=>a.id===q.id),i)).join('')}
     <strong>${e(raw.channel)} · ${e(raw.currency)}</strong><small>${e(raw.trafficScope)} · ${e(raw.scope)}</small>
@@ -259,7 +311,7 @@ export function mountWeekEditor(host,{download,onChange}){
   }
   listen(body,'input',event=>{
     const node=event.target
-    if(node.hasAttribute('data-week-period'))return
+    if(node.hasAttribute('data-week-period')||node.hasAttribute('data-week-jump'))return
     pending=true
     error.textContent=''
     const card=node.closest('[data-week-card]')
@@ -285,7 +337,14 @@ export function mountWeekEditor(host,{download,onChange}){
     error.textContent=''
     try{
       if(key==='new')display('new')
-      if(key==='edit')display('edit',weekChoices(raw)[0])
+      if(key==='edit')display('edit',resumeWeek(raw))
+      if(key==='jump'){
+        const input=at(body,'jump'),n=input.valueAsNumber
+        if(!input.reportValidity()||!Number.isSafeInteger(n))return
+        const next=shift(raw.rounds[0].start,(n-1)*7)
+        check(allowedWeek(schedule(raw),next))
+        if(next!==start&&(!pending||discard()))display('edit',next)
+      }
       if(key==='close'&&(!pending||discard()))display()
       if(key==='add'||key==='remove'){
         const list=at(body,'questions')

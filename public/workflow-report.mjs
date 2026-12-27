@@ -55,7 +55,18 @@ export function workflowDirectory(){
     }
   }
   return {schemaVersion:1,usesModel:false,workflows:definitions,
-    commands:{review:{source:['--stdin','--dir','--sample'],network:false,sections:['orders','search','geo'],followUp:['before','after','reviewOn','tasks']},
+    commands:{
+      gsc:{entry:'guild.mjs',required:['gsc','--stdin','--json'],modes:['--intake','--recent','--changed-at YYYY-MM-DD'],input:'Search Console Web CSV ZIP',output:'summary or proposal.input',network:false},
+      shop:{entry:'guild.mjs',required:['shop','--stdin','--json'],input:'aggregate checkout or any-click sales CSV',output:'daily measures',network:false},
+      track:{entry:'guild.mjs',required:['track','--json'],source:['--stdin','--sample'],input:'tracking plan JSON',output:'rounds and review windows',network:false,demo:['track','--sample','--json']},
+      data:{entry:'connectors/data.mjs',sources:['gsc','ga4','shopify','bing'],network:false,demo:['ga4','--sample'],
+        input:'local aggregate file or sample',output:'scoped report JSON',online:{required:['--fetch','--start','--end'],readOnly:true,requiresAuthorization:true,credentials:'provider environment'}},
+      'geo-collect':{entry:'connectors/geo-collect.mjs',network:false,demo:['--list'],
+        input:'Responses, Gemini or Sonar JSON, or normalized observations',output:'question and observations',
+        preview:['--preview','--stdin'],previewInput:'JSON {question,model?} with a generic question only',
+        offlineQuestion:'--question applies only to a saved answer',
+        online:{required:['--fetch','--confirm-send'],chooseOne:[{source:'--prompt ID',confirm:'same ID'},{source:'--stdin',confirm:'confirmation from the exact preview'}],requiresConfirmation:true,mayCostMoney:true,privateInputs:false}},
+      review:{source:['--stdin','--dir','--sample'],network:false,sections:['orders','search','geo'],followUp:['before','after','reviewOn','tasks']},
       'sample-geo':{required:['--local','--confirm','--stdin','--json'],network:'loopback',usesModel:true,source:'local-corpus'},
       inspect:{required:['--url'],offline:['--stdin','--status indexed|excluded'],online:['--fetch'],readOnly:true},
       sync:{required:['--url','--changed-at','--fetch'],network:'Google Search Console',readOnly:true},

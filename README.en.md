@@ -2,13 +2,15 @@
 
 # Xinghuo Gongfang (星火工坊)
 
-**v8.1 · Merchant workspace**　[Four data sources](docs/数据源.en.md) · [Collect and verify AI citations](docs/GEO-collection.md) · [Compare edits](docs/en/compare.md)
+**v8.2 · Merchant workspace**　[Four data sources](docs/数据源.en.md) · [Collect and verify AI citations](docs/GEO-collection.md) · [Compare edits](docs/en/compare.md)
 
 **First run**　Open your local `xinghuo-offline.html` without an account. Use **Import search ZIP** to preview the original Search Console web search archive. Check the scope before applying it. You can also start with [one daily orders file](docs/en/daily-orders.md) or [one week of AI observations](docs/en/weekly-tracking.md).
 
 1. In the standard app, enter an authorized public page, choose a page count and check the site. In the offline edition, paste the page and enter a fixed question.
 2. Review the evidence, success measure and rollback for the first action. Use site-wide queries for research. Verify the period and exact landing page before editing copy.
 3. Open the search, sessions and orders panel. Import two comparable periods from GSC, GA4, Shopify or Bing. Use Growth review to inspect orders and citations separately. The app leaves the live site untouched.
+
+**Review search and sales together.** In the standard edition, configure a source and approve each read. File imports also work offline. Try the bookshop example in the landing page review, then compare GSC and GA4 reports with a de-identified daily order table for the same page. Clicks, sessions, purchase events and attributed orders remain distinct. To inspect the page itself, filter the catalog for [local specialist checks](docs/en/specialists.md).
 
 **A local workbench for search engine optimization (SEO) and generative engine optimization (GEO).** Prioritize search queries, inspect a landing page, check citations in AI answers and see how many sessions led to a booking or sale. You and your AI agent can review the same evidence.
 

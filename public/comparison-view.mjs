@@ -33,6 +33,7 @@ function contextLines(info){
   const notes=[]
   if(info.beforeGate||info.afterGate)notes.push((info.beforeGate||'—')+' → '+(info.afterGate||'—'))
   if(info.countsOnly)notes.push(t('旧基线只有计数，无法判断文字是否变化。保存新基线即可在下次复查文字。'))
+  if(info.headNotRecorded)notes.push(t('旧基线未记录页头字段。请保存新基线，供下次复查。'))
   return notes
 }
 
@@ -59,12 +60,19 @@ export function sectionsForDisplay(report){
   return groups.map(([key,{context,reason,rows}])=>({
     name:key?t(labels[key]):t('不参与对比'),
     notes:reason?[t(reasons[reason]),...(reason==='scope'?[scopeExample]:[])]:contextLines(context),
-    rows:rows?.map(({key,before,after,preview,changed})=>{
+    rows:rows?.map(({key,before,after,preview,changed,change})=>{
       const name=t(labels[key])
+      if(change){
+        const state={recorded:'检测到标签',absent:'未见标签',unrecorded:'未记录'}
+        const outcome={added:'已新增',removed:'已移除',changed:'已变化',unchanged:'未变化'}
+        const result=change==='unknown'||(!changed&&after==='absent')?state[after]:outcome[change]
+        return {name,a:t(state[before]),b:t(result),changed}
+      }
       if(preview){
         const source=text=>text===null?'—':text===''?t('空'):text
         return {name:name+' · '+t('首处差异 · 第 {0} 项',preview.item),a:source(preview.before),b:source(preview.after),changed:true}
       }
+      if(before===''||after==='')return {name,a:before===''?t('空'):value(key,before),b:after===''?t('空'):value(key,after),changed:before!==after}
       if(changed===false&&Number.isInteger(before))return {name,a:t('{0} 项',before),b:t('未变化'),changed}
       if(typeof changed==='boolean')return {name,a:t('已记录基线'),b:t(changed?'已变化':'未变化'),changed}
       const a=value(key,before,context.beforeN),b=value(key,after,context.afterN)

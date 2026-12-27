@@ -24,13 +24,56 @@ function harness(input={question,url},options={}){
       setAttribute(){},removeAttribute(){}}
   }
   const card=node(),picker=node(),status=node(),box=node(),applied=[]
-  card.querySelector=selector=>({'[data-geo-file]':picker,'[data-geo-status]':status,'[data-geo-preview]':box})[selector]
+  const fields=Object.fromEntries('engine date text panel mode region urls manual links'.split(' ').map(k=>[k,node()]))
+  card.querySelector=selector=>({'[data-geo-file]':picker,'[data-geo-status]':status,'[data-geo-preview]':box})[selector]||fields[selector.slice(10,-1)]
   const host={querySelector:selector=>selector==='[data-geo-drop]'?card:null,contains:el=>el===card}
   const controller=mountGeoDrop(host,{getInput:()=>input,apply:update=>applied.push(update),...options})
   const choose=source=>{picker.files=[source];return picker.actions.get('change')()}
   const click=geoAction=>card.actions.get('click')({target:{closest:()=>({dataset:{geoAction}})}})
-  return {controller,choose,click,input,applied,status,box,card}
+  const set=(key,value)=>{
+    fields[key].value=value
+    card.actions.get('input')({target:fields[key]})
+  }
+  return {controller,choose,click,input,applied,status,box,card,set}
 }
+
+test('paste preview respects panel state, changes invalidate it and no plain prose can invent a citation',async()=>{
+  for(const engine of ['Google AI Overviews','ChatGPT','Perplexity','Gemini','Copilot']){
+    const ui=harness()
+    for(const [key,value] of Object.entries({engine,date:'2026-02-03',mode:'Web',region:'GB',text:'Answer with '+url}))ui.set(key,value)
+    await ui.click('paste')
+    assert.match(ui.box.innerHTML,/尚未核对来源/)
+    ui.set('panel','list')
+    ui.click('apply')
+    assert.equal(ui.applied.length,0)
+    await ui.click('paste')
+    assert.equal(ui.box.innerHTML,'')
+    ui.set('urls',url+'\n'+url+'?utm_source=test\nhttps://desk.example/other\nhttps://other.example/')
+    await ui.click('paste')
+    for(const label of ['引用目标页','引用本站','其他网站'])assert.ok(ui.box.innerHTML.includes(label))
+    ui.click('apply')
+    assert.deepEqual(ui.applied[0].observations[0].citations,[url,'https://desk.example/other','https://other.example/'])
+    assert.equal(ui.applied[0].observations[0].engine,engine)
+    ui.controller.destroy()
+  }
+})
+
+test('pasted JSON and file input share date validation, preview and duplicate protection',async()=>{
+  const ui=harness()
+  ui.set('engine','json')
+  ui.set('text',response)
+  ui.set('date','2026-01-01')
+  await ui.click('paste')
+  assert.equal(ui.box.innerHTML,'')
+  ui.set('date','')
+  await ui.click('paste')
+  ui.click('apply')
+  assert.deepEqual(ui.applied,[normalized])
+  Object.assign(ui.input,normalized)
+  await ui.choose(file(response))
+  assert.equal(ui.box.innerHTML,'')
+  assert.match(ui.status.textContent,/1/)
+})
 
 test('both published examples produce the same scoped preview without touching the current draft',()=>{
   assert.deepEqual(JSON.parse(response),JSON.parse(fixture('GEO-collection.md')))
@@ -61,6 +104,9 @@ test('duplicate copies skip, contradictory records and different questions block
   const mix=preview(current,batch(copy,other,other))
   assert.deepEqual(mix.patch.observations,[reviewed,other])
   assert.equal(mix.duplicates,2)
+  const labels={...copy,engine:copy.engine.toUpperCase(),region:' '+copy.region.toUpperCase()+' ',mode:copy.mode.toLowerCase()}
+  assert.equal(preview(current,batch(labels)).duplicates,1)
+  assert.equal(preview(current,batch({...labels,region:'JP'})).added.length,1)
   assert.throws(()=>preview(current,batch(other,{...row,answer:'Changed'})))
   assert.throws(()=>preview(current,batch({...row,correct:false})))
   assert.throws(()=>preview({...current,question:'Different?'},batch(row)))

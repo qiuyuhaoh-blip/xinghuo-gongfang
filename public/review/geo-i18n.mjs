@@ -1,5 +1,28 @@
 // Column order follows public/i18n.mjs: zh-TW, en, ja, ko, es, fr, de, pt-BR.
 export default {
+  '先填原问题。支持工坊、OpenAI Responses、Gemini 和 Perplexity Sonar 的 JSON，仅在本机预览。':[
+    '先填原問題。支援工坊、OpenAI Responses、Gemini 和 Perplexity Sonar 的 JSON，僅在本機預覽。',
+    'Enter the original question first. Preview JSON from the app, OpenAI Responses, Gemini or Perplexity Sonar locally.',
+    '元の質問を入力し、アプリ、OpenAI Responses、Gemini、Perplexity Sonar の JSON を端末で確認します。',
+    '원래 질문을 입력하고 앱, OpenAI Responses, Gemini 또는 Perplexity Sonar의 JSON을 기기에서 확인하세요.',
+    'Introduce la pregunta original. Previsualiza localmente JSON de la aplicación, OpenAI Responses, Gemini o Perplexity Sonar.',
+    'Saisissez la question initiale. Aperçu local des fichiers JSON de l’application, OpenAI Responses, Gemini ou Perplexity Sonar.',
+    'Originalfrage zuerst eingeben. Lokale Vorschau von JSON aus der App, OpenAI Responses, Gemini oder Perplexity Sonar.',
+    'Digite a pergunta original. Confira localmente o JSON do app, OpenAI Responses, Gemini ou Perplexity Sonar.'
+  ],
+  '粘贴回答或 JSON':['貼上回答或 JSON','Paste an answer or JSON','回答または JSON を貼り付け','답변 또는 JSON 붙여넣기','Pega una respuesta o JSON','Coller une réponse ou du JSON','Antwort oder JSON einfügen','Colar uma resposta ou JSON'],
+  '采样日期（原始响应缺少日期时填写）':[
+    '採樣日期（原始回應缺少日期時填寫）','Sampling date (if the response has no date)',
+    '取得日（元の回答に日付がない場合）','수집일(응답에 날짜가 없는 경우)',
+    'Fecha de muestreo (si falta en la respuesta)','Date du relevé (si absente de la réponse)',
+    'Erhebungsdatum (falls in der Antwort nicht vorhanden)','Data de coleta (se a resposta não tiver data)'
+  ],
+  '同组有重复回答文本，仅核对记录数，不能视为独立样本。':[
+    '同組有重複回答文字，僅核對筆數，不能視為獨立樣本。','Some answers repeat. Use counts only and do not assume independent samples.',
+    '同じ回答文が含まれます。件数のみ確認し、独立した標本として扱わないでください。','반복된 답변이 있습니다. 개수만 확인하고 독립 표본으로 간주하지 마세요.',
+    'Hay respuestas repetidas. Revisa solo los recuentos y no presupongas independencia.','Des réponses se répètent. Examinez les décomptes sans présumer leur indépendance.',
+    'Antworten wiederholen sich. Nur die Anzahl prüfen und keine Unabhängigkeit annehmen.','Há respostas repetidas. Confira apenas as contagens e não presuma independência.'
+  ],
   '导入回答 JSON':[
     '匯入回答 JSON','Import answer JSON','回答 JSON を読み込む','답변 JSON 가져오기',
     'Importar respuestas JSON','Importer les réponses JSON','Antworten aus JSON importieren','Importar respostas JSON'

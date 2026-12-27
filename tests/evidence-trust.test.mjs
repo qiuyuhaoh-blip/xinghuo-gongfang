@@ -144,7 +144,7 @@ test('legacy snapshots remain readable without implying unchanged text, malforme
   const older=reviewSaved(legacy,seo({...base,scope:scope('/repair',second)}))
   assert.equal(older.sections.page.state,'compared')
   assert.equal(older.sections.queries.reason,'scope')
-  for(const invalid of [{version:2},{extra:'data'},{bodyText:'arbitrary copy'},{h1Text:['a'.repeat(16)]}]){
+  for(const invalid of [{version:3},{extra:'data'},{bodyText:'arbitrary copy'},{h1Text:['a'.repeat(16)]}]){
     const bad=structuredClone(initial)
     Object.assign(bad.page.signatures,invalid)
     assert.deepEqual(readShelf({getItem:()=>JSON.stringify([bad])}),[])
@@ -190,7 +190,7 @@ test('CLI, file and raw paste retain the scope and sample markers of GSC data',a
     assert.equal(parseWorkflowInput('queries',JSON.stringify({gsc,sample:false})).sample,true)
   }
   const rows=[{query:keyword,clicks:1,impressions:300,position:5.3}]
-  const table=target=>queryCSV(sourceReport('gsc',rows,{start:'2026-01-01',end:'2026-01-07',url:target}))
+  const table=target=>queryCSV(sourceReport('gsc',rows,{start:'2026-01-01',end:'2026-01-07',calendar:Array.from({length:7},(_,i)=>'2026-01-0'+(i+1)),url:target}))
   const site=table()
   const options={url,workflow:'seo',pageFiltered:true}
   const declared=first+' | all | all | /repair'

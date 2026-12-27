@@ -35,7 +35,7 @@ export function savePanel(s){
     ${s.comparison?btn('goCompare','复查对比','minor'):''}
     ${btn('saveBase','保存复查基线','minor')}
     ${s.saved?btn('forgetBase','删除基线'):''}
-    <small>${x('仅在此浏览器保存网址、查询、范围与指标，最多 8 条。不保存网页和回答原文。')}</small>
+    <small>${x('此浏览器最多保留 8 条基线，含网址、查询、范围、指标及页面文字与页头的指纹。网页和回答原文不保存。')}</small>
   </div>`
 }
 

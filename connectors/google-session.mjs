@@ -10,7 +10,7 @@ import {once} from 'node:events'
 import {searchReady} from './search-console.mjs'
 import {uniqueKeys} from '../public/workflow-input.mjs'
 
-const scope='https://www.googleapis.com/auth/webmasters.readonly'
+const searchScope='https://www.googleapis.com/auth/webmasters.readonly'
 const tokenURL='https://oauth2.googleapis.com/token'
 const sitesURL='https://www.googleapis.com/webmasters/v3/sites?fields=siteEntry(siteUrl,permissionLevel)'
 const verified=new Set(['siteRestrictedUser','siteFullUser','siteOwner'])
@@ -63,9 +63,13 @@ async function exchange(task,code,fetchImpl){
     body:new URLSearchParams({...task.client,code,redirect_uri:task.redirect,
       code_verifier:task.verifier,grant_type:'authorization_code'}).toString()
   },signal)
-  check(access.token_type==='Bearer'&&access.scope===scope)
+  check(access.token_type==='Bearer'&&access.scope===task.scope)
   check(Number.isInteger(access.expires_in)&&access.expires_in>60)
   const token=access.access_token
+  if(task.property){
+    check(typeof token==='string'&&/^[a-zA-Z0-9._~+/-]{1,4096}={0,2}$/.test(token))
+    return {sites:[task.property],token,ttl:(Math.min(3600,access.expires_in)-30)*1000}
+  }
   const env=property=>({XINGHUO_GSC_TOKEN:token,XINGHUO_GSC_PROPERTY:property})
   check(searchReady(env('https://desk.example/')))
   const list=await provider(fetchImpl,sitesURL,{headers:{Authorization:'Bearer '+token}},signal)
@@ -85,7 +89,8 @@ function reply(res,status){
       '<p>授权未完成，请返回星火工坊。 Return to the app to check authorization.</p>'))
 }
 
-export function createGoogleSession({dir,fetchImpl=fetch,now=Date.now}){
+export function createGoogleSession({dir,fetchImpl=fetch,now=Date.now,analytics=false}){
+  const scope=analytics?'https://www.googleapis.com/auth/analytics.readonly':searchScope
   let pending=null,active=null,state='idle',expiry
   const folder=process.platform==='darwin'
   function reset(next='idle'){
@@ -106,6 +111,7 @@ export function createGoogleSession({dir,fetchImpl=fetch,now=Date.now}){
   }
   function environment(){
     if(status().state!=='ready')return {}
+    if(analytics)return {XINGHUO_GA4_TOKEN:active.token,XINGHUO_GA4_PROPERTY:active.property}
     return {XINGHUO_GSC_TOKEN:active.token,XINGHUO_GSC_PROPERTY:active.property}
   }
   async function finish(task,req,res){
@@ -131,12 +137,12 @@ export function createGoogleSession({dir,fetchImpl=fetch,now=Date.now}){
       reply(res,400)
     }
   }
-  async function begin(){
+  async function begin(property){
     check(!pending&&!active)
     let client
     try{client=desktopClient(dir)}
     catch(error){reset(error.code==='ENOENT'?'setup':'invalid_client');return status()}
-    const task={client,verifier:random(),state:random(),cancel:new AbortController()}
+    const task={client,scope,property,verifier:random(),state:random(),cancel:new AbortController()}
     const server=task.server=createServer({requestTimeout:8000,headersTimeout:5000},
       (req,res)=>finish(task,req,res).catch(()=>res.destroy()))
     pending=task
@@ -167,6 +173,10 @@ export function createGoogleSession({dir,fetchImpl=fetch,now=Date.now}){
       active.property=input.property
       state='ready'
       return status()
+    }
+    if(analytics&&input.action==='start'){
+      check(Object.keys(input).length===2&&typeof input.property==='string'&&/^[1-9]\d{0,19}$/.test(input.property))
+      return begin(input.property)
     }
     check(Object.keys(input).length===1)
     if(input.action==='start')return begin()

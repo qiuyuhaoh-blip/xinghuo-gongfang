@@ -70,11 +70,14 @@ test('each competing host counts once per answer, with co-citation and gap rows 
   ])
   assert.deepEqual([group.valid,group.cited,later.valid],[5,2,1])
   assert.equal(group.smallSample,true)
-  assert.ok(Math.abs(group.interval.low-.11762)<.0001&&Math.abs(group.interval.high-.76928)<.0001)
-  assert.equal(later.interval.low,0)
+  assert.equal(group.interval,null)
+  assert.equal(later.interval,null)
   assert.doesNotMatch(JSON.stringify(group),/one\?|variant|Turn the lamp/)
   assert.equal(citationInsights([{...basic}],url).length,0)
-  const full=citationInsights(Array.from({length:10},(_,i)=>({...basic,id:'test'+i,citations:[url]})),url)[0]
+  const repeated=citationInsights(Array.from({length:10},(_,i)=>({...basic,id:'test'+i,citations:[url]})),url)[0]
+  assert.equal(repeated.interval,null)
+  assert.equal(repeated.repeatedAnswers,true)
+  const full=citationInsights(Array.from({length:10},(_,i)=>({...basic,id:'test'+i,answer:'Unique '+i,citations:[url]})),url)[0]
   assert.equal(full.smallSample,false)
   assert.equal(full.interval.high,1)
   assert.ok(full.interval.low>.72&&full.interval.low<.73)
@@ -82,7 +85,9 @@ test('each competing host counts once per answer, with co-citation and gap rows 
     for(const lang of Object.keys(languages)){
       setLocale(lang)
       const report=groupDetailLines(group,t).join('\n')
-      assert.match(report,/Wilson/)
+      assert.doesNotMatch(report,/Wilson/)
+      assert.match(groupDetailLines(full,t).join('\n'),/Wilson/)
+      assert.doesNotMatch(groupDetailLines(repeated,t).join('\n'),/Wilson/)
       assert.doesNotMatch(report,/\{\d+\}|variant=red|Turn the lamp/)
       if(['en','ko','es','fr','de','pt-BR'].includes(lang))assert.doesNotMatch(report,/\p{Script=Han}/u)
     }
@@ -211,4 +216,77 @@ test('malformed provider replies, echoed credentials and provider errors never r
     await assert.rejects(collectGeo(safeArgs,deps),e=>!/private|test-credential|EXCLUDED/.test(e.message))
     assert.equal(calls,1)
   }
+})
+
+test('a custom anonymous question needs an exact preview and fresh explicit confirmation on every call',async()=>{
+  const generic='How do I choose a comfortable folding chair?'
+  const input=JSON.stringify({question:generic,model:'gpt-5'})
+  let calls=0
+  const noSend=message=>({stdin:[message],get env(){throw Error('unexpected credential access')},request(){calls++}})
+  const preview=['--preview','--stdin']
+  const p=await collectGeo(preview,noSend(input))
+  assert.equal(p.network,false)
+  assert.equal(p.preview.body.input,generic)
+  assert.equal(p.preview.body.model,'gpt-5')
+  const fetch=['--fetch','--stdin','--confirm-send',p.confirmation]
+  await assert.rejects(collectGeo(fetch,noSend(JSON.stringify({question:generic}))))
+  await assert.rejects(collectGeo(fetch,noSend(input.replace('chair','desk'))))
+  assert.equal((await collectGeo(preview,noSend('{"question":"如何挑选舒适的折叠椅？"}'))).preview.body.model,'gpt-5-mini')
+  for(const body of [{question:generic,brand:'private'},{question:generic,url},{question:generic,model:'other'},
+    ...['How do I find https://desk.example?', 'Can I contact test@example.invalid?', 'Is my order 345678 available?',
+      'How does Demo Shop work?', 'What is my password?', '请问品牌名称怎么写？','How to share a\nsecret?'].map(question=>({question}))]){
+    await assert.rejects(collectGeo(preview,noSend(JSON.stringify(body))))
+  }
+  await assert.rejects(collectGeo(preview,noSend('{"question":"How is this?","question":"Another question?"}')))
+  assert.equal(calls,0)
+  const result=await collectGeo(fetch,{stdin:[input],env:safeEnv,request:async(endpoint,options)=>{
+    calls++
+    assert.equal(endpoint,p.preview.endpoint)
+    assert.deepEqual(JSON.parse(options.body),p.preview.body)
+    return mockReturn({...raw(),model:'gpt-5'})
+  }})
+  assert.equal(result.question,generic)
+  assert.equal(calls,1)
+})
+
+test('Gemini final answers require linked grounding indices, an actual date and the original question',async()=>{
+  const opts=['--stdin','--question',question,'--date','2026-01-04']
+  const metadata={groundingChunks:[{web:{uri:'https://unused.example/'}},{web:{uri:url}}],
+    groundingSupports:[{groundingChunkIndices:[1,1]}]}
+  const data={modelVersion:'gemini-test',responseId:'abc-123',candidates:[{finishReason:'STOP',
+    content:{role:'model',parts:[{thought:true,text:'hidden'},{text:'Answer'}]},groundingMetadata:metadata}]}
+  const read=()=>collectGeo(opts,{stdin:[JSON.stringify(data)]})
+  const result=await read(),[row]=result.observations
+  assert.deepEqual(row.citations,[url])
+  assert.equal(row.date,'2026-01-04')
+  assert.equal(row.answer,'Answer')
+  assert.doesNotMatch(JSON.stringify(row),/unused|hidden/)
+  assert.throws(()=>imported(data))
+  data.createTime='2026-01-05T01:00:00+02:00'
+  assert.equal(imported(data).observations[0].date,'2026-01-04')
+  assert.throws(()=>importGeoResponse(JSON.stringify(data),{providerOnly:true,question}))
+  data.createTime='2026-01-03T12:00:00Z'
+  await assert.rejects(read())
+  delete metadata.groundingSupports
+  assert.equal(imported(data).observations[0].citations,undefined)
+  metadata.groundingSupports=[{groundingChunkIndices:[2]}]
+  assert.throws(()=>imported(data))
+  data.candidates[0].finishReason='MAX_TOKENS'
+  metadata.groundingSupports=[]
+  assert.throws(()=>imported(data))
+})
+
+test('Sonar final citations exclude retrieval candidates, unsafe links and dangling references',()=>{
+  const data={id:'sample-id',model:'sonar-pro',created:1767376800,
+    choices:[{finish_reason:'stop',message:{role:'assistant',content:'An answer [2].'}}],
+    citations:['https://uncited.example/',url],search_results:[{url:'https://candidate.example/'}]}
+  const [row]=imported(data).observations
+  assert.equal(row.engine,'Perplexity/sonar-pro')
+  assert.deepEqual(row.citations,[url])
+  assert.doesNotMatch(JSON.stringify(row),/uncited|candidate/)
+  for(const edit of [{model:'other'},{output:[]},{citations:[]},{citations:[url,url+'?token=private']},
+    {question:'Other?'},{choices:[{...data.choices[0],finish_reason:'length'}]}])assert.throws(()=>imported({...data,...edit}))
+  assert.equal(imported({...data,citations:undefined}).observations[0].citations,undefined)
+  data.choices[0].message.content='No citations.'
+  assert.deepEqual(imported({...data,citations:[]}).observations[0].citations,[])
 })

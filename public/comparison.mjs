@@ -5,7 +5,7 @@ import {compareJourneys} from './journey.mjs'
 import {compareOutcomes} from './outcomes.mjs'
 import {queryPeriod} from './evidence-scope.mjs'
 import {readPage} from './lab.mjs'
-import {addCopyPreviews,signatureRows} from './page-evidence.mjs'
+import {addCopyPreviews,signatureRows,headSignatureRows,headValueRows} from './page-evidence.mjs'
 import {citationCondition,normalizeCitationURL} from './citation-evidence.mjs'
 
 export {queryPeriod}
@@ -22,24 +22,26 @@ export function pageCounts(page){
     ...(signatures?{signatures:{...signatures}}:{})}
 }
 
-export function comparePageCounts(a,b){
+export function comparePageCounts(a,b,raw=null){
   if(!a||!b)return skip('missing')
   if(a.format!==b.format||a.hasHead!==b.hasHead)return skip('format')
   const keys=a.format==='HTML'?['h1','missingAlt','invalidJsonLd']:['h1']
   const rows=keys.map(key=>metric(key,a[key],b[key]))
   const copy=signatureRows(a.signatures,b.signatures)
-  return compared([...rows,...copy],{beforeGate:a.gate,afterGate:b.gate,countsOnly:!copy.length})
+  const context={beforeGate:a.gate,afterGate:b.gate,countsOnly:!copy.length}
+  if(a.hasHead){
+    const head=raw?headValueRows(raw.before,raw.after):headSignatureRows(a.signatures,b.signatures)
+    if(head.some(row=>row.change==='unknown'))context.headNotRecorded=true
+    rows.unshift(...head)
+  }
+  return compared([...rows,...copy],context)
 }
 
 function pages(a,b,before,after){
-  const section=comparePageCounts(pageCounts(a),pageCounts(b))
-  if(section.state!=='compared')return section
   const parsed=text=>readPage(text.trim().replace(/\r\n?/g,'\n'))
-  addCopyPreviews(section.rows,parsed(before),parsed(after))
-  if(a.hasHead){
-    section.rows.unshift(metric('title',a.title,b.title),metric('description',a.description,b.description),
-      metric('canonical',a.canonical,b.canonical),metric('robots',a.robots.join(', ')||null,b.robots.join(', ')||null))
-  }
+  const raw={before:parsed(before),after:parsed(after)}
+  const section=comparePageCounts(pageCounts(a),pageCounts(b),raw)
+  if(section.state==='compared')addCopyPreviews(section.rows,raw.before,raw.after)
   return section
 }
 

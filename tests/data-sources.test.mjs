@@ -113,7 +113,9 @@ test('GA4 requests date aggregates only, records thresholding, preserves missing
   const empty=await fetchSource('ga4',range,fixture(ga()))
   assert.equal(empty.totals,null)
   assert.deepEqual(empty.missingDates,[range.start,range.end])
-  for(const bad of [{...data,rowCount:2},{...data,metricHeaders:[]},ga([['20260103','0','0','0']])])
+  const partial=await fetchSource('ga4',range,fixture({...data,rowCount:2}))
+  assert.ok(partial.warnings.includes('truncated'))
+  for(const bad of [{...data,rowCount:0},{...data,rowCount:367},{...data,metricHeaders:[]},ga([['20260103','0','0','0']])])
     await assert.rejects(fetchSource('ga4',range,fixture(bad)),is('invalid_response'))
 })
 test('Shopify reads bounded order pages, excludes tests, cancellations, refunds and pending payments, retains only daily counts',async()=>{
@@ -157,21 +159,30 @@ test('GSC paginates query rows, limits the page scope and removes risky text bef
   const first=page()
   first[3]=query(3,'test@example.invalid')
   first[10]=query(10,'=1+1')
-  const f=fixture({rows:first,responseAggregationType:'byPage'},{rows:[query(1000)]})
+  const calendar={rows:[{keys:[range.start]},{keys:[range.end]}]}
+  const f=fixture({rows:first,responseAggregationType:'byPage'},{rows:[query(1000)]},calendar)
   const report=await dataCommand(['gsc','--fetch','--url',url,'--start',range.start,'--end',range.end],f)
   assert.equal(report.rows.length,999)
   assert.ok(report.warnings.includes('filtered'))
   assert.equal(report.totals.clicks,999)
-  assert.deepEqual(f.calls.map(c=>c.body.startRow),[0,1000])
+  assert.deepEqual(f.calls.slice(0,-1).map(c=>c.body.startRow),[0,1000])
+  assert.deepEqual(f.calls.at(-1).body.dimensions,['date'])
+  assert.deepEqual(f.calls.at(-1).body.dimensionFilterGroups,f.calls[0].body.dimensionFilterGroups)
+  assert.equal(f.calls.at(-1).url.searchParams.get('fields'),'rows(keys),responseAggregationType')
+  assert.deepEqual(report.calendar,[range.start,range.end])
+  assert.equal(report.timeZone,'America/Los_Angeles')
+  assert.deepEqual(report.missingDates,[])
   assert.equal(f.calls[0].body.rowLimit,1000)
   assert.deepEqual(f.calls[0].body.dimensions,['query'])
   assert.equal(f.calls[0].body.dimensionFilterGroups[0].filters[0].expression,url)
   assert.doesNotMatch(JSON.stringify(report),/hidden|mock-credential/)
-  const userInput=importTable(queryCSV(report),{workflow:'search',url})
-  assert.equal(userInput.matched,999)
-  assert.throws(()=>importTable(queryCSV(report),{workflow:'search',url:url+'-other'}))
+  assert.throws(()=>queryCSV(report))
+  const complete=await fetchSource('gsc',{...range,url},fixture({rows:[query(1)]},calendar))
+  const userInput=importTable(queryCSV(complete),{workflow:'search',url})
+  assert.equal(userInput.matched,1)
+  assert.throws(()=>importTable(queryCSV(complete),{workflow:'search',url:url+'-other'}))
   await assert.rejects(fetchSource('gsc',range,fixture({rows:page()},{rows:[query(1)]})),is('invalid_response'))
-  const site=await fetchSource('gsc',range,fixture({responseAggregationType:'byProperty',rows:[query(1)]}))
+  const site=await fetchSource('gsc',range,fixture({responseAggregationType:'byProperty',rows:[query(1)]},calendar))
   assert.equal(site.url,undefined)
   assert.throws(()=>importTable(queryCSV(site),{workflow:'search',url}))
 })
@@ -236,4 +247,78 @@ test('site exports flag the possible 1000-row cap and identify internal and expl
     assert.throws(()=>summarizeExport([filters,pages(1),missing]),e=>
       e.code==='missing_dates'&&e.missingDates.join(',')==='2026-01-0'+i)
   }
+})
+
+test('provider identity is local, distinct and independent of the period and token',async()=>{
+  const data={...ga([['20260101','0','0','0'],['20260102','4','1','10']]),
+    metadata:{currencyCode:'USD',timeZone:'Asia/Shanghai'}}
+  const get=patch=>fetchSource('ga4',range,{...fixture(data),env:{...env,...patch}})
+  const a=await get({}),b=await get({XINGHUO_GA4_TOKEN:'other-credential'})
+  assert.match(a.scopeId,/^[0-9a-f]{64}$/)
+  assert.equal(a.scopeId,b.scopeId)
+  assert.notEqual(a.scopeId,(await get({XINGHUO_GA4_PROPERTY:'7654321'})).scopeId)
+  assert.equal(a.timeZone,'Asia/Shanghai')
+  assert.doesNotMatch(JSON.stringify(a),/123456789|mock-credential/)
+  assert.deepEqual(parseSource(JSON.stringify(a)),a)
+  const key='z'.repeat(32)
+  const c=await get({XINGHUO_SCOPE_KEY:key})
+  assert.equal(c.scopeId,(await get({XINGHUO_SCOPE_KEY:key})).scopeId)
+  assert.notEqual(a.scopeId,c.scopeId)
+  assert.ok(!JSON.stringify(c).includes(key))
+  await assert.rejects(get({XINGHUO_SCOPE_KEY:'short'}),is('not_configured'))
+  const badZone={...data,metadata:{...data.metadata,timeZone:'Not/A_Zone'}}
+  await assert.rejects(fetchSource('ga4',range,fixture(badZone)),is('invalid_response'))
+  const result=await fetchSource('shopify',range,fixture(orders([])))
+  assert.equal(result.timeZone,'UTC')
+  assert.notEqual(result.scopeId,a.scopeId)
+  assert.equal(parseSource(JSON.stringify(result)).scopeId,result.scopeId)
+})
+test('GA4 applies exact host, landing path and channel filters without adding identifiers to daily rows',async()=>{
+  const f=fixture({...ga([['20260101','4','1','12']]),metadata:{currencyCode:'USD',timeZone:'UTC'}})
+  const r=await dataCommand(['ga4','--fetch','--start',range.start,'--end',range.end,'--url',url,
+    '--channel','Organic Search'],f)
+  assert.equal(r.url,url)
+  assert.equal(r.channel,'Organic Search')
+  assert.deepEqual(parseSource(JSON.stringify(r)),r)
+  const filter=f.calls[0].body.dimensionFilter.andGroup.expressions
+  assert.deepEqual(filter.map(item=>[item.filter.fieldName,item.filter.stringFilter.value]),
+    [['hostName','desk.example'],['landingPage','/lighting'],['sessionDefaultChannelGroup','Organic Search']])
+  assert.ok(filter.every(item=>item.filter.stringFilter.matchType==='EXACT'&&item.filter.stringFilter.caseSensitive))
+  const offline=fixture()
+  for(const patch of [{url:'https://desk.example/account'},{url:url+'?id=1'},{url:'http://desk.example/'},
+    {channel:'Free text'},{channel:'Organic Search\n'},{url:''}]){
+    await assert.rejects(fetchSource('ga4',{...range,...patch},offline),is('invalid_input'))
+  }
+  assert.equal(offline.calls.length,0)
+})
+test('query only, missing date, explicit coverage and truncated daily metrics remain distinguishable',async()=>{
+  const old=parseSource(sourceTemplates.gsc)
+  assert.ok(old.warnings.includes('coverage_unknown'))
+  const partial=await fetchSource('gsc',range,fixture({rows:[query(1)]},{rows:[{keys:[range.start]}]}))
+  assert.deepEqual(partial.missingDates,[range.end])
+  assert.ok(partial.warnings.includes('missing_dates'))
+  assert.deepEqual(parseSource(JSON.stringify(partial)),partial)
+  assert.throws(()=>parseSource(JSON.stringify({...partial,missingDates:[]})))
+  assert.throws(()=>parseSource(JSON.stringify({...old,calendar:[range.start,range.start]})))
+  assert.throws(()=>parseSource(JSON.stringify({...old,calendar:['2025-12-31']})))
+  assert.throws(()=>parseSource(JSON.stringify({...old,scopeId:'12345'})))
+  const daily=await fetchSource('ga4',range,fixture({...ga(),metadata:{dataLossFromOtherRow:true}}))
+  assert.ok(daily.warnings.includes('truncated'))
+  assert.ok(daily.warnings.includes('sampled'))
+})
+test('a reporting day still open in the property timezone cannot enter a completed period',async()=>{
+  const data=ga()
+  data.metadata.timeZone='America/Los_Angeles'
+  const during=Date.parse('2026-01-03T00:10:00Z')
+  await assert.rejects(fetchSource('ga4',range,{...fixture(data),now:during}),is('invalid_dates'))
+  assert.ok(await fetchSource('ga4',range,{...fixture(data),now:Date.parse('2026-01-03T08:00:00Z')}))
+})
+test('page CSV export requires calendar evidence and preserves report quality gates',()=>{
+  const report={source:'gsc',rows:[{query:'book',impressions:2,position:1,clicks:0}],url,...range}
+  assert.throws(()=>queryCSV(report))
+  assert.throws(()=>queryCSV({...report,calendar:[range.start]}))
+  const full={...report,calendar:[range.start,range.end]}
+  for(const code of ['sampled','filtered','truncated','export_limit','query_limit'])
+    assert.throws(()=>queryCSV({...full,warnings:[code]}))
+  assert.ok(queryCSV(full).includes(url))
 })

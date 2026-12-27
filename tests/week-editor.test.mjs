@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {languages,setLocale,t} from '../public/i18n.mjs'
 import dictionary from '../public/review/week-i18n.mjs'
 import {demoTracking,readTracking} from '../public/review/tracking.mjs'
-import {createWeekPlan,mergeWeek,weekAnswer,weekChoices,weekSources} from '../public/review/week-editor.mjs'
+import {createWeekPlan,mergeWeek,resumeWeek,weekAnswer,weekChoices,weekSources} from '../public/review/week-editor.mjs'
 
 const example=()=>JSON.parse(demoTracking())
 const week={start:'2026-01-18',observedAt:'2026-01-25',sessions:'',converted:'',orders:'',net:'',answers:[]}
@@ -34,10 +34,41 @@ test('the latest closed aligned week is suggested, including gaps without adding
   const far=weekChoices({...raw,asOf:'2027-01-24'})
   assert.equal(far[0],'2027-01-17')
   assert.ok(far.includes('2026-03-22'))
-  assert.ok(far.length<=24)
+  assert.equal(far.length,55)
+  assert.ok(far.includes('2026-06-07'))
   assert.throws(()=>mergeWeek(raw,{...week,start:'2026-01-19'}))
   assert.throws(()=>mergeWeek(raw,{...week,start:'2026-01-25'}))
   assert.throws(()=>mergeWeek(raw,{...week,observedAt:'2026-01-26'}))
+})
+
+test('the editor resumes the first missing week, even inside a long sparse plan',()=>{
+  const raw={...example(),asOf:'2027-01-24'}
+  assert.equal(resumeWeek(raw),'2026-01-18')
+  const next=mergeWeek(raw,{...week,start:'2026-06-07',observedAt:'2026-06-10',sessions:'16'})
+  assert.equal(next.rounds.length,3)
+  assert.equal(next.rounds.at(-1).sessions,16)
+  assert.equal(resumeWeek(next),'2026-01-18')
+  assert.equal(resumeWeek(mergeWeek(next,week)),'2026-01-25')
+  const old={...raw,asOf:'2040-01-01'}
+  assert.ok(weekChoices(old).length<170)
+  assert.ok(weekChoices(old,'2033-01-02').includes('2033-01-02'))
+  assert.ok(weekChoices(mergeWeek(old,{...week,start:'2033-01-02',observedAt:null})).includes('2033-01-02'))
+  for(const start of ['2025-12-28','2026-06-08','2027-01-24'])assert.throws(()=>mergeWeek(raw,{...week,start}))
+})
+
+test('paired Markdown emphasis preserves exact page hits through a weekly round trip',()=>{
+  const raw=example(),target=raw.questions[0].url
+  for(const decorate of [u=>'**'+u+'**',u=>'**[Guide]('+u+')**',u=>'__'+u+'__',u=>'*'+u+'*']){
+    const answers=raw.questions.map(({url,id})=>{
+      const text=decorate(url)+'。'
+      return weekAnswer(id,{text,mode:'answer',verified:[url],proof:'bold-'+id})
+    })
+    const {checked,cited,exact}=analyze(mergeWeek(raw,{...week,answers}))
+    assert.deepEqual([checked,cited,exact],[2,2,2])
+  }
+  assert.deepEqual(weekSources('answer',target+'**'),[target+'**'])
+  assert.deepEqual(weekSources('answer','**[A]('+target+'_(a))**'),[target+'_(a)'])
+  assert.deepEqual(weekSources('answer','**'+target+'?size=wide**'),[target+'?size=wide'])
 })
 
 test('a missing answer, incomplete panel and verified absence of citations remain distinct',()=>{

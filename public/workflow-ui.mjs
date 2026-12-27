@@ -19,6 +19,7 @@ import {targetPanel,shelfPanel,actionPanel} from './desk/dashboard.mjs'
 import {pendingCount} from './review/follow-panel.mjs'
 import {openReview,reviewVisible,mountReview} from './review/ui.mjs'
 import {draftPanel,clearSaved,mountDraft} from './desk/draft-panel.mjs'
+import {reconcilePanel,mountReconcile} from './desk/reconcile.mjs'
 import {sourcePanel,mountSources} from './desk/source-panel.mjs'
 import {geoDrop,mountGeoDrop} from './review/geo-drop.mjs'
 
@@ -196,7 +197,7 @@ node guild.mjs flow ${id} --stdin --json${languageFlag()} &lt; ${id}.input.json<
 function track(){
   const {display:result}=state(),steps=result?.steps||workflows[id].steps
   return `<aside class="wfRail">
-    ${!demo&&!result?sourcePanel():''}
+    ${!demo&&!result?sourcePanel()+reconcilePanel():''}
     <div class="row spread"><h2>${x(result?'检查进度':'执行步骤')}</h2><small>${x('{0} 步 · 本机运行',steps.length)}</small></div>
     <ol>${steps.map((s,i)=>`<li class="wfStep ${s.state?'wf-'+s.state:''}"><span class="wfArt" aria-hidden="true">${art(s.skillId,'seo')}</span>
       <div><div class="row spread"><h3><span>0${i+1}</span> ${result?e(s.title):x(s.title)}</h3>${s.state?`<small>${x(status[s.state])}</small>`:''}</div>
@@ -269,17 +270,18 @@ function outputPanel(ctx){
 
 export function mountWorkflow(root,ctx){
   root.innerHTML=`<section class="wfMasthead">
-    <div class="v8Mark">SEO &nbsp; / &nbsp; GEO &nbsp; + &nbsp; COMMERCE &nbsp; · &nbsp; V8.1</div>
+    <div class="v8Mark">SEO &nbsp; / &nbsp; GEO &nbsp; + &nbsp; COMMERCE &nbsp; · &nbsp; V8.2</div>
     <div class="wfHeading"><h1>${x('搜索流程')}</h1>
       <p id="wfGoal"></p><div id="wfQuick"></div></div>
   </section><div id="wfContent"></div>`
-  let sessionDraft,geoImport
+  let sessionDraft,geoImport,sources
   const host=$('wfContent')
   let importVersion=0,review
   const desk=createDesk(host,ctx,{paint,state,workflow:()=>id,download})
   function paint(){
     sessionDraft?.destroy();sessionDraft=null
     geoImport?.destroy();geoImport=null
+    sources?.destroy();sources=null
     desk.clear()
     importVersion++
     review?.destroy()
@@ -328,7 +330,8 @@ export function mountWorkflow(root,ctx){
         focus?.focus()
         return true
       }})
-      mountSources(host,{download,notify:ctx.notify})
+      sources=mountSources(host,{download,notify:ctx.notify,readSource:ctx.readSource,configureSource:ctx.configureSource?.bind(ctx)})
+      mountReconcile(host,download)
       if(host.querySelector('[data-geo-drop]'))geoImport=mountGeoDrop(host,{getInput:()=>s.input,notify:ctx.notify,apply:patch=>{
         if(s!==state()||!confirmTarget(s))return false
         Object.assign(s.input,patch)
@@ -644,5 +647,5 @@ export function mountWorkflow(root,ctx){
     })
   }
   paint()
-  return {setMotion(){},canDiscard:()=>review?.canDiscard()!==false,destroy(){sessionDraft?.destroy();geoImport?.destroy();review?.destroy();desk.clear()}}
+  return {setMotion(){},canDiscard:()=>review?.canDiscard()!==false,destroy(){sessionDraft?.destroy();geoImport?.destroy();sources?.destroy();review?.destroy();desk.clear()}}
 }

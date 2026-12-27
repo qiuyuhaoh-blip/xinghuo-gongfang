@@ -1,7 +1,7 @@
 // Offline observations only. Group by collection conditions before choosing
 // comparison dates. Neither a prepared prompt nor a missing panel is a sample.
 import {atRecord} from './issues.mjs'
-import {citationEvidence,citationCondition,normalizeCitationURL,smallSampleNote} from '../citation-evidence.mjs'
+import {citationEvidence,citationCondition,normalizeCitationURL,smallSampleNote,repeatedAnswerNote} from '../citation-evidence.mjs'
 
 export const geoExample=[
   'date,engine,region,mode,question,answer,citations,correct,id',
@@ -108,7 +108,7 @@ function round(day,batch,{question,target,brand}){
   const original=indices=>indices.map(i=>rows[i-1].row)
   return {date:day,valid:group?.valid??0,missing:result.incomplete,cited:group?.cited??null,
     citedRate:group?group.cited/group.valid:null,
-    smallSample:group?.smallSample??null,interval:group?.interval??null,
+    smallSample:group?.smallSample??null,repeatedAnswers:group?.repeatedAnswers??null,interval:group?.interval??null,
     outsideWithoutTarget:group?result.observations.filter(r=>!r.cited&&r.externalDomains.length).length:null,
     mentionedOnly:group&&brand?result.reviewRows.mentionedOnly.length:null,
     incorrect:group?.incorrect??null,unverified:group?.unverified??null,
@@ -141,11 +141,12 @@ function display(group,brand,t){
     ['incorrect','有误的回答'],['unverified','待核的回答']]
   const metrics=[{label:label('采样日期'),before:before?.date||'—',after:after?.date||'—',delta:'—'}]
   const range=r=>r?.interval?[r.interval.low,r.interval.high].map(x=>(100*x).toFixed(1)+'%').join('–'):t('未测')
-  metrics.push({label:label('引用率 · 95% Wilson 参考区间'),before:range(before),after:range(after),delta:'—'})
+  if(before?.interval||after?.interval)
+    metrics.push({label:label('引用率 · 95% Wilson 参考区间'),before:range(before),after:range(after),delta:'—'})
   for(const [key,title] of fields){
     const value=r=>r?.valid?r[key]+' / '+r.valid:t('未测')
     let delta='—'
-    if(group.state==='compared'){
+    if(group.state==='compared'&&before.interval&&after.interval){
       const points=Math.round(group.delta[key+'Rate']*10000)/100
       delta=t('{0} 个百分点',(points>0?'+':'')+points)
     }
@@ -169,6 +170,7 @@ function report(data,t){
   const warnings=[]
   if(groups.some(g=>g.local))warnings.push(t('本机材料测试只反映给定材料的使用情况，不能代表在线平台的引用。'))
   if(latest.some(r=>r.smallSample))warnings.push(t(smallSampleNote))
+  if(latest.some(r=>r.repeatedAnswers))warnings.push(t(repeatedAnswerNote))
   if(ignored)warnings.push(t('已排除分隔日的 {0} 条记录。',ignored))
   if(duplicates)warnings.push(t('同组同日重复的 {0} 条回答只计一次。',duplicates))
   if(unscoped)warnings.push(t('引擎、地区或模式不同或未填写。'))

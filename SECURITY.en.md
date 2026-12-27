@@ -2,6 +2,12 @@
 
 # Privacy and security
 
+## Local data and optional connections
+
+When you approve a read, the standard edition sends the selected dates, resource and filters to that provider. GSC and GA4 use separate Google read-only grants. The local service holds Shopify and Bing credentials entered in settings in memory for up to 30 minutes. Disconnect to clear the session. This does not revoke provider keys or clear environment variables. A local key generates source identifiers. Keep keys, reports, JSON with queries and URLs, and backups outside the repository.
+
+Tab drafts are off by default. If enabled, inputs including accepted answers can be restored for up to 12 hours. Clear drafts on shared devices. GEO imports and previews run locally. Explicitly running `geo-collect --fetch` sends the approved question, model and search settings to OpenAI and can incur charges. Keep brands, personal details and business data out of prompts.
+
 [Project home](README.en.md) · [User guide](docs/en/README.md) · [Contributing](CONTRIBUTING.en.md)
 
 Xinghuo Gongfang is designed for one person on a trusted computer. Keep the local service off the public internet. Other processes on the same computer can reach it. Browser session checks cannot isolate it from those processes.

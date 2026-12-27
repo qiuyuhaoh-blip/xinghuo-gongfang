@@ -1,3 +1,4 @@
+import {connectDialog} from './desk/connect-dialog.mjs'
 import {capability} from './capabilities.mjs'
 import {atmosphere} from './fringe.mjs'
 import {makeTable} from './table.mjs'
@@ -74,7 +75,10 @@ async function api(path,input,retried=false,signal){
 function reviewConnections(){
  const service=name=>(input,signal)=>api(name,input,false,signal)
  const handlers=()=>({inspect:data.inspectionReady?service('inspect'):null,sync:data.searchReady?service('sync'):null})
- return {...handlers(),google:data.googleConnect?service('google'):null,onConnection(enabled){
+ return {...handlers(),readSource:service('sources/read'),
+  configureSource(source){return connectDialog(source,service('sources/setup'),enabled=>{
+    Object.assign(this,this.onConnection(enabled))
+  })},google:data.googleConnect?service('google'):null,onConnection(enabled){
   data.inspectionReady=data.searchReady=enabled
   return handlers()
  }}
@@ -105,7 +109,7 @@ function render(languageChange=false){
  if(view==='workflow')world=mountWorkflow(app,{...reviewConnections(),audit:(input,signal)=>api('audit',input,false,signal),choose:game.choose,notify:feedback,dismiss:()=>$('toast').classList.remove('on'),hasModel:data.caps.codex,motion})
  if(view==='table')game.mount(filter)
  if(view==='camp')camp()
- if(view==='skills'){if(!languageChange)selected=[...Object.keys(groups),'fav','plugins',...Object.keys(packDetails)].includes(filter)?filter:'all';skills()}
+ if(view==='skills'){if(!languageChange)selected=[...Object.keys(groups),'fav','plugins','specialist',...Object.keys(packDetails)].includes(filter)?filter:'all';skills()}
  if(view==='jobs')journal()
  if(view==='library'){if(!languageChange&&['articles','queries','targets','extras'].includes(filter))source=filter;libraryPage()}
 }
@@ -157,13 +161,16 @@ function sourceLabel(s){
 }
 function skills(){
  const plugin=pluginView(selected)
- const sub=plugin?cat.filter(s=>s.provider).length+" "+tr("张扩展牌 · 4 套来源"):cat.length+" "+tr("张技能牌")
+ const sub=plugin?cat.filter(s=>s.provider).length+" "+tr("张扩展牌 · 4 套来源"):['specialist','method','file','external'].map(mode=>{
+   const n=cat.filter(s=>capability(s,data.caps).mode===mode).length
+   return n+' '+tr({specialist:'本机专项检查',method:'方法指南',file:'导入报表或快照',external:'需外部工具'}[mode])
+ }).join(' · ')
  app.innerHTML=`<div class="pagehead">${feature(plugin?'seo-mk-links':'tome',plugin?'seo':'blog',plugin?tr("SEO 扩展牌"):tr("技能图鉴"),sub,plugin?tr("点牌包筛选来源，或直接告诉 AI 你要解决的问题。"):tr("点开一张牌查看技能，或让 AI 自动组牌。"))}<div class="row">${search('skillQ',tr("搜技能、插件或任务"),q)}${button('new',ic('bolt',15)+tr("AI 出牌"),'','gold compact')}</div></div><div id="groupBar" class="filters"></div>${packShelf()}<div id="skillList" class="skillGrid"></div>`
  $('skillQ').oninput=e=>{q=e.target.value;skillList()};skillList()
 }
 function filteredSkills(filter,text){
  const tokens=text.toLowerCase().trim().split(/\s+/)
- const matches=s=>filter==='all'||filter===s.group||filter==='fav'&&fav.has(s.id)||filter==='plugins'&&s.provider||filter===s.provider
+ const matches=s=>filter==='all'||filter==='specialist'&&capability(s).mode==='specialist'||filter===s.group||filter==='fav'&&fav.has(s.id)||filter==='plugins'&&s.provider||filter===s.provider
  const list=cat.filter(s=>matches(s)&&tokens.every(t=>[s.title,s.description,s.id,s.input,s.output,s.guide,s.providerName,s.method,s.stamp,groups[s.group].label,s.id==='ads-meta'?"facebook instagram 脸书 FB":''].join(' ').toLowerCase().includes(t)))
  if(filter!=='plugins')return list
  // Deal a card from each pack in turn. Keep the catalogue number stable.
@@ -172,7 +179,7 @@ function filteredSkills(filter,text){
 }
 function star(s){return iconBtn('fav','star',fav.has(s.id)?tr("取消收藏"):tr("收藏技能"),s.id,'star '+(fav.has(s.id)?'lit':''))}
 function skillList(){
- const filters=[['all',tr("全部")+" "+cat.length],...Object.entries(groups).map(([g,o])=>[g,o.label+' '+count(g)]),['plugins',tr("扩展牌")+" "+cat.filter(s=>s.provider).length],['fav',tr("收藏")+" "+fav.size]]
+ const filters=[['all',tr("全部")+" "+cat.length],['specialist',tr('本机专项检查')+' '+cat.filter(s=>capability(s).mode==='specialist').length],...Object.entries(groups).map(([g,o])=>[g,o.label+' '+count(g)]),['plugins',tr("扩展牌")+" "+cat.filter(s=>s.provider).length],['fav',tr("收藏")+" "+fav.size]]
  $('groupBar').innerHTML=filters.map(([g,n])=>button('filter',g==='plugins'?ic('gem',15)+n:n,g,'pill '+(selected===g||g==='plugins'&&pluginView(selected)?'chosen':'')+(g==='plugins'?' packFilter':''))).join('')+button('extras',tr("上游参考项目")+" ↗",'','link')
  const list=filteredSkills(selected,q)
  $('skillList').innerHTML=list.map(s=>spellButton(s,cat.indexOf(s)+1,{extra:star(s),foot:tr(capability(s,data.caps).label)+ic('arrow',12)})).join('')||blank(tr("没有匹配的技能"),selected==='fav'?tr("点击任意技能右上角的星星即可收藏。"):tr("可以试试其他查询词。"),button('all',tr("清空筛选"),'','minor'))

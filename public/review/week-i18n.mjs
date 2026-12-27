@@ -1,5 +1,13 @@
 // zh-TW, en, ja, ko, es, fr, de, pt-BR
 export default {
+  '跳到周次（1–{0}）':['跳到週次（1–{0}）','Go to week (1–{0})','週を指定（1–{0}）','주차 선택(1–{0})','Ir a la semana (1–{0})','Aller à la semaine (1–{0})','Zur Woche (1–{0})','Ir para a semana (1–{0})'],
+  '跳转':['跳轉','Go','移動','이동','Ir','Aller','Los','Ir'],
+  '已记录 156 周。如需继续，请另存并新建计划。':[
+    '已記錄 156 週。若要繼續，請另存並建立新計畫。','156 weeks recorded. Save a copy and start a new plan to continue.',
+    '156 週を記録済みです。保存して新しい計画を始めてください。','156주가 기록되었습니다. 복사본을 저장한 후 새 계획을 시작하세요.',
+    'Se han registrado 156 semanas. Guarda una copia e inicia otro plan.','156 semaines enregistrées. Sauvegardez une copie et démarrez un nouveau plan.',
+    '156 Wochen erfasst. Speichern Sie eine Kopie und starten Sie einen neuen Plan.','156 semanas registradas. Salve uma cópia e inicie um novo plano.'
+  ],
   "会话": [
     "工作階段",
     "Sessions",

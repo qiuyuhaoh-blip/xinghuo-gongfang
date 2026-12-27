@@ -27,9 +27,9 @@ const raw={id:'resp_homepage',object:'response',status:'completed',created_at:17
   ]}
 const asFile=(name,data)=>({name,mimeType:name.endsWith('.csv')?'text/csv':'application/json',
   buffer:Buffer.from(typeof data==='string'?data:JSON.stringify(data))})
-const current={source:'gsc',start:'2026-02-01',end:'2026-02-02',
+const current={source:'gsc',scopeId:'a'.repeat(64),timeZone:'America/Los_Angeles',calendar:['2026-02-01','2026-02-02'],start:'2026-02-01',end:'2026-02-02',
   rows:[{query:'evening reading choice',clicks:41,impressions:502,position:6.5}]}
-const previous={...current,start:'2026-01-30',end:'2026-01-31',rows:[{...current.rows[0],clicks:17}]}
+const previous={...current,calendar:['2026-01-30','2026-01-31'],start:'2026-01-30',end:'2026-01-31',rows:[{...current.rows[0],clicks:17}]}
 const draftKey='xinghuo.session.v8.search'
 let browser
 try{
@@ -96,7 +96,7 @@ try{
   await at('[data-source-confirm]').check()
   assert.match(await metrics.innerText(),/Δ\s*\+24/)
   // Replacing the prior file invalidates the earlier scope confirmation.
-  await upload('prior',{...previous,start:'2026-01-31',end:'2026-02-01'})
+  await upload('prior',{...previous,calendar:['2026-01-31','2026-02-01'],start:'2026-01-31',end:'2026-02-01'})
   assert.equal(await at('[data-source-confirm]').count(),0)
   assert.doesNotMatch(await metrics.innerText(),/Δ/)
   assert.ok(await at('.v8SourceResult .rvWarning').isVisible())

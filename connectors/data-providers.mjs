@@ -1,9 +1,10 @@
 // Server-only. Endpoints, projections, credentials and request bodies are
 // selected here. CSVs and browser input cannot supply a URL to fetch.
+import {createHmac,randomBytes} from 'node:crypto'
 import {checkURL} from '../site/url.mjs'
 import {publicAddress} from '../public/desk/history.mjs'
 import {queryContext} from './search-console.mjs'
-import {queryAllowed,sourceRange,sourceReport} from '../public/review/gsc-sources.mjs'
+import {gaChannels,queryAllowed,sourceRange,sourceReport} from '../public/review/gsc-sources.mjs'
 
 const day=86400000
 const date=n=>new Date(n).toISOString().slice(0,10)
@@ -58,17 +59,45 @@ function transport(fetchImpl,signal){
   }
 }
 
-async function ga4({start,end},env,request){
+// A short account number or public hostname must not be recoverable from a
+// report by hashing a list of candidates. No disk key or credentials required.
+const processKey=randomBytes(32)
+function scopeId(env,source,account){
+  const key=env.XINGHUO_SCOPE_KEY??processKey
+  requireThat(key===processKey||typeof key==='string'&&key.length>=32&&key.length<=512,'not_configured')
+  return createHmac('sha256',key).update(JSON.stringify([source,account])).digest('hex')
+}
+function gaFilter(url,channel){
+  const expressions=[]
+  const eq=(fieldName,value)=>expressions.push({filter:{fieldName,stringFilter:{matchType:'EXACT',value,caseSensitive:true}}})
+  if(url!==undefined){
+    try{
+      requireThat(publicAddress(url)&&url.startsWith('https://'))
+      const page=new URL(url)
+      eq('hostName',page.hostname)
+      eq('landingPage',page.pathname)
+    }catch{throw new DataError('invalid_input')}
+  }
+  if(channel!==undefined){
+    requireThat(gaChannels.includes(channel),'invalid_input')
+    eq('sessionDefaultChannelGroup',channel)
+  }
+  if(!expressions.length)return {}
+  return {dimensionFilter:expressions.length===1?expressions[0]:{andGroup:{expressions}}}
+}
+async function ga4({start,end,url,channel},env,request){
   const property=env.XINGHUO_GA4_PROPERTY
   requireThat(typeof property==='string'&&/^[1-9]\d{0,19}$/.test(property),'not_configured')
+  const scope=scopeId(env,'ga4',property)
   const metrics=['sessions','ecommercePurchases','purchaseRevenue']
   const data=await request('https://analyticsdata.googleapis.com/v1beta/properties/'+property+':runReport',
     bearer(env.XINGHUO_GA4_TOKEN),{
       dateRanges:[{startDate:start,endDate:end}],dimensions:[{name:'date'}],metrics:metrics.map(name=>({name})),
-      keepEmptyRows:true,limit:'366',orderBys:[{dimension:{dimensionName:'date'}}]
+      ...gaFilter(url,channel),keepEmptyRows:true,limit:'366',orderBys:[{dimension:{dimensionName:'date'}}]
     })
   const list=data.rows??[],meta=data.metadata
-  requireThat(Array.isArray(list)&&list.length===(data.rowCount??0)&&list.length<=366&&
+  const count=data.rowCount??0
+  requireThat(Array.isArray(list)&&Number.isSafeInteger(count)&&count>=list.length&&count<=366&&list.length<=366&&
     data.dimensionHeaders?.length===1&&data.dimensionHeaders[0].name==='date'&&
     data.metricHeaders?.length===3&&metrics.every((name,i)=>data.metricHeaders[i].name===name)&&object(meta))
   const rows=list.map(row=>{
@@ -82,7 +111,8 @@ async function ga4({start,end},env,request){
       sessions,purchases,revenue,currency:meta.currencyCode}
   })
   const warnings=meta.subjectToThresholding||meta.samplingMetadatas?.length||meta.dataLossFromOtherRow?['sampled']:[]
-  return sourceReport('ga4',rows,{start,end,warnings})
+  if(count>list.length||meta.dataLossFromOtherRow)warnings.push('truncated')
+  return sourceReport('ga4',rows,{start,end,warnings,scopeId:scope,timeZone:meta.timeZone,url,channel})
 }
 
 // The query is fixed and requests neither buyer fields nor order identifiers.
@@ -106,6 +136,7 @@ function instant(value){
 async function shopify({start,end},env,request,now){
   const host=env.XINGHUO_SHOPIFY_SHOP
   requireThat(typeof host==='string'&&/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.myshopify\.com$/.test(host),'not_configured')
+  const scope=scopeId(env,'shopify',host)
   const headers={'X-Shopify-Access-Token':credential(env.XINGHUO_SHOPIFY_TOKEN)}
   const first=Date.parse(start),exclusive=Date.parse(end)+day
   // A standard read_orders grant covers only the rolling last 60 days.
@@ -143,7 +174,7 @@ async function shopify({start,end},env,request,now){
     requireThat(seen.size<10000,'too_large')
   }while(after)
   const rows=[...daily].map(([date,{orders,micros}])=>({date,orders,revenue:micros/1e6,currency}))
-  return sourceReport('shopify',rows,{start,end})
+  return sourceReport('shopify',rows,{start,end,scopeId:scope,timeZone:'UTC'})
 }
 
 function bingDay(raw){
@@ -169,6 +200,7 @@ async function bing({start,end},env,request){
     site=checkURL(raw)
     requireThat(publicAddress(site.href))
   }catch{throw new DataError('not_configured')}
+  const scope=scopeId(env,'bing',site.href)
   const endpoint=new URL('https://ssl.bing.com/webmaster/api.svc/json/GetRankAndTrafficStats')
   endpoint.searchParams.set('siteUrl',site.href)
   endpoint.searchParams.set('apikey',credential(env.XINGHUO_BING_KEY))
@@ -176,7 +208,7 @@ async function bing({start,end},env,request){
   requireThat(Array.isArray(data.d)&&data.d.length<=10000)
   const rows=data.d.map(item=>({date:bingDay(item.Date),clicks:item.Clicks,impressions:item.Impressions}))
     .filter(row=>row.date>=start&&row.date<=end)
-  return sourceReport('bing',rows,{start,end})
+  return sourceReport('bing',rows,{start,end,scopeId:scope})
 }
 
 async function gsc({start,end,url},env,request){
@@ -186,6 +218,7 @@ async function gsc({start,end,url},env,request){
     try{allowed=publicAddress(context.url)}catch{}
     requireThat(allowed,'invalid_input')
   }
+  const scope=scopeId(env,'gsc',context.property)
   const endpoint='https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(context.property)+
     '/searchAnalytics/query?fields=rows(keys,clicks,impressions,position),responseAggregationType'
   const base={startDate:start,endDate:end,type:'web',dataState:'final',dimensions:['query'],aggregationType:'auto'}
@@ -209,19 +242,35 @@ async function gsc({start,end,url},env,request){
     if(list.length<rowLimit)break
     if(startRow+rowLimit===25000)warnings.add('query_limit')
   }
-  return sourceReport('gsc',rows,{start,end,url:context.url,warnings:[...warnings]})
+  // Query rows do not establish coverage. Request only the date keys with
+  // the very same page filter. Missing days remain unknown, never inferred zero.
+  const dates=await request(endpoint.replace('keys,clicks,impressions,position','keys'),bearer(context.token),
+    {...base,dimensions:['date'],rowLimit:366})
+  const list=dates.rows??[]
+  requireThat(Array.isArray(list)&&list.length<=366&&
+    (dates.responseAggregationType===undefined||['auto',context.url?'byPage':'byProperty'].includes(dates.responseAggregationType)))
+  const calendar=list.map(row=>{
+    requireThat(Array.isArray(row.keys)&&row.keys.length===1)
+    return row.keys[0]
+  })
+  return sourceReport('gsc',rows,{start,end,url:context.url,warnings:[...warnings],calendar,
+    scopeId:scope,timeZone:'America/Los_Angeles'})
 }
 
 const services={ga4,shopify,bing,gsc}
 export async function fetchSource(source,input,{env=process.env,fetchImpl=fetch,signal,now=Date.now()}={}){
   requireThat(typeof source==='string'&&Object.hasOwn(services,source)&&object(input)&&
-    Object.keys(input).every(k=>k==='start'||k==='end'||k==='url'&&source==='gsc'),'invalid_input')
+    Object.keys(input).every(k=>k==='start'||k==='end'||k==='url'&&['ga4','gsc'].includes(source)||
+      k==='channel'&&source==='ga4'),'invalid_input')
   try{sourceRange(input.start,input.end)}catch{throw new DataError('invalid_dates')}
   requireThat(input.end<=date(now),'invalid_dates')
   const deadline=AbortSignal.timeout(30000)
   const abort=signal?AbortSignal.any([signal,deadline]):deadline
   try{
     const report=await services[source](input,env,transport(fetchImpl,abort),now)
+    // A report can contain today's partial row even when every date is present.
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:report.timeZone||'UTC'}).format(now)
+    requireThat(input.end<today,'invalid_dates')
     requireThat(Buffer.byteLength(JSON.stringify(report))<=8_000_000,'too_large')
     return report
   }catch(error){

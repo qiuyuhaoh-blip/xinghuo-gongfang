@@ -27,7 +27,7 @@ Confirm which page appears for this query, then check its title and snippet agai
 Counts are per answer. An answer can cite more than one type of source.
 
 - Example engine · 2026-01-29 · US · Search — Target page cited 1/2 · Other pages on this host 0/2 · External sources 1/2 · No citations confirmed 0/2
-- Target citation rate 50.0% · 95% Wilson interval 9.5%–90.5% · Answers may be correlated
+- Target page cited 1 / 2
 - Treat groups with fewer than 10 valid answers as individual examples. Repeat on several days under the same conditions.
 - Source other.example · Without the target 1 · Cited together 0 · Answer rows 2
 - Check whether the source is a competitor. Identify the criteria it covers and the evidence missing from your page.

@@ -99,7 +99,7 @@ function checked(item){
   const fields=['format','hasHead','gate','h1','missingAlt','invalidJsonLd']
   const legacy=!Object.hasOwn(page,'signatures')
   if(!legacy){
-    ensure(validSignatures(page.signatures))
+    ensure(validSignatures(page.signatures)&&(page.signatures.version===1||page.hasHead))
     fields.push('signatures')
   }
   exact(page,fields)

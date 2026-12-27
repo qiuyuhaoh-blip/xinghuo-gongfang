@@ -19,6 +19,8 @@ export const sourceTemplates=Object.freeze({
   gsc:fields.gsc+'\n2026-01-01,2026-01-02,reading lamp,5,240,8.2\n2026-01-01,2026-01-02,desk lamp,2,170,12.1'
 })
 const warningText={
+  coverage_unknown:['仅有查询汇总，无法核实每日覆盖。','A query summary cannot verify daily coverage.'],
+  truncated:['返回的明细不完整，暂停比较。','The provider returned partial results. Comparison paused.'],
   empty:['没有可核对的记录，不能当作零。','No records were returned. This does not establish zero.'],
   missing_dates:['日期不完整，合计仅含有记录的日期。','Some dates are missing. Totals cover observed days only.'],
   query_scope:['仅统计返回的查询词，匿名查询或较低频词可能缺失。','Totals cover returned queries only. Anonymous and lower-volume terms may be omitted.'],
@@ -43,6 +45,16 @@ export function sourceRange(start,end){
   ensure(start>='2000-01-01'&&first<=last&&last-first<366)
   return {first,last}
 }
+// Origin identifiers are opaque. Do not accept account names, credentials or
+// arbitrary API filters in a report. UTC and IANA civil zones are distinct.
+export function reportZone(value){
+  ensure(typeof value==='string'&&value.length<=64&&/^(?:UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+.-]+){1,3})$/.test(value))
+  try{return new Intl.DateTimeFormat('en',{timeZone:value}).resolvedOptions().timeZone}
+  catch{throw invalid()}
+}
+export const gaChannels=Object.freeze(['Organic Search','Paid Search','Organic Social','Paid Social',
+  'Direct','Referral','Email','Cross-network','Display','Affiliates','Audio','SMS','Organic Shopping',
+  'Paid Shopping','Organic Video','Paid Video','Paid Other','Mobile Push Notifications','Unassigned'])
 export function queryAllowed(value){
   try{
     if(typeof value!=='string'||!value.trim()||value.length>450)return false
@@ -106,14 +118,22 @@ function aggregates(source,rows){
   const counts=source==='ga4'?{sessions:sum(rows,'sessions'),purchases:sum(rows,'purchases')}:{orders:sum(rows,'orders')}
   return {...counts,revenue:sum(rows,'revenue',1e6),currency}
 }
-export function sourceReport(source,records,{start,end,url,warnings=[],sample=false}={}){
+export function sourceReport(source,records,{start,end,url,channel,scopeId,timeZone,calendar,warnings=[],sample=false}={}){
   ensure(Object.hasOwn(fields,source)&&Array.isArray(records)&&records.length<=25000&&typeof sample==='boolean')
   const {first,last}=sourceRange(start,end)
   const queries=source==='gsc',seen=new Set(),missingDates=[]
-  if(url!==undefined)ensure(queries&&typeof url==='string'&&url.startsWith('https://')&&publicAddress(url))
+  if(scopeId!==undefined)ensure(typeof scopeId==='string'&&/^[0-9a-f]{64}$/.test(scopeId))
+  const ga=source==='ga4'&&!!scopeId
+  if(url!==undefined)ensure((queries||ga)&&typeof url==='string'&&url.startsWith('https://')&&publicAddress(url))
+  if(channel!==undefined)ensure(ga&&gaChannels.includes(channel))
+  if(timeZone!==undefined){
+    timeZone=reportZone(timeZone)
+    if(queries)ensure(timeZone==='America/Los_Angeles')
+    if(source==='shopify')ensure(timeZone==='UTC')
+  }
+  if(calendar!==undefined)ensure(queries&&Array.isArray(calendar)&&calendar.length<=last-first+1)
   ensure(Array.isArray(warnings)&&warnings.length<=12&&warnings.every(code=>typeof code==='string'&&Object.hasOwn(warningText,code)))
-  const notices=new Set(warnings.filter(code=>queries&&['query_limit','filtered','export_limit'].includes(code)||
-    source==='ga4'&&code==='sampled'))
+  const notices=new Set(warnings.filter(code=>['query_limit','filtered','export_limit','sampled','truncated'].includes(code)))
   notices.add({ga4:'analytics_scope',shopify:'order_scope',bing:'site_scope',gsc:'query_scope'}[source])
   const rows=records.map(record=>{
     const row=checkedRow(source,record)
@@ -122,13 +142,19 @@ export function sourceReport(source,records,{start,end,url,warnings=[],sample=fa
     seen.add(key)
     return row
   })
-  if(!queries){
-    rows.sort((a,b)=>a.date.localeCompare(b.date))
-    for(let n=first;n<=last;n++)if(!seen.has(iso(n)))missingDates.push(iso(n))
+  if(queries&&calendar===undefined)notices.add('coverage_unknown')
+  else{
+    const available=queries?new Set(calendar):seen
+    if(queries){
+      ensure(available.size===calendar.length&&calendar.every(k=>day(k)>=first&&day(k)<=last))
+      calendar=[...calendar].sort()
+    }else rows.sort((a,b)=>a.date.localeCompare(b.date))
+    for(let n=first;n<=last;n++)if(!available.has(iso(n)))missingDates.push(iso(n))
     if(missingDates.length)notices.add('missing_dates')
   }
   if(!rows.length)notices.add('empty')
-  return {source,start,end,...(url?{url}:{}),...(sample?{sample:true}:{}),rows,
+  return {source,start,end,...(scopeId?{scopeId}:{}),...(timeZone?{timeZone}:{}),
+    ...(url?{url}:{}),...(channel?{channel}:{}),...(calendar?{calendar}:{}),...(sample?{sample:true}:{}),rows,
     totals:aggregates(source,rows),warnings:[...notices],missingDates}
 }
 
@@ -165,7 +191,7 @@ export function parseSource(text,source){
     uniqueKeys(body)
     const input=JSON.parse(body)
     ensure(object(input)&&typeof input.source==='string'&&(!source||source===input.source)&&
-      Object.keys(input).every(k=>['source','start','end','rows','warnings','totals','missingDates','sample','url'].includes(k)))
+      Object.keys(input).every(k=>['source','start','end','rows','warnings','totals','missingDates','sample','url','channel','timeZone','scopeId','calendar'].includes(k)))
     const report=sourceReport(input.source,input.rows,input)
     // Do not trust supplied derived fields or let them hide arbitrary values.
     if('totals' in input)ensure(input.totals===report.totals||report.totals&&exact(input.totals,Object.keys(report.totals))&&
@@ -174,9 +200,14 @@ export function parseSource(text,source){
     return report
   }catch{throw invalid()}
 }
+export function allowQueryCSV(report){
+  // A flat page-scoped file has no place to preserve day or quality warnings.
+  return report.source==='gsc'&&report.rows.length>0&&(!report.url||
+    report.warnings.every(code=>code==='query_scope'))
+}
 export function queryCSV(report){
   const data=sourceReport(report.source,report.rows,report)
-  ensure(data.source==='gsc'&&data.rows.length)
+  ensure(allowQueryCSV(data))
   const keys=['query','clicks','impressions','position','start','end','market','device','path','sample']
   const quote=value=>'"'+String(value??'').replaceAll('"','""')+'"'
   const lines=data.rows.map(row=>{

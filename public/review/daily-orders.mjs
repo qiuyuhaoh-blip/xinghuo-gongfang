@@ -57,7 +57,7 @@ export function isDaily(text){
 function readTable(text){
   let fields,rows
   try{
-    if(typeof text!=='string'||text.length>4_000_000)throw Error()
+    if(typeof text!=='string'||text.length>4_000_000||text.includes('\uFFFD'))throw Error()
     const body=text.replace(/^\uFEFF/u,'').replace(/\r\n?/gu,'\n')
     const sep=delimiter(body)
     checkQuotes(body,sep)
@@ -208,4 +208,30 @@ export function dailyOrders(text,{url,changedAt}={}){
     stats:{before,after,higher,lower,mixed:higher>0&&lower>0,
       concentrated:[before,after].some(w=>w.peakShare>=0.5)}})
   return {kind:'orders',rows:result}
+}
+
+// A single complete calendar for cross-report reconciliation. Use the same
+// validators as the two-window review, including duplicate and private fields.
+export function pageOrders(csv,{url,start,end,channel,currency}){
+  const {fields,rows}=readTable(csv)
+  const first=date(start),last=date(end)
+  const scope={url,channel,currency,market:'all',device:'all'}
+  const seen=new Set()
+  let orders=0
+  if(first>last||rows.length!==last-first+1)fail(t(problem))
+  for(const values of rows){
+    if(values.length!==fields.length)fail(t(problem))
+    const row=Object.fromEntries(fields.map((key,i)=>[key,values[i]]))
+    const n=date(row.date)
+    if(n<first||n>last||seen.has(n))fail(t(problem))
+    seen.add(n)
+    for(const key of dimensions){
+      const value=dimension(key,row[key])
+      if(scope[key]!==undefined&&value!==scope[key])bad(key)
+      scope[key]=value
+    }
+    orders+=metrics(row).orders
+    if(!Number.isSafeInteger(orders))bad('orders',terms.counts)
+  }
+  return {orders,attribution:scope.attribution}
 }

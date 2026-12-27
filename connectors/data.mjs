@@ -31,13 +31,14 @@ function options(args){
     const name=rest[i]
     if(flags.has(name))fail('invalid_input')
     if(['--sample','--fetch','--query-csv'].includes(name))flags.set(name,true)
-    else if(['--start','--end','--url','--input'].includes(name)&&rest[i+1]&&!rest[i+1].startsWith('--'))
+    else if(['--start','--end','--url','--channel','--input'].includes(name)&&rest[i+1]&&!rest[i+1].startsWith('--'))
       flags.set(name,rest[++i])
     else fail('invalid_input')
   }
   if(['--sample','--input','--fetch'].filter(k=>flags.has(k)).length!==1||
-    source!=='gsc'&&(flags.has('--query-csv')||flags.has('--url'))||
-    !flags.has('--fetch')&&['--start','--end','--url'].some(k=>flags.has(k)))fail('invalid_input')
+    source!=='gsc'&&flags.has('--query-csv')||source!=='ga4'&&flags.has('--channel')||
+    !['ga4','gsc'].includes(source)&&flags.has('--url')||
+    !flags.has('--fetch')&&['--start','--end','--url','--channel'].some(k=>flags.has(k)))fail('invalid_input')
   return {source,flags}
 }
 export async function dataCommand(args,deps){
@@ -46,6 +47,7 @@ export async function dataCommand(args,deps){
   if(flags.has('--fetch')){
     const input={start:flags.get('--start'),end:flags.get('--end')}
     if(flags.has('--url'))input.url=flags.get('--url')
+    if(flags.has('--channel'))input.channel=flags.get('--channel')
     report=await fetchSource(source,input,deps)
   }else if(flags.has('--sample'))report={...parseSource(sourceTemplates[source],source),sample:true}
   else report=parseSource(readLocal(flags.get('--input')),source)
@@ -56,7 +58,9 @@ const help=`星火工坊 · Local aggregate reports / 本地汇总报表
 node connectors/data.mjs <ga4|shopify|bing|gsc> --sample
 node connectors/data.mjs <source> --input <CSV-or-JSON>
 node connectors/data.mjs <source> --fetch --start YYYY-MM-DD --end YYYY-MM-DD [--url HTTPS]
-GSC only / 仅 GSC  --url  --query-csv
+GA4 and GSC / GA4 与 GSC  --url
+GA4 only / 仅 GA4  --channel "Organic Search"
+GSC only / 仅 GSC  --query-csv
 See docs/数据源.md. Keep reports local. 请将报告保留在本机。`
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const args=process.argv.slice(2)

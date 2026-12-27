@@ -16,7 +16,7 @@ function source(raw){
   const url=normalizeCitationURL(field(raw,2000))
   const parsed=new URL(url)
   for(const key of parsed.searchParams.keys()){
-    requireValue(!/^(?:access_token|auth|authorization|password|secret|key|api[-_]?key|token|signature|x-amz-signature)$/i.test(key))
+    requireValue(!/^(?:access_token|refresh_token|auth|authorization|password|secret|key|api[-_]?key|token|signature|x-amz-(?:signature|credential|security-token)|email|phone|session|sessionid)$/i.test(key))
   }
   return url
 }
@@ -33,6 +33,81 @@ function importedPatch(obj,question){
     return row
   })
   return {question:fixed,observations}
+}
+function captureDate(iso,manual){
+  if(iso!=null){
+    requireValue(typeof iso==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/u.test(iso))
+    requireValue(new Date(iso.slice(0,10)).toISOString().slice(0,10)===iso.slice(0,10))
+    const date=new Date(iso).toISOString().slice(0,10)
+    requireValue(!manual||manual===date)
+    return date
+  }
+  return field(manual,10)
+}
+function nativeRow(obj,question,region,engine,model,mode,date,id){
+  requireValue(question&&!obj.error&&!obj.errors&&!obj.incomplete_details)
+  if(obj.question!=null)requireValue(field(obj.question,450)===question)
+  requireValue(/^[a-z0-9._:-]+$/i.test(field(model,80)))
+  const row={engine:engine+'/'+model,date,region,mode,question,correct:null}
+  if(id!=null){
+    requireValue(/^[\w.:-]+$/u.test(field(id,80)))
+    row.id=id
+  }
+  return row
+}
+function geminiPatch(obj,question,region,date){
+  const row=nativeRow(obj,question,region,'Gemini',obj.modelVersion,'GenerateContent/grounding',
+    captureDate(obj.createTime,date),obj.responseId)
+  requireValue(Array.isArray(obj.candidates)&&obj.candidates.length===1&&!obj.promptFeedback?.blockReason)
+  const candidate=obj.candidates[0]
+  requireValue(candidate?.finishReason==='STOP'&&candidate.content?.role==='model')
+  const parts=candidate.content.parts
+  requireValue(Array.isArray(parts)&&parts.length>0&&parts.length<=250)
+  row.answer=parts.filter(part=>part?.thought!==true).map(part=>{
+    requireValue(typeof part?.text==='string'&&part.text.trim())
+    return part.text
+  }).join('\n')
+  const {groundingChunks:chunks,groundingSupports:supports}=candidate.groundingMetadata??{}
+  // Only indices attached to the answer count. Search candidates alone
+  // cannot establish whether any page was cited.
+  if(supports!=null){
+    requireValue(Array.isArray(supports)&&supports.length<=500)
+    const links=new Set()
+    let known=!!supports.length||!chunks?.length
+    for(const support of supports){
+      const indices=support?.groundingChunkIndices
+      if(!Array.isArray(indices)||!indices.length){known=false;continue}
+      requireValue(Array.isArray(chunks)&&chunks.length<=500&&indices.length<=100)
+      for(const index of indices){
+        requireValue(Number.isInteger(index)&&index>=0&&index<chunks.length)
+        if(!chunks[index]?.web?.uri){known=false;continue}
+        links.add(source(chunks[index].web.uri))
+      }
+    }
+    if(known)row.citations=[...links]
+  }
+  return importedPatch({question,observations:[row]},question)
+}
+function sonarPatch(obj,question,region,date){
+  requireValue(typeof obj.model==='string'&&/^sonar(?:-[\w.-]+)?$/i.test(obj.model))
+  if(obj.created!=null)requireValue(Number.isSafeInteger(obj.created)&&obj.created>0)
+  const row=nativeRow(obj,question,region,'Perplexity',obj.model,'Sonar',
+    captureDate(obj.created==null?null:new Date(obj.created*1000).toISOString(),date),obj.id)
+  requireValue(Array.isArray(obj.choices)&&obj.choices.length===1)
+  const choice=obj.choices[0]
+  requireValue(choice?.finish_reason==='stop'&&choice.message?.role==='assistant'&&!choice.message.refusal)
+  row.answer=choice.message.content
+  requireValue(typeof row.answer==='string'&&!/<think\b/iu.test(row.answer))
+  if(obj.citations!=null){
+    requireValue(Array.isArray(obj.citations)&&obj.citations.length<=100)
+    // The citations list is distinct from search_results. When the answer
+    // explicitly lists indices, avoid counting unreferenced entries.
+    const urls=obj.citations.map(source)
+    const refs=[...row.answer.matchAll(/\[(\d+)\]/gu)].map(match=>Number(match[1])-1)
+    requireValue(refs.every(i=>i>=0&&i<urls.length))
+    row.citations=refs.length?[...new Set(refs.map(i=>urls[i]))]:urls
+  }
+  return importedPatch({question,observations:[row]},question)
 }
 function responsePatch(obj,question,region){
   requireValue(question&&obj.object==='response'&&obj.status==='completed'&&!obj.error&&!obj.incomplete_details)
@@ -84,7 +159,7 @@ function responsePatch(obj,question,region){
 
 // Only local parsing. A supplied question labels the original request because
 // a Responses API result does not ordinarily contain its input.
-export function importGeoResponse(rawText,{question,region,providerOnly=false}={}){
+export function importGeoResponse(rawText,{question,region,date,providerOnly=false}={}){
   try{
     requireValue(typeof rawText==='string'&&rawText.length<=geoResponseLimit&&
       new TextEncoder().encode(rawText).length<=geoResponseLimit)
@@ -93,9 +168,19 @@ export function importGeoResponse(rawText,{question,region,providerOnly=false}={
     uniqueKeys(body)
     requireValue(record(obj))
     const fixed=question==null||question===''?'':field(question,450)
-    if(!providerOnly&&Object.hasOwn(obj,'observations'))return importedPatch(obj,fixed)
+    const types=['observations','output','candidates','choices'].filter(key=>Object.hasOwn(obj,key))
+    requireValue(types.length===1&&(!providerOnly||types[0]==='output'))
+    if(types[0]==='observations'){
+      const patch=importedPatch(obj,fixed)
+      requireValue(!date||patch.observations.every(row=>row.date===date))
+      return patch
+    }
     const place=region?field(region,80):'provider-default'
     requireValue(!/[<>@]|:\/\/|www\./iu.test(place))
-    return responsePatch(obj,fixed,place)
+    if(types[0]==='candidates')return geminiPatch(obj,fixed,place,date)
+    if(types[0]==='choices')return sonarPatch(obj,fixed,place,date)
+    const patch=responsePatch(obj,fixed,place)
+    requireValue(!date||patch.observations[0].date===date)
+    return patch
   }catch{throw Error(invalid)}
 }

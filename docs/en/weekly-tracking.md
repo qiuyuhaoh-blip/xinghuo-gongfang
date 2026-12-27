@@ -4,6 +4,10 @@
 
 Open **Growth review** and expand the weekly tracking panel. Start a 12-week plan with a completed week, fixed questions, target URLs and observation conditions. To continue, import an existing working file and choose **Update weekly records**. No JSON editing is required. Demo data keeps its sample label.
 
+The editor starts at the earliest missing or blank completed week. Weeks are numbered from the original start. For a span longer than 156 weeks, enter a week number to jump to any completed week. Selecting a week creates no observations. A file holds up to 156 weekly records. At the limit you can still edit existing rows. Save a copy and start another plan for new records.
+
+When pasting Markdown, check whether each URL is marked as the target page, another page on the same site or an external site. For unusual characters, paste one source URL per line. Previously saved records contain the confirmed URLs only. If a URL has stray formatting marks, verify the original answer before correcting that week.
+
 1. Fix one site, buyer question set, engine, region, language and mode. Pick the same seven-day interval each week in the reporting time zone.
 2. Inspect the actual answer and full source list. Save the evidence locally with a unique ID. Use `null` for unavailable or incomplete sources. Use `[]` only after verifying that there were no citations. Record direct, query-free URLs. Never credit a redirect to a guessed destination.
 3. Obtain human sessions and completed checkout sessions for that week. Separately record attributed orders and net sales. Use the dedicated AI referral dimension where available. Leave unverifiable metrics as `null`.

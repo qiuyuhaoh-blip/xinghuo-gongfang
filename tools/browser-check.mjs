@@ -62,7 +62,7 @@ try{
  await act('run')
  assert.match(await page.locator('article.markdown').innerText(),/尚未测量/)
  await act('edit')
- await page.locator('#wfObs summary').click()
+ await page.locator('#wfObs > summary').click()
  await act('add')
  for(const [k,v] of Object.entries({engine:'测试引擎',date:'2026-01-12',answer:'根据页面，查看开本。',citations:'https://example.org/how#intro'})){
    await page.locator('[data-ob='+k+']').fill(v)
