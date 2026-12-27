@@ -1,7 +1,7 @@
 // Offline observations only. Group by collection conditions before choosing
 // comparison dates. Neither a prepared prompt nor a missing panel is a sample.
 import {atRecord} from './issues.mjs'
-import {citationEvidence} from '../citation-evidence.mjs'
+import {citationEvidence,citationCondition,normalizeCitationURL,smallSampleNote} from '../citation-evidence.mjs'
 
 export const geoExample=[
   'date,engine,region,mode,question,answer,citations,correct,id',
@@ -17,7 +17,6 @@ const conflict='同一组回答的记录编号或事实标注有冲突，请核�
 const dateError='采样日期须为有效的 YYYY-MM-DD。'
 const check=(ok,key=invalid)=>{if(!ok)throw Error(key)}
 const obj=value=>value&&typeof value==='object'&&!Array.isArray(value)
-const missing=/^(?:[-–—?？]+|n\/?a|none|null|unknown|unspecified|\(?not set\)?|不明|未知|未指定|未填写|未填寫|未設定)?$/iu
 
 function field(value,key,max=450){
   if(value==null)return ''
@@ -28,7 +27,7 @@ function field(value,key,max=450){
 function condition(value,key,max){
   const text=field(value,key,max)
   check(!/[<>@]|:\/\/|www\.|[\u202a-\u202e\u2066-\u2069]/iu.test(text))
-  return missing.test(text)?'':text
+  return citationCondition(text)
 }
 function date(value){
   check(typeof value==='string'&&/^\d{4}-\d\d-\d\d$/.test(value)&&
@@ -36,13 +35,8 @@ function date(value){
   return value
 }
 function address(value){
-  const raw=field(value,'url',2000)
-  check(/^https?:\/\/[^/]/iu.test(raw)&&!/[\s\\]/u.test(raw))
-  let url
-  try{url=new URL(raw)}catch{throw Error(invalid)}
-  check(!url.username&&!url.password)
-  url.hash=''
-  return url.href
+  try{return normalizeCitationURL(field(value,'url',2000))}
+  catch{throw Error(invalid)}
 }
 function panel(value){
   if(value==null)return null
@@ -114,6 +108,8 @@ function round(day,batch,{question,target,brand}){
   const original=indices=>indices.map(i=>rows[i-1].row)
   return {date:day,valid:group?.valid??0,missing:result.incomplete,cited:group?.cited??null,
     citedRate:group?group.cited/group.valid:null,
+    smallSample:group?.smallSample??null,interval:group?.interval??null,
+    outsideWithoutTarget:group?result.observations.filter(r=>!r.cited&&r.externalDomains.length).length:null,
     mentionedOnly:group&&brand?result.reviewRows.mentionedOnly.length:null,
     incorrect:group?.incorrect??null,unverified:group?.unverified??null,
     reviewRows:{missing:original(result.reviewRows.unknown),incorrect:original(result.reviewRows.incorrect),
@@ -144,6 +140,8 @@ function display(group,brand,t){
   const fields=[['cited','引用目标页'],...(brand?[['mentionedOnly','仅提及未引目标页']]:[]),
     ['incorrect','有误的回答'],['unverified','待核的回答']]
   const metrics=[{label:label('采样日期'),before:before?.date||'—',after:after?.date||'—',delta:'—'}]
+  const range=r=>r?.interval?[r.interval.low,r.interval.high].map(x=>(100*x).toFixed(1)+'%').join('–'):t('未测')
+  metrics.push({label:label('引用率 · 95% Wilson 参考区间'),before:range(before),after:range(after),delta:'—'})
   for(const [key,title] of fields){
     const value=r=>r?.valid?r[key]+' / '+r.valid:t('未测')
     let delta='—'
@@ -153,6 +151,8 @@ function display(group,brand,t){
     }
     metrics.push({label:label(title),before:value(before),after:value(after),delta})
   }
+  const external=r=>r?.valid?r.outsideWithoutTarget+' / '+r.valid:t('未测')
+  metrics.push({label:label('引用站外来源但未引用目标页'),before:external(before),after:external(after),delta:'—'})
   if(before?.missing||after?.missing)metrics.push({label:label('未计入分母'),
     before:before?String(before.missing):'—',after:after?String(after.missing):'—',delta:'—'})
   return metrics
@@ -168,7 +168,7 @@ function report(data,t){
   const state=count?'compared':latest.some(r=>r.valid)?'review':'waiting'
   const warnings=[]
   if(groups.some(g=>g.local))warnings.push(t('本机材料测试只反映给定材料的使用情况，不能代表在线平台的引用。'))
-  if(latest.some(r=>r.valid>0&&r.valid<=2))warnings.push(t('有轮次只有一两条有效回答，请按原条件多日复测。'))
+  if(latest.some(r=>r.smallSample))warnings.push(t(smallSampleNote))
   if(ignored)warnings.push(t('已排除分隔日的 {0} 条记录。',ignored))
   if(duplicates)warnings.push(t('同组同日重复的 {0} 条回答只计一次。',duplicates))
   if(unscoped)warnings.push(t('引擎、地区或模式不同或未填写。'))

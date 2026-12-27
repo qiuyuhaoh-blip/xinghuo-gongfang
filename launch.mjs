@@ -28,12 +28,22 @@ export async function ready(url) {
     if (error.cause?.code === 'ECONNREFUSED') return false
   }
   if (health?.name !== 'xinghuo-gongfang') {
-    throw Error('无法确认端口 ' + new URL(url).port + ' 上的服务。请检查端口占用，或更换 GUILD_PORT。')
+    throw Object.assign(Error('无法确认端口 ' + new URL(url).port + ' 上的服务。请检查端口占用，或更换 GUILD_PORT。'),{code:'OTHER_LISTENER'})
   }
   if (health.version !== 4 || health.edition !== edition) {
     throw Error('该端口上已有其他版本的星火工坊。请先停止旧服务，或更换 GUILD_PORT。')
   }
   return true
+}
+
+// Only fall back for a foreign listener on a default port. A different
+// product edition may own the same store, so it must be stopped first.
+export async function selectPort(explicit,probe=ready){
+  const urls=explicit===undefined?[4330,4331,4332,4333,4334].map(n=>localURL(String(n))):[localURL(explicit)]
+  for(const url of urls){
+    try{return {url,reuse:await probe(url)}}
+    catch(error){if(error.code!=='OTHER_LISTENER'||url===urls.at(-1))throw error}
+  }
 }
 
 async function start(url, dir) {
@@ -63,10 +73,11 @@ async function start(url, dir) {
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     process.umask(0o077)
-    const url = localURL(process.env.GUILD_PORT)
+    const {url,reuse} = await selectPort(process.env.GUILD_PORT)
     const dir = process.env.GUILD_DATA ? resolve(process.env.GUILD_DATA) : join(root, 'data')
-    if (!await ready(url)) await start(url, dir)
+    if (!reuse) await start(url, dir)
     console.log('星火工坊已就绪 ' + url + '　关闭此终端窗口不会停止工作台。')
+    if(process.platform==='win32'&&!process.argv.includes('--no-open'))execFileSync('rundll32.exe',['url.dll,FileProtocolHandler',url+'#workflow'])
     if (process.platform === 'darwin' && !process.argv.includes('--no-open')) {
       execFileSync('/usr/bin/open', [url + '#workflow'])
     }

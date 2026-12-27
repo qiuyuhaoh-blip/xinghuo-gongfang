@@ -5,6 +5,8 @@ import {inspectCommand} from './connectors/inspect-command.mjs'
 import {reviewCommand,syncCommand} from './connectors/commands.mjs'
 import {readTracking,demoTracking} from './public/review/tracking.mjs'
 import {inflateRawSync} from 'node:zlib'
+import {shopSummary} from './public/review/shop-analytics.mjs'
+import {inspectSearchZip} from './public/desk/zip-intake.mjs'
 import {archiveLimit,openGSCArchive} from './public/review/gsc-import.mjs'
 import {runReview,reviewText} from './public/review/index.mjs'
 import {auditCommand,importCommand,auditText} from './commands.mjs'
@@ -23,6 +25,10 @@ import {existsSync,realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
 const usage=`星火工坊 · 离线搜索流程（不需要启动服务，不使用模型）
+  node connectors/data.mjs <ga4|shopify|bing|gsc> --sample
+  node connectors/geo-collect.mjs --list
+  node guild.mjs shop --stdin --json < daily.csv
+  node guild.mjs gsc --stdin --json --intake < report.zip
   node guild.mjs gsc --stdin --json [--recent | --changed-at YYYY-MM-DD] [--url URL] < report.zip
   node guild.mjs track --stdin|--sample --json
   node guild.mjs review --sample|--stdin|--dir FOLDER [--lang en] [--json]
@@ -70,7 +76,8 @@ const flags={
  audit:['url','fetch','limit','lang'],
  'sample-geo':['local','confirm','stdin','lang'],
  inspect:['url','fetch','status','stdin','lang'],
- gsc:['stdin','recent','changed-at','url','lang'],
+ shop:['stdin'],
+ gsc:['stdin','intake','recent','changed-at','url','lang'],
  track:['sample','stdin'],
  review:['sample','stdin','dir','lang'],sync:['url','changed-at','fetch','days','market','device','lang'],
  import:['stdin','lang','url','scope','start','end','market','channel','device','target','landing-type','page-filtered'],
@@ -79,7 +86,7 @@ const flags={
  play:['flow','goal','deck','stdin','article','use-gsc','nonce','confirm','sample','brand','market'],
  watch:['timeout'],get:[],stop:[],help:[]
 }
-const booleans=new Set(['recent','local','fetch','page-filtered','json','template','raw','stdin','use-gsc','confirm','sample','help'])
+const booleans=new Set(['intake','recent','local','fetch','page-filtered','json','template','raw','stdin','use-gsc','confirm','sample','help'])
 const options=Object.fromEntries([...new Set([...Object.values(flags).flat(),'json','help'])].map(k=>[k,{type:booleans.has(k)?'boolean':'string'}]))
 class ClientError extends Error {}
 class UnconfirmedPlay extends ClientError {}
@@ -101,7 +108,10 @@ function parse(argv){
  if(['get','watch','stop'].includes(cmd)){
   ensure(rest.length===1&&isId(rest[0]),'请使用 play 或 status 返回的任务 ID。')
   if(cmd==='watch')v.timeout=number(v.timeout??'1800',1,86400)
+ }else if(cmd==='shop'){
+  ensure(!rest.length&&v.json&&v.stdin,'shop 需 --stdin --json。')
  }else if(cmd==='gsc'){
+  ensure(!v.intake||!v.recent&&v['changed-at']===undefined,'--intake 只生成流程输入，不进行分期。')
   ensure(!rest.length&&v.json&&v.stdin&&!(v.recent&&v['changed-at']!==undefined)&&
     (v.lang===undefined||Object.hasOwn(languages,v.lang)),'gsc 需 --stdin --json。分隔日与 --recent 只能选择一个。')
  }else if(cmd==='track'){
@@ -388,6 +398,10 @@ async function compare(id,v,stdin){
 async function execute(parsed,{port,stdin,progress}){
  const {cmd,v,rest}=parsed
  if(cmd==='help')return {help:usage}
+ if(cmd==='shop'){
+  try{return {kind:'shop',...shopSummary(await readMaterial(stdin,1000000))}}
+  catch{throw new ClientError('请核对结账漏斗或渠道销售日表。')}
+ }
  if(cmd==='gsc'){
   try{
    const parts=[]
@@ -398,8 +412,16 @@ async function execute(parsed,{port,stdin,progress}){
     ensure(size<=archiveLimit,'ZIP')
     parts.push(chunk)
    }
-   const {summary,compare}=await openGSCArchive(Buffer.concat(parts),{
-    inflateRaw:(packed,n)=>inflateRawSync(packed,{maxOutputLength:Math.max(1,n)})})
+   const options={inflateRaw:(packed,n)=>inflateRawSync(packed,{maxOutputLength:Math.max(1,n)})}
+   if(v.intake){
+    const zip=await inspectSearchZip(Buffer.concat(parts),options)
+    if(v.url!==undefined)ensure(v.url===zip.summary.url,'URL')
+    const {summary,queryCount,usableQueries,omitted,warnings}=zip
+    const proposal=zip.canImport?zip.propose():null
+    return {kind:'gsc-intake',summary,queryCount,usableQueries,omitted,warnings,proposal,
+      status:proposal?'ready':'waiting'}
+   }
+   const {summary,compare}=await openGSCArchive(Buffer.concat(parts),options)
    const result={kind:'gsc',summary}
    if(v.url!==undefined)ensure(new URL(v.url).href===summary.url&&v.url.trim()===v.url,'URL')
    if(v.recent||v['changed-at']!==undefined){
@@ -408,7 +430,9 @@ async function execute(parsed,{port,stdin,progress}){
     result.report=inLanguage(v.lang,()=>runReview(result.input))
    }
    return result
-  }catch{throw new ClientError(inLanguage(v.lang,()=>t('导出文件不完整，或不适用于本次对比。请核对网址和日期。')))}
+  }catch(error){
+   if(error.code==='missing_dates'&&error.missingDates?.length)throw new ClientError(inLanguage(v.lang,()=>t('缺少 {0} 的每日汇总，请核对原报表。',error.missingDates.join(', '))))
+   throw new ClientError(inLanguage(v.lang,()=>t('导出文件不完整，或不适用于本次对比。请核对网址和日期。')))}
  }
  if(cmd==='track'){
   const source=v.sample?demoTracking():await readMaterial(stdin,2**21)

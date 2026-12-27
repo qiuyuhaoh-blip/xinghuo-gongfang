@@ -21,7 +21,7 @@ export function calendarHTML(cutoff){
   try{
     const {before,after,reviewOn}=planWindows(cutoff)
     return `<div class="rvPeriod"><div class="row spread"><b>${x('28 天取数参考')}</b>
-        <span>${x('建议复查日')}　<time>${reviewOn}</time></span></div>
+        <span>${x('首轮复查日')}　<time>${reviewOn}</time></span></div>
         <div class="rvRanges"><span>${before.join(' – ')}</span><span>${after.join(' – ')}</span></div>
         <small>${x('分隔日前后各 28 天。复查前请确认报表已更新。')}</small></div>`
   }catch{return ''}
@@ -31,7 +31,7 @@ function entry(row,i){
   const when=planWindows(row.changedAt).reviewOn
   const checks=Object.values(sectionNames).map((name,j)=>x(name)+' · '+x(status[row.states[j]])).join('　')
   return `<li><div class="row spread"><strong>${e(row.url)}</strong><b data-phase="${state}">${x(phase[state])}</b></div>
-    <div>${x('分隔日期')} ${row.changedAt}　→　${x('建议复查日')} ${when}</div>
+    <div>${x('分隔日期')} ${row.changedAt}　→　${x('首轮复查日')} ${when}</div>
     <small>${checks}</small>
     <div class="row">${btn('load-'+i,'载入网址和日期','minor')}
       ${btn('toggle-'+i,row.done?'重新打开':'标记已复查')}

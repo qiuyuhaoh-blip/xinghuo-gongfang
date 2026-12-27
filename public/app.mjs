@@ -1,3 +1,4 @@
+import {capability} from './capabilities.mjs'
 import {atmosphere} from './fringe.mjs'
 import {makeTable} from './table.mjs'
 import {art,face,feature,spellButton,parcel} from './grimoire.mjs'
@@ -81,7 +82,8 @@ function reviewConnections(){
 function safe(p){Promise.resolve(p).catch(e=>feedback(e.message||tr("请重试")))}
 function toolbar(){
  document.body.classList.toggle('still',!motion)
- $('nav').innerHTML=nav.map(([id,label,icon])=>`<a href="#${id}" ${view===id?'aria-current="page"':''}>${ic(icon,18)}${tr(label)}${id==='jobs'&&rest()?'<b>'+rest()+'</b>':''}</a>`).join('')
+ const links=nav.map(([id,label,icon])=>`<a href="#${id}" ${view===id?'aria-current="page"':''}>${ic(icon,18)}${tr(label)}${id==='jobs'&&rest()?'<b>'+rest()+'</b>':''}</a>`)
+ $('nav').innerHTML=view==='workflow'?links[1]+links[3]+'<details class="v8Menu"><summary>'+tr('更多工具')+'</summary><div>'+[0,2,4,5].map(i=>links[i]).join('')+'</div></details>':links.join('')
  $('options').innerHTML=`<span class="connection"><i></i> ${tr("本机运行")}</span>`+iconBtn('motion',motion?'pause':'play',motion?tr("暂停场景动效"):tr("开启场景动效"))+iconBtn('sound',sound?'sound':'mute',sound?tr("关闭音效"):tr("开启音效"))+iconBtn('settings','gear',tr("工作台设置"))
 }
 function navigate(to){
@@ -173,7 +175,7 @@ function skillList(){
  const filters=[['all',tr("全部")+" "+cat.length],...Object.entries(groups).map(([g,o])=>[g,o.label+' '+count(g)]),['plugins',tr("扩展牌")+" "+cat.filter(s=>s.provider).length],['fav',tr("收藏")+" "+fav.size]]
  $('groupBar').innerHTML=filters.map(([g,n])=>button('filter',g==='plugins'?ic('gem',15)+n:n,g,'pill '+(selected===g||g==='plugins'&&pluginView(selected)?'chosen':'')+(g==='plugins'?' packFilter':''))).join('')+button('extras',tr("上游参考项目")+" ↗",'','link')
  const list=filteredSkills(selected,q)
- $('skillList').innerHTML=list.map(s=>spellButton(s,cat.indexOf(s)+1,{extra:star(s),foot:(!s.available?tr("本机文件缺失"):s.internal?tr("随文章写作调用"):s.sourceType==='report'?tr("读报表"):s.provider==='firecrawl'?tr("读快照"):tr("查看技能"))+ic('arrow',12)})).join('')||blank(tr("没有匹配的技能"),selected==='fav'?tr("点击任意技能右上角的星星即可收藏。"):tr("可以试试其他查询词。"),button('all',tr("清空筛选"),'','minor'))
+ $('skillList').innerHTML=list.map(s=>spellButton(s,cat.indexOf(s)+1,{extra:star(s),foot:tr(capability(s,data.caps).label)+ic('arrow',12)})).join('')||blank(tr("没有匹配的技能"),selected==='fav'?tr("点击任意技能右上角的星星即可收藏。"):tr("可以试试其他查询词。"),button('all',tr("清空筛选"),'','minor'))
 }
 function jobLine(j){
  return button('job',`<span class="badgeIcon">${mark(group(j.skillId))}</span><span class="jobtxt"><b>${E(j.title)}</b><small>${E(key(j.skillId)?.title)} · ${jobKind(j)}${j.fields?.sample||j.sample?" · "+tr("模拟"):''}${j.route&&routes[j.route]?' · '+routes[j.route].name:''}</small></span><time>${time(j.updated)}</time><span class="status ${j.status}">${j.archived?tr("已归档"):stageLabel(j)}</span>${ic('arrow',14)}`,j.id,'jobline '+group(j.skillId))
@@ -277,6 +279,7 @@ function form(id,seed={},draft=null){
  const sourceActions=external?[]:[['articles',tr("选文章")],['targets',tr("选主题")],...(g==='seo'?[['gsc',tr("GSC 查询")]]:[])]
  const local=external?button('run',report?tr("报表快检"):tr("快照快检"),'quick','minor'):m?button('run',data.caps.ads?tr("本机测算"):tr("未配置测算工具"),'math','minor',data.caps.ads?'':'disabled'):button('run',g==='ads'?tr("报表快检"):tr("本地快检"),'quick','minor')+(g!=='ads'&&data.caps[g]?button('run',g==='seo'?tr("HTML 专项检查"):tr("文章专项检查"),'engine','minor'):'')
  show(s.title,`<div class="intro ${g}"><span id="portrait">${art(id,g)}</span><div>${sourceLabel(s)}<p>${s.description}</p><small>${tr("交付")}　${s.output}</small></div>${star(s)}</div>
+ <div class="v8Method"><b>${tr(capability(s,data.caps).label)}</b> ${capability(s,data.caps).mode==='method'?tr('通用快检只检查输入材料。完整任务需按指南操作或使用获授权的 AI。'):''} ${capability(s,data.caps).model?' · Codex CLI':''}</div>
  ${r?steps(r,stage):''}
  <details class="guide"><summary>${tr("技能说明与依赖")}</summary><p>${s.guide}</p><p>${tr("所需材料")}　${s.input}</p>${s.needs?`<p>${s.needs}</p>`:''}${s.repo?'<a href="'+E(s.repo)+"\" target=\"_blank\" rel=\"noreferrer\">"+tr("项目来源")+" ↗</a>":''}</details>
  <div id="formcontent">
@@ -543,7 +546,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b
 panel.addEventListener('cancel',e=>{e.preventDefault();tryClose()})
 panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)tryClose()}})
 window.addEventListener('beforeunload',e=>{if(current?.dirty){e.preventDefault();e.returnValue=''}})
-window.addEventListener('hashchange',()=>{if(data){render();scrollTo(0,0)}})
+document.addEventListener('click',event=>{
+ const menu=document.querySelector('.v8Menu[open]')
+ if(menu&&!menu.contains(event.target))menu.open=false
+})
+document.addEventListener('keydown',event=>{
+ const menu=document.querySelector('.v8Menu[open]')
+ if(menu&&event.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}
+})
+window.addEventListener('hashchange',event=>{
+ if(!data)return
+ if(world?.canDiscard?.()===false){history.replaceState(null,'',event.oldURL);return}
+ render()
+ scrollTo(0,0)
+})
 let cueSerial='',cueBusy=false
 function applyLanguage(){
  const map=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,tr(v)]))
@@ -562,6 +578,7 @@ function applyLanguage(){
 }
 document.addEventListener('change',event=>{
  if(!event.target.matches('[data-language]'))return
+ if(world?.canDiscard?.()===false){event.target.value=locale();return}
  const editing=current?.type==='settings'
  const before=editing && [$('prefBrand').value,$('prefMarket').value]
  const previous=prefs

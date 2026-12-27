@@ -1,10 +1,12 @@
 import {t,locale} from './i18n.mjs'
+import {unassigned,rowLimit} from './evidence-scope.mjs'
+import {smallSampleNote} from './citation-evidence.mjs'
 
 import {journeyLabels,journeyReasons,journeyNotes} from './journey.mjs'
 import {followUps,labels as outcomeLabels,reasons as outcomeReasons} from './i18n-outcomes.mjs'
 
 const reasons={
-  ...journeyReasons,...outcomeReasons,target:'数据范围中的页面筛选与目标网址不同。',
+  ...journeyReasons,...outcomeReasons,unassigned,target:'数据范围中的页面筛选与目标网址不同。',
   missing:'未提供有效数据。', incomplete:'材料不足或采样不完整。',
   sample:'示例和个人数据不能混合对比。',url:'目标网址不同。',
   format:'请使用相同格式和范围的页面源码。',keyword:'目标查询不同，请在两次输入中指定同一个查询词。',
@@ -14,7 +16,7 @@ const reasons={
   cohort:'引擎、地区或模式不同或未填写。',chronology:'本次采样日期必须晚于上次。'
 }
 const labels={
-  ...journeyLabels,...outcomeLabels,
+  ...journeyLabels,...outcomeLabels,bodyText:'正文段落',h1Text:'H1 文本',altText:'图片替代文本',
   page:'页面诊断',queries:'查询筛选',citations:'引用核对',title:'页面标题',description:'摘要描述',
   canonical:'规范网址',robots:'robots',h1:'H1',missingAlt:'缺少 alt 的图片',invalidJsonLd:'无效 JSON-LD',
   clicks:'点击',impressions:'展示',position:'平均排名',ctr:'点击率',cited:'引用目标页',mentioned:'品牌提及',
@@ -26,10 +28,12 @@ export const limits='以下变化仅描述两次观测，不能证明改动带�
 function contextLines(info){
   if(info.kind)return [t(info.kind==='group'?journeyLabels.groupScope:journeyLabels.pageScope),info.beforeScope+' → '+info.afterScope,...(info.lowSample?[t(journeyNotes.sparse)]:[])]
   if(info.goal)return [info.goal,info.beforeScope+' → '+info.afterScope]
-  if(info.query)return [info.query,info.beforeScope+' → '+info.afterScope]
-  if(info.question)return [info.question,[info.engine,info.region,info.mode].join(' · '),info.beforeDate+' → '+info.afterDate]
-  if(info.beforeGate||info.afterGate)return [(info.beforeGate||'—')+' → '+(info.afterGate||'—')]
-  return []
+  if(info.query)return [info.query,info.beforeScope+' → '+info.afterScope,...(info.possibleTruncation?[t(rowLimit)]:[])]
+  if(info.question)return [info.question,[info.engine,info.region,info.mode].join(' · '),info.beforeDate+' → '+info.afterDate,...(info.smallSample?[t(smallSampleNote)]:[])]
+  const notes=[]
+  if(info.beforeGate||info.afterGate)notes.push((info.beforeGate||'—')+' → '+(info.afterGate||'—'))
+  if(info.countsOnly)notes.push(t('旧基线只有计数，无法判断文字是否变化。保存新基线即可在下次复查文字。'))
+  return notes
 }
 
 function value(key,v,n){
@@ -55,9 +59,16 @@ export function sectionsForDisplay(report){
   return groups.map(([key,{context,reason,rows}])=>({
     name:key?t(labels[key]):t('不参与对比'),
     notes:reason?[t(reasons[reason]),...(reason==='scope'?[scopeExample]:[])]:contextLines(context),
-    rows:rows?.map(({key,before,after})=>{
+    rows:rows?.map(({key,before,after,preview,changed})=>{
+      const name=t(labels[key])
+      if(preview){
+        const source=text=>text===null?'—':text===''?t('空'):text
+        return {name:name+' · '+t('首处差异 · 第 {0} 项',preview.item),a:source(preview.before),b:source(preview.after),changed:true}
+      }
+      if(changed===false&&Number.isInteger(before))return {name,a:t('{0} 项',before),b:t('未变化'),changed}
+      if(typeof changed==='boolean')return {name,a:t('已记录基线'),b:t(changed?'已变化':'未变化'),changed}
       const a=value(key,before,context.beforeN),b=value(key,after,context.afterN)
-      return {name:t(labels[key]),a,b,changed:a!==b}
+      return {name,a,b,changed:before!==after||context.beforeN!==context.afterN}
     })||[]
   }))
 }

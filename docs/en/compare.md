@@ -2,6 +2,8 @@
 
 # Compare two checks
 
+**v8 comparison rules**　Two raw inputs reveal differences in parsed paragraphs, H1 text and image alt text. Exports can include excerpts and should stay private. A saved baseline stores only change fingerprints for these fields. Older baselines support the original counters only. Check rendered content, styles and image pixels separately. Page-level query comparisons require a verifiable period, market, device and page filter.
+
 [User guide](README.md) · [Prepare inputs](search.md) · [Agent instructions](agents.md)
 
 You added a meta description. Did it appear in the page source? Did the same query receive more clicks? Did AI answers cite your page more often? Xinghuo Gongfang recomputes both sets of inputs locally and evaluates each question separately.

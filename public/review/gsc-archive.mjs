@@ -3,7 +3,7 @@
 import {parseCSV} from '../lab.mjs'
 import {byteLimit} from '../imports/table.mjs'
 import {invalid,requireValid as check} from './input.mjs'
-import {isExport} from './gsc-export.mjs'
+import {isExport,exportQueries} from './gsc-export.mjs'
 
 const totalLimit=8_000_000
 const decoder=new TextDecoder('utf-8',{fatal:true})
@@ -131,10 +131,11 @@ function classify(text){
 
 // Return just the original three CSVs. fromExport still verifies the target,
 // filters, complete calendar and cross-table totals against the review form.
-export async function readGSCArchive(bytes,{inflateRaw}={}){
+export async function readGSCArchive(bytes,{inflateRaw,onQueryLimit,onQueries}={}){
   try{
     check(bytes instanceof Uint8Array&&bytes.length<=totalLimit)
     const tables=[],seen=new Set()
+    let queries
     for(const record of records(bytes)){
       const data=record.method===8?await inflate(record,inflateRaw):record.payload
       check(data instanceof Uint8Array&&data.length===record.size&&crc32(data)===record.crc)
@@ -144,8 +145,24 @@ export async function readGSCArchive(bytes,{inflateRaw}={}){
       check(!seen.has(kind))
       seen.add(kind)
       if(['filters','pages','dates'].includes(kind))tables.push(text)
+      // Count records without retaining query text or counting quoted newlines.
+      if(kind==='queries'&&onQueries)queries=exportQueries(text)
+      else if(kind==='queries'&&onQueryLimit){
+        let quoted=false,rows=0,content=false
+        for(const c of text+'\n'){
+          if(c==='"')quoted=!quoted
+          if(!quoted&&(c==='\r'||c==='\n')){
+            if(content&&++rows>1000){onQueryLimit();break}
+            content=false
+          }else if(c.trim())content=true
+        }
+      }
     }
     check(tables.length===3)
+    if(queries){
+      onQueries(queries)
+      if(queries.queryCount>=1000)onQueryLimit?.()
+    }
     return tables
   }catch{
     throw Object.assign(Error(invalid),{code:'invalid_archive'})

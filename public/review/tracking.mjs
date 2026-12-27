@@ -1,3 +1,4 @@
+import {normalizeCitationURL} from '../citation-evidence.mjs'
 // A file is one fixed panel of questions and two independently scoped reports.
 // Source URLs and evidence identifiers are consumed locally and never exported.
 import {clean,day,requireValid as check,target} from './input.mjs'
@@ -53,7 +54,15 @@ function observations(round,site,panel,proofs,asOf){
     // explicit operator confirmation that there were no citations.
     if(sources===null)continue
     check(Array.isArray(sources)&&sources.length<=100)
-    const urls=sources.map(source=>target(label(source,2000).split('#')[0]))
+    const urls=sources.map(source=>{
+      const normalized=normalizeCitationURL(label(source,2000)),u=new URL(normalized)
+      // Retain variant-specific distinctions. Reject private parameters even
+      // though source URLs are discarded immediately after counting.
+      for(const key of u.searchParams.keys())check(/^(?:variant|size|color|colour|sku|lang|page)$/i.test(key))
+      const path=u.origin+u.pathname
+      target(path)
+      return normalized
+    })
     const q=panel.get(id)
     checked++
     q.checked++

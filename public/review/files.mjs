@@ -1,6 +1,6 @@
 import {uniqueKeys} from '../workflow-input.mjs'
 import {requireValid,decodeInput,decodeTable,mergeSources,target,validateInput,invalid} from './input.mjs'
-import {isDaily,dailyOrders} from './daily-orders.mjs'
+import {isDaily,dailyOrders,dailyOrderContext} from './daily-orders.mjs'
 import {fromExport,isExport} from './gsc-export.mjs'
 
 // Only a CLI receipt tied to the same target and question may append rows.
@@ -28,6 +28,7 @@ export async function readFiles(files,original){
   requireValid(files.length>0&&files.length<=5&&files.reduce((n,f)=>n+f.size,0)<=8000000)
   const texts=await Promise.all(files.map(async file=>new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())))
   if(files.length===1&&(/\.json$/i.test(files[0].name)||texts[0].trimStart().startsWith('{')))return readReviewJSON(texts[0],original)
+  if(files.length===1&&isDaily(texts[0]))original=dailyOrderContext(texts[0],original)
   if(!original.url||!original.changedAt)throw Error('先填网址和日期，再选择表格。')
   const native=[],tables=[]
   for(const text of texts){

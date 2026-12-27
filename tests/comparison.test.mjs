@@ -71,7 +71,7 @@ test('different date windows, duplicate queries and missing filters cannot produ
     ['scope',a=>a.scope='Jan · all devices'],['scope',a=>a.scope='2026-02-30..2026-03-29 | demo | mobile | page'],
     ['filters',a=>a.scope=a.scope.replace('mobile','desktop')],
     ['dates',a=>a.scope=a.scope.replace('02-25','02-24')],
-    ['dates',(a,b)=>a.scope=b.scope],['dates',a=>a.scope='2026-01-18..2026-02-14 | demo | mobile | page']
+    ['dates',(a,b)=>a.scope=b.scope],['dates',a=>a.scope='2026-01-18..2026-02-14 | demo | mobile | /guides/reading-lamp']
   ]
   for(const [reason,edit] of cases){
     const {page,queries}=compare(edit).sections

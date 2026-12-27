@@ -100,3 +100,11 @@ test('four-week summaries weight sessions, count missing checks and never impute
   assert.equal(changed((d,r)=>{create(d,r);r.net=null}).windows[0].net,null)
   assert.deepEqual(changed((d,r)=>{create(d,r);d.rounds.splice(2,1)}).windows,[])
 })
+test('weekly observations use the same tracking rules as instant reviews',()=>{
+  const tracked=changed((d,r)=>r.answers[0].sources=['https://desk.example/guide?utm_source=chatgpt.com&gclid=demo#intro'])
+  assert.equal(tracked.rounds.at(-1).exact,1)
+  const variant=changed((d,r)=>r.answers[0].sources=['https://desk.example/guide?variant=2&utm_medium=link'])
+  assert.equal(variant.rounds.at(-1).exact,0)
+  assert.equal(variant.rounds.at(-1).cited,2)
+  assert.throws(()=>changed((d,r)=>r.answers[0].sources=['https://desk.example/guide?utm_medium=x&token=demo']))
+})

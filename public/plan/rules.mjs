@@ -1,5 +1,6 @@
 // These checks route existing evidence. Rank orders the next manual action,
 // not a probability, performance score or promise of incremental revenue.
+import {unassigned} from '../evidence-scope.mjs'
 import {bands,scopeWarning} from '../opportunities.mjs'
 import {businessLabels} from '../business.mjs'
 import {journeyActions,journeyLabels,journeyNotes} from '../journey.mjs'
@@ -91,10 +92,12 @@ function journeyCheck(j,t){
     {weight:j.sessions,effort:test?trial:review,rollback:test?revert:readOnly}),url:j.target}
 }
 
-function queryCheck(q,t){
+function queryCheck(q,t,url){
   const r=q.focus,b=q.business
-  if(q.pageMatch===false||q.band==='duplicate'||b?.reason==='duplicate'||b?.reason==='not_found'){
-    const issue=q.pageMatch===false?scopeWarning:b?.reason==='not_found'?businessLabels.not_found:bands.duplicate[1]
+  if(url&&q.pageMatch!==true)return task(t,'check_export',21,'核对查询表范围',t(q.pageMatch===false?scopeWarning:'缺少可核实的精确页筛选条件。'),
+    unassigned,'日期范围、国家、设备和网页筛选条件')
+  if(q.band==='duplicate'||b?.reason==='duplicate'||b?.reason==='not_found'){
+    const issue=b?.reason==='not_found'?businessLabels.not_found:bands.duplicate[1]
     return task(t,'check_export',21,'核对查询表范围',t(issue),mapPage,'日期范围、国家、设备和网页筛选条件')
   }
   if(b?.blocked)return task(t,'hold_query',21,'已暂停的查询',t(businessLabels[b.reason]||businessLabels.hold),
@@ -176,7 +179,7 @@ function pageChecks(p,t){
 
 export function holdEdits({facts}){
   const {queries:q,citations:c,productFacts:product}=facts
-  return product?.needsReview||c?.reviewRows.incorrect.length||q&&(!q.focus||q.pageMatch===false||q.band==='duplicate')
+  return product?.needsReview||c?.reviewRows.incorrect.length||q&&(!q.focus||q.pageMatch!==true||q.band==='duplicate')
 }
 
 export function candidates(report,t,gate,blocked,locked){
@@ -192,7 +195,7 @@ export function candidates(report,t,gate,blocked,locked){
     else if(o)list.push(task(t,'goal_path',o.sessions&&o.convertingSessions===0?27:78,'站内转化',
       join(o.goal,o.sessions?t(labels.convertingSessions)+' '+o.convertingSessions+' / '+o.sessions:t(labels.sessions)+' 0'),
       !o.sessions?journeyActions.collect_sessions:!o.convertingSessions?followUps.inspect_path:followUps.repeat_window,compareSales))
-    if(q)list.push(queryCheck(q,t))
+    if(q)list.push(queryCheck(q,t,focus.url))
     if(p){
       if(!q)list.push(task(t,'measure_search',80,'添加 GSC 查询表',join(t('展示')+' '+t('未测'),clip(p.title||p.h1[0])),
         '按页面过滤搜索数据，导出查询、点击、展示和平均位置。',mapPage))

@@ -1,3 +1,4 @@
+import {groupDetailLines} from './citation-evidence.mjs'
 import {diagnosticLines} from './diagnostics.mjs'
 import {bands,rule} from './opportunities.mjs'
 import {labels} from './i18n-outcomes.mjs'
@@ -11,9 +12,9 @@ export function marketingLines({facts,next},md,t=zh){
   const lines=diagnosticLines(facts,md,t)
   if(q?.band){
     const [title,instruction]=bands[q.band]
-    lines.push('## '+t('查询机会')+' · '+t(title),
+    lines.push('## '+t('查询机会')+(q.pageMatch===true?' · '+t(title):''),
       t(rule,q.limits.minImpressions,q.limits.maxCtr))
-    if(['review','map_page'].includes(next.action)&&next.instruction!==t(instruction))lines.push(t(instruction))
+    if(q.pageMatch===true&&next.action==='review'&&next.instruction!==t(instruction))lines.push(t(instruction))
   }
   if(o){
     const rate=o.rate===null?t('未测'):(100*o.rate).toFixed(2)+'%'
@@ -31,7 +32,7 @@ export function marketingLines({facts,next},md,t=zh){
       const values=[group.cited,group.sameSite,group.external,group.none]
       const context=[group.engine,group.date,group.region,group.mode].map(v=>v==='未指定'?t('未指定'):md(v))
       entries.push('- '+context.join(' · ')+' — '+keys.map((k,i)=>t(k)+' '+values[i]+'/'+group.valid).join(' · '))
-      if(group.topDomains.length)entries.push('- '+t('来源域名')+' · '+group.topDomains.map(x=>md(x.domain)+' × '+x.count).join(' / '))
+      entries.push(...groupDetailLines(group,t,md))
     }
     const issues={incorrect:'有误的回答',unknown:'未计入分母',unverified:'待核的回答',mentionedOnly:'仅提及未引目标页'}
     for(const [key,label] of Object.entries(issues)){

@@ -1,5 +1,109 @@
 // Column order follows public/i18n.mjs: zh-TW, en, ja, ko, es, fr, de, pt-BR.
 export default {
+  '导入回答 JSON':[
+    '匯入回答 JSON','Import answer JSON','回答 JSON を読み込む','답변 JSON 가져오기',
+    'Importar respuestas JSON','Importer les réponses JSON','Antworten aus JSON importieren','Importar respostas JSON'
+  ],
+  '支持 OpenAI Responses 原始响应和工坊回答文件。先填原问题，仅在本机预览。':[
+    '支援 OpenAI Responses 原始回應和工坊回答檔案。請先填原問題，僅在本機預覽。',
+    'Use a raw OpenAI Responses result or an answer file from the app. Enter the original question first. Preview stays local.',
+    'OpenAI Responses の元データとアプリの回答ファイルに対応します。元の質問を入力してから端末上で確認してください。',
+    'OpenAI Responses 원본 또는 앱 답변 파일을 사용하세요. 원래 질문을 먼저 입력하세요. 미리보기는 기기에서만 실행됩니다.',
+    'Usa un resultado de OpenAI Responses o un archivo de respuestas de la app. Escribe primero la pregunta original. Vista previa local.',
+    'Utilisez le résultat brut OpenAI Responses ou un fichier de réponses de l’application. Saisissez la question initiale. Aperçu local.',
+    'Originalausgabe von OpenAI Responses oder Antwortdatei der App verwenden. Zuerst die ursprüngliche Frage eingeben. Vorschau nur lokal.',
+    'Use uma resposta original da API OpenAI Responses ou um arquivo de respostas do app. Digite a pergunta original primeiro. Prévia local.'
+  ],
+  '材料已更改，请重新选择回答文件。':[
+    '資料已變更，請重新選取回答檔案。','The inputs changed. Select the answer file again.',
+    '入力内容が変わりました。回答ファイルを選び直してください。','입력값이 바뀌었습니다. 답변 파일을 다시 선택하세요.',
+    'Los datos han cambiado. Vuelve a elegir el archivo de respuestas.','Les données ont changé. Sélectionnez à nouveau le fichier de réponses.',
+    'Die Eingaben haben sich geändert. Antwortdatei erneut auswählen.','Os dados mudaram. Selecione novamente o arquivo de respostas.'
+  ],
+  '合并后超过 100 条回答，请按问题和日期分批。':[
+    '合併後超過 100 則回答，請依問題和日期分批。','The result would exceed 100 answers. Split the file by question and date.',
+    '合計が 100 件を超えます。質問と日付でファイルを分けてください。','합친 답변이 100개를 초과합니다. 질문과 날짜별로 나누세요.',
+    'Se superarían las 100 respuestas. Divide el archivo por pregunta y fecha.','Le total dépasserait 100 réponses. Séparez les fichiers par question et date.',
+    'Insgesamt wären es über 100 Antworten. Nach Frage und Datum aufteilen.','O total passaria de 100 respostas. Separe por pergunta e data.'
+  ],
+  '请先核对原问题，再选一份不超过 2 MB 的回答 JSON。':[
+    '請先核對原問題，再選一份不超過 2 MB 的回答 JSON。','Check the original question and select one answer JSON file up to 2 MB.',
+    '元の質問を確認し、2 MB 以下の回答 JSON を 1 件選択してください。','원래 질문을 확인하고 2 MB 이하의 답변 JSON 파일 하나를 선택하세요.',
+    'Comprueba la pregunta original y elige un archivo JSON de respuestas de hasta 2 MB.','Vérifiez la question initiale et choisissez un fichier JSON de réponses de 2 Mo maximum.',
+    'Ursprüngliche Frage prüfen und eine JSON-Antwortdatei bis 2 MB auswählen.','Confira a pergunta original e selecione um arquivo de respostas JSON de até 2 MB.'
+  ],
+  '请先回到个人材料，再导入真实回答。':[
+    '請先回到個人資料再匯入真實回答。','Return to your own inputs before importing real answers.',
+    '自分の資料に戻ってから実際の回答を読み込んでください。','실제 답변을 가져오기 전에 내 자료로 돌아가세요.',
+    'Vuelve a tus datos antes de importar respuestas reales.','Revenez à vos données avant d’importer des réponses réelles.',
+    'Vor dem Import echter Antworten zu den eigenen Daten zurückkehren.','Volte aos seus dados antes de importar respostas reais.'
+  ],
+  '待添加 {0} 条，已跳过 {1} 条重复回答。':[
+    '待新增 {0} 則，已略過 {1} 則重複回答。','Ready to add {0} · Duplicates skipped {1}',
+    '追加予定 {0} 件 · 重複のため除外 {1} 件','추가 예정 {0}개 · 중복 제외 {1}개',
+    'Por añadir {0} · Duplicados omitidos {1}','À ajouter {0} · Doublons ignorés {1}',
+    'Bereit zum Hinzufügen {0} · Übersprungene Duplikate {1}','A adicionar {0} · Duplicatas ignoradas {1}'
+  ],
+  '每组有效回答不足 10 条时，只看个例，请按原条件多日复测。':[
+    '每組有效回答不足 10 則時，僅供個案參考，請按原條件多日複測。',
+    'Treat groups with fewer than 10 valid answers as individual examples. Repeat on several days under the same conditions.',
+    '有効な回答が 10 件未満のグループは個別の例として扱い、同じ条件で数日にわたり再測定してください。',
+    '유효한 답변이 10개 미만인 그룹은 개별 사례로 보고 같은 조건에서 여러 날에 걸쳐 재측정하세요.',
+    'Con menos de 10 respuestas válidas por grupo, considera solo casos individuales. Repite en varios días en las mismas condiciones.',
+    'Avec moins de 10 réponses valides par groupe, examinez chaque cas. Refaites le test sur plusieurs jours dans les mêmes conditions.',
+    'Gruppen mit weniger als 10 gültigen Antworten zeigen Einzelfälle. An mehreren Tagen unter gleichen Bedingungen erneut messen.',
+    'Grupos com menos de 10 respostas válidas mostram casos individuais. Repita em vários dias nas mesmas condições.'
+  ],
+  '目标页引用率 {0} · 95% Wilson 参考区间 {1}–{2} · 回答可能相关':[
+    '目標頁引用率 {0} · 95% Wilson 參考區間 {1}–{2} · 回答可能相關',
+    'Target citation rate {0} · 95% Wilson interval {1}–{2} · Answers may be correlated',
+    '対象ページの引用率 {0} · Wilson 95% 参考区間 {1}–{2} · 回答は相互に関連する可能性があります',
+    '대상 페이지 인용률 {0} · 95% Wilson 참고 구간 {1}–{2} · 답변 간 상관관계가 있을 수 있음',
+    'Tasa de citas de la página {0} · Intervalo de Wilson al 95% {1}–{2} · Las respuestas pueden estar correlacionadas',
+    'Taux de citation de la page {0} · Intervalle de Wilson à 95 % {1}–{2} · Les réponses peuvent être corrélées',
+    'Zitierquote der Zielseite {0} · 95%-Wilson-Intervall {1}–{2} · Antworten können korrelieren',
+    'Taxa de citação da página {0} · Intervalo de Wilson de 95% {1}–{2} · As respostas podem estar correlacionadas'
+  ],
+  '对照来源 {0} · 未同时引用目标页 {1} 次 · 共同引用 {2} 次 · 回答序号 {3}':[
+    '對照來源 {0} · 未同時引用目標頁 {1} 次 · 共同引用 {2} 次 · 回答編號 {3}',
+    'Source {0} · Without the target {1} · Cited together {2} · Answer rows {3}',
+    '比較する出典 {0} · 対象ページの引用なし {1} 件 · 同時引用 {2} 件 · 回答番号 {3}',
+    '비교 출처 {0} · 대상 페이지 없이 인용 {1}회 · 함께 인용 {2}회 · 답변 번호 {3}',
+    'Fuente {0} · Sin la página objetivo {1} · Citas conjuntas {2} · Respuestas {3}',
+    'Source {0} · Sans la page cible {1} · Citées ensemble {2} · Réponses {3}',
+    'Quelle {0} · Ohne Zielseite {1} · Gemeinsam zitiert {2} · Antworten {3}',
+    'Fonte {0} · Sem a página de destino {1} · Citadas juntas {2} · Respostas {3}'
+  ],
+  '先核实来源是否为竞品，再核对它回答了哪些条件，以及目标页缺少哪些证据。':[
+    '先核實來源是否為競品，再核對它回答了哪些條件，以及目標頁缺少哪些證據。',
+    'Check whether the source is a competitor. Identify the criteria it covers and the evidence missing from your page.',
+    '競合かどうか確認し、その出典が触れた条件と対象ページに不足する根拠を調べてください。',
+    '경쟁사인지 확인한 후 해당 출처가 다룬 조건과 대상 페이지에 부족한 근거를 살펴보세요.',
+    'Comprueba si la fuente es un competidor. Identifica los criterios que cubre y las pruebas que faltan en tu página.',
+    'Vérifiez si la source est concurrente. Repérez les critères traités et les preuves qui manquent sur votre page.',
+    'Prüfen, ob die Quelle ein Wettbewerber ist. Welche Kriterien behandelt sie und welche Belege fehlen auf der Zielseite?',
+    'Confirme se a fonte é concorrente. Veja quais critérios ela aborda e quais evidências faltam na sua página.'
+  ],
+  '忽略链接片段和已知追踪参数，保留商品变体。事实标注需人工核查。':[
+    '忽略連結片段和已知追蹤參數，保留商品變體。事實標註需人工核查。',
+    'Fragments and known tracking parameters are ignored. Product variants are retained. Verify accuracy labels manually.',
+    'フラグメントと既知の追跡パラメータを除外し、商品バリエーションは保持します。正確性の判定は人が確認してください。',
+    '링크 조각과 알려진 추적 매개변수는 무시하고 상품 옵션은 유지합니다. 정확성 표시는 직접 확인하세요.',
+    'Se omiten fragmentos y parámetros de seguimiento conocidos. Se conservan variantes de producto. Verifica la exactitud manualmente.',
+    'Les fragments et paramètres de suivi connus sont ignorés. Les variantes de produit sont conservées. Vérifiez les annotations manuellement.',
+    'Fragmente und bekannte Tracking-Parameter werden ignoriert. Produktvarianten bleiben erhalten. Bewertungen manuell prüfen.',
+    'Fragmentos e parâmetros de rastreamento conhecidos são ignorados. As variantes de produtos são mantidas. Verifique as marcações manualmente.'
+  ],
+  '引用率 · 95% Wilson 参考区间':[
+    '引用率 · 95% Wilson 參考區間','Citation rate · 95% Wilson interval','引用率 · Wilson 95% 参考区間',
+    '인용률 · 95% Wilson 참고 구간','Tasa de citas · Intervalo de Wilson al 95%','Taux de citation · Intervalle de Wilson à 95 %',
+    'Zitierquote · 95%-Wilson-Intervall','Taxa de citação · Intervalo de Wilson de 95%'
+  ],
+  '引用站外来源但未引用目标页':[
+    '引用站外來源但未引用目標頁','External sources cited without the target','対象ページを引用せず外部の出典を引用',
+    '대상 페이지 없이 외부 출처 인용','Fuentes externas sin la página objetivo','Sources externes sans la page cible',
+    'Externe Quellen ohne Zielseite','Fontes externas sem a página de destino'
+  ],
   '本机材料测试只反映给定材料的使用情况，不能代表在线平台的引用。':[
     '本機資料測試僅反映指定資料的使用情形，不能代表線上平台的引用。',
     'Local tests measure use of the supplied material only. They cannot establish citations on online platforms.',

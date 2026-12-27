@@ -1,3 +1,4 @@
+import {outcomeDecision} from './outcome-guide.mjs'
 import {day,requireValid} from './input.mjs'
 import {publicAddress} from '../desk/history.mjs'
 
@@ -10,8 +11,10 @@ export function planWindows(changedAt){
   requireValid(changedAt>='0001-01-29'&&changedAt<='9999-12-02')
   return {before:[iso(pivot-28),iso(pivot-1)],after:[iso(pivot+1),iso(pivot+28)],reviewOn:iso(pivot+29)}
 }
-export function followUp({changedAt,sections}){
-  return {...planWindows(changedAt),tasks:sources.map(source=>({
+export function followUp({changedAt,sections,cutoffSource,orderRows}){
+  const calendar=planWindows(changedAt)
+  const decision=outcomeDecision({sections,cutoffSource,orderRows})
+  return {...calendar,...(decision?{decision}:{}),tasks:sources.map(source=>({
     source,state:sections[source].state,action:sections[source].next
   }))}
 }

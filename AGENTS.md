@@ -2,6 +2,12 @@
 
 # 星火工坊
 
+## v8 数据与决策
+
+v8.1 在本机运行 `node guild.mjs gsc --stdin --json --intake < report.zip`。此选项会输出包含查询原文的 `proposal.input`，仅传给本机同一任务。先查 `warnings` 和 `omitted`。无可用查询时退出 3。按 `proposal.workflow` 选择查询筛选或单页搜索。单页还需同页正文及固定问题。整站结果不可改标为单页。用 `node guild.mjs shop --stdin --json < daily.csv` 分别核算结账漏斗或任意点击销售额。增长复盘先读 `followUp.decision` 的 `flags`、`action` 和 `repeat`，历史分隔日不得作为上线证据。
+
+先读[四种数据源](docs/数据源.md)与[GEO 采集](docs/GEO采集.md)。默认使用仓库外的本地文件。只有获得明确授权才可执行联网或计费操作，不要提交真实问题、品牌和经营资料。查询结果先看 `possibleTruncation` 与 `pageMatch`。后者非 true 时不为单页选词改稿。多期比较保留缺日、样本数和各自的统计范围，不能把购买事件当作成交会话。复查导出可能包含原文。
+
 先区分「使用工作台检查材料」和「修改工作台源码」。分析任务以用户指定的站点、目标及材料为准，仓库内的书店和陶艺课内容是虚构示例，不能补齐用户缺失的数据。
 
 [每周跟踪](docs/每周跟踪.md)使用 `node guild.mjs track --stdin --json`。核对来源覆盖、会话分母和归因范围。缺失保持未知，重叠窗口不能相加。

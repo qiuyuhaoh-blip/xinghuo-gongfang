@@ -1,25 +1,4 @@
-import connection from './review/connection-i18n.mjs'
-import tracking from './review/tracking-i18n.mjs'
-import inspection from './review/inspection-i18n.mjs'
-import follow from './review/follow-i18n.mjs'
-import capture from './review/capture-i18n.mjs'
-import daily from './review/daily-i18n.mjs'
-import review from './review/i18n.mjs'
-import geoRounds from './review/geo-i18n.mjs'
-import orders from './review/orders-i18n.mjs'
-import desk from './desk/i18n.mjs'
-import plan from './plan/i18n.mjs'
-import imports from './imports/i18n.mjs'
-import business from './i18n-business.mjs'
-import productFacts from './i18n-product-facts.mjs'
-import journey from './i18n-journey.mjs'
-import diagnostics from './i18n-diagnostics.mjs'
-import queries from './i18n-queries.mjs'
-import citations from './i18n-citations.mjs'
-import outcomes from './i18n-outcomes.mjs'
-import shell from './i18n-shell.mjs'
-import workflow from './i18n-workflow.mjs'
-import table from './i18n-table.mjs'
+import {dictionary} from './translations.mjs'
 
 // The order after zh-CN also defines the columns of the local dictionaries.
 export const languages = Object.freeze({
@@ -28,7 +7,7 @@ export const languages = Object.freeze({
 })
 const codes = Object.keys(languages)
 const storageKey = 'xinghuo.language'
-const dictionary = Object.assign(Object.create(null), table, workflow, shell, queries, citations, outcomes, business, productFacts, journey, diagnostics, desk, plan, imports, review, geoRounds, orders, follow, capture, daily, inspection,tracking,connection)
+
 
 export function resolveLocale(preferences = []) {
   for (const preference of preferences) {

@@ -2,12 +2,12 @@
 
 # Track AI citations and conversion each week
 
-Open **Growth review**, expand the weekly tracking panel, run the demo and download the sample template. Replace all sample rows and settings, then set `sample` to `false`. Keep the file and supporting evidence in a private directory outside the project.
+Open **Growth review** and expand the weekly tracking panel. Start a 12-week plan with a completed week, fixed questions, target URLs and observation conditions. To continue, import an existing working file and choose **Update weekly records**. No JSON editing is required. Demo data keeps its sample label.
 
 1. Fix one site, buyer question set, engine, region, language and mode. Pick the same seven-day interval each week in the reporting time zone.
 2. Inspect the actual answer and full source list. Save the evidence locally with a unique ID. Use `null` for unavailable or incomplete sources. Use `[]` only after verifying that there were no citations. Record direct, query-free URLs. Never credit a redirect to a guessed destination.
 3. Obtain human sessions and completed checkout sessions for that week. Separately record attributed orders and net sales. Use the dedicated AI referral dimension where available. Leave unverifiable metrics as `null`.
-4. Append one entry to `rounds`, update `asOf`, then import the file (up to 2 MiB). Reimport after navigating or switching languages. Keep the input. The summary contains business figures and cannot be used to restore observations. The viewer runs locally without scheduling or contacting a provider.
+4. Choose the week. Distinguish a missing answer, an incomplete source list and verified absence of citations. Paste a linked answer or a source list, extract links and verify each one against the actual source panel. Confirm the week. To download a working copy with private URLs, evidence IDs and business figures, grant consent and select **Save editable JSON copy**. Check the download before leaving. Import that copy next time. The summary contains business figures and cannot restore the input. Keep both files in a private directory outside the project. The limit is 2 MiB. Week 4, 8 and 12 dates are reminders only. The app makes no provider calls and creates no scheduled task.
 
 | Field | Meaning |
 |---|---|

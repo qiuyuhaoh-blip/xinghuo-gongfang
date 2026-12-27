@@ -2,6 +2,8 @@
 
 # Troubleshooting and common questions
 
+**v8 navigation**　Open More tools for the AI table, saved tasks and library. On Windows with Node.js 22.15 or newer, extract the full source and double-click `start-windows.cmd`. The Mac and Windows launchers try ports 4330 through 4334 if unrelated software uses the default port. Save your work and stop an older edition first to avoid simultaneous access to the same store.
+
 [Project home](../../README.en.md) · [User guide](README.md) · [Quick start](quick-start.md) · [Agent guide](agents.md)
 
 ## Find the failing step
@@ -121,7 +123,7 @@ Open the original task in **Tasks (任务日志)** first. With the server runnin
 
 ### I refreshed the browser and my inputs are gone. Can I recover them?
 
-Search forms and full reports live in the current tab. Manually saved [baselines](compare.md) are summaries and cannot restore the original text. After a refresh, check your downloads for `*.input.json`. Choose the same workflow and click **Import input JSON** to restore that form. `*.result.json` and `*.md` preserve results but cannot reconstruct the form. You can find saved card drafts and past tasks under **Tasks (任务日志)**, including entries in **Archive (归档)**.
+Search forms and full reports clear on reload by default. If you opted in, return to the same workflow and select Restore draft. Tab session storage holds validated input, including source text. It excludes results, the separate data panel and invalid edits. The app discards drafts older than 12 hours on read. Uncheck the box or choose Delete draft to discard it. Closing the tab can lose the draft. Manually saved [baselines](compare.md) are summaries and cannot restore the original text. After a refresh, check your downloads for `*.input.json`. Choose the same workflow and click **Import input JSON** to restore that form. `*.result.json` and `*.md` preserve results but cannot reconstruct the form. You can find saved card drafts and past tasks under **Tasks (任务日志)**, including entries in **Archive (归档)**.
 
 Running from source uses `data/` by default. The Mac app bundle has its own [storage location](macos.md). Stop the corresponding server before backing up the entire data directory. Keep databases and exports containing real inputs out of public repositories.
 

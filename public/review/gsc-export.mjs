@@ -4,6 +4,7 @@ import {parseCSV} from '../lab.mjs'
 import {publicAddress} from '../desk/history.mjs'
 import {checkQuotes} from '../imports/table.mjs'
 import {clean,day,invalid,requireValid,target} from './input.mjs'
+import {queryAllowed} from './gsc-sources.mjs'
 
 const headers=new Map([
   ['Filter,Value','filters'],['过滤条件,值','filters'],['筛选条件,值','filters'],['过滤器,值','filters'],
@@ -31,9 +32,17 @@ const covered=ok=>{if(!ok)throw Error(incomplete)}
 
 // Never pass a localized date through Date.parse. The shared day() validator
 // checks real calendar dates after conversion to unambiguous ISO notation.
-function checkRange(value,min,max){
+function checkCalendar(series,first,last){
+  // A GSC export spans months. Never expand arbitrary centuries from input.
+  covered(first<=last&&last-first<3660)
+  const missingDates=[]
+  for(let n=first;n<=last;n++)if(!series.has(n))missingDates.push(iso(n))
+  if(missingDates.length)throw Object.assign(Error(incomplete),{code:'missing_dates',missingDates})
+}
+function checkRange(value,min,max,series){
   requireValid(value)
   if(relativeRange.test(value)){
+    checkCalendar(series,min,max)
     const count=/(\d+)\s*(?:days?|天)$/iu.exec(value)
     if(count)covered(Number(count[1])===max-min+1)
     return
@@ -47,7 +56,9 @@ function checkRange(value,min,max){
   }).replace(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/gu,(_,y,m,d)=>isoDate(y,m,d))
   const dates=/^(\d{4}-\d{2}-\d{2})\s*(?:-|–|—|至|到|~|～|to)\s*(\d{4}-\d{2}-\d{2})$/iu.exec(normalized)
   requireValid(dates)
-  covered(day(dates[1])===min&&day(dates[2])===max)
+  const first=day(dates[1]),last=day(dates[2])
+  covered(first<=min&&last>=max)
+  checkCalendar(series,first,last)
 }
 
 export function isExport(text){
@@ -67,7 +78,7 @@ function table(text){
   return {kind,rows}
 }
 
-function scope(rows,min,max){
+function scope(rows,min,max,series){
   const selected=new Map()
   for(const [name,input] of rows){
     const key=filters.get(name)
@@ -75,7 +86,7 @@ function scope(rows,min,max){
     selected.set(key,clean(input,key==='page'?2000:60))
   }
   requireValid(web.test(selected.get('search')))
-  checkRange(selected.get('date'),min,max)
+  checkRange(selected.get('date'),min,max,series)
   const url=selected.has('page')?target(selected.get('page')):null
   if(url)requireValid(displayable(selected.get('page'),new URL(url)))
   const market=selected.get('market')??'all'
@@ -108,6 +119,26 @@ function measures([,c,i,ctr,p]){
   requireValid((decimal.test(p)||!impressions&&empty(p))&&Number.isFinite(position)&&
     (impressions?position>0:position===0))
   return {clicks,impressions,position}
+}
+
+// The optional Queries table has already been identified by its complete
+// header. Its rows are never added to the chart or attributed to a listed URL.
+export function exportQueries(text){
+  const body=text.replace(/\r\n?/g,'\n')
+  checkQuotes(body,',')
+  const [, ...records]=parseCSV(body,',')
+  const rows=[],seen=new Set()
+  for(const cells of records){
+    requireValid(cells.length===5)
+    const values=measures(cells),query=cells[0]
+    requireValid(!seen.has(query))
+    seen.add(query)
+    if(!queryAllowed(query)||!values.impressions||
+      /^(?:(?:grand )?total|summary|合计|总计|汇总|總計|總和|共计|全部|合計|総計|전체|합계|총계|gesamt|gesamtsumme|insgesamt|total général|total general|total geral)(?:$|[:：])/iu.test(query))continue
+    requireValid(values.position>=1&&values.position<=Number.MAX_SAFE_INTEGER)
+    rows.push({query,...values})
+  }
+  return {rows,queryCount:records.length,omitted:records.length-rows.length}
 }
 
 const iso=n=>new Date(n*86400000).toISOString().slice(0,10)
@@ -145,8 +176,7 @@ function parseExport(texts){
     min=Math.min(min,n)
     max=Math.max(max,n)
   }
-  covered(series.size===max-min+1)
-  const dimensions=scope(tables.get('filters'),min,max)
+  const dimensions=scope(tables.get('filters'),min,max,series)
   const totals=summarize(series,min,max,dimensions)
   const pages=tables.get('pages')
   // Whole-property chart counts need not equal the sum of listed URLs.
@@ -166,7 +196,10 @@ function parseExport(texts){
 
 function checked(fn){
   try{return fn()}
-  catch(error){throw Error(error?.message===incomplete?incomplete:invalid)}
+  catch(error){
+    if(error?.code==='missing_dates')throw error
+    throw Error(error?.message===incomplete?incomplete:invalid)
+  }
 }
 
 export function fromExport(texts,options){
@@ -214,6 +247,7 @@ export function summarizeExport(texts){
     // Without a property identifier, unrelated hosts cannot be joined safely.
     requireValid(hosts.size<=1)
     listed.sort((a,b)=>b.impressions-a.impressions||b.clicks-a.clicks)
-    return {kind:totals.url?'page':'site',...totals,days:series.size,listedPages:pages.length,pages:listed.slice(0,10)}
+    return {kind:totals.url?'page':'site',...totals,days:series.size,listedPages:pages.length,
+      ...(pages.length>=1000?{warnings:['pages_export_limit']}:{}),pages:listed.slice(0,10)}
   })
 }

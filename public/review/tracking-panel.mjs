@@ -1,7 +1,8 @@
-// Local viewer only. The selected file is never sent to a provider or cached.
+// Local viewer and editor. The selected file is never sent to a provider or cached.
 import {esc as e} from '../grimoire.mjs'
 import {locale,t} from '../i18n.mjs'
 import {readTracking,demoTracking} from './tracking.mjs'
+import {mountWeekEditor} from './week-editor.mjs'
 
 const x=(key,...args)=>e(t(key,...args))
 const button=(name,key,cls='minor')=>
@@ -98,6 +99,7 @@ export function mountTracking(host,{download}){
       </div>
       <div class="rvSaved" data-track="error" role="alert" hidden><b data-phase="due"></b></div>
       <div role="status" aria-atomic="true" data-track="status" hidden></div>
+      <div data-track="editor"></div>
       <div class="capBody" data-track="result" hidden></div>
       <div class="row" data-track="tools" hidden>
         ${button('export','导出汇总 JSON')}${button('clear','清空本次跟踪','link')}
@@ -109,9 +111,14 @@ export function mountTracking(host,{download}){
   const listeners=new AbortController()
   const on=(name,fn)=>find(name).addEventListener(name==='file'?'change':'click',fn,{signal:listeners.signal})
   let current=null,revision=0
-  function show(text){
+  const editor=mountWeekEditor(find('editor'),{download,onChange(text){revision++;show(text,true)}})
+  function show(text,fromEditor=false){
     const data=readTracking(text)
     const content=reportHTML(data)
+    if(!fromEditor){
+      if(!editor.canDiscard())return
+      editor.load(text)
+    }
     result.innerHTML=content
     current=data
     result.hidden=tools.hidden=false
@@ -147,11 +154,12 @@ export function mountTracking(host,{download}){
   })
   function reset(){
     revision++
+    editor.load()
     current=null
     file.value=error.firstElementChild.textContent=status.textContent=''
     result.replaceChildren()
     error.hidden=status.hidden=tools.hidden=result.hidden=true
   }
-  on('clear',()=>{reset();find('choose').focus()})
-  return {destroy(){listeners.abort();reset();host.replaceChildren()}}
+  on('clear',()=>{if(editor.canDiscard()){reset();find('choose').focus()}})
+  return {canDiscard:editor.canDiscard,destroy(){listeners.abort();reset();editor.destroy();host.replaceChildren()}}
 }

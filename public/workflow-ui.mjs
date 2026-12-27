@@ -1,3 +1,5 @@
+import {mountZip,zipIntake,resetZip} from './desk/zip-intake.mjs'
+import {prepareZipDraft} from './desk/zip-merge.mjs'
 import {workflows,runWorkflow} from './workflow.mjs'
 import {localizedSample,localReport,localHandoff,workflowError} from './workflow-report.mjs'
 import {locale,t} from './i18n.mjs'
@@ -16,7 +18,9 @@ import {createDesk,confirmTarget,rememberTarget,showReport} from './desk/control
 import {targetPanel,shelfPanel,actionPanel} from './desk/dashboard.mjs'
 import {pendingCount} from './review/follow-panel.mjs'
 import {openReview,reviewVisible,mountReview} from './review/ui.mjs'
-import {mountWorld} from './world.mjs'
+import {draftPanel,clearSaved,mountDraft} from './desk/draft-panel.mjs'
+import {sourcePanel,mountSources} from './desk/source-panel.mjs'
+import {geoDrop,mountGeoDrop} from './review/geo-drop.mjs'
 
 // Keep primary evidence separate from UI translations, including during a language switch.
 const drafts=new Map()
@@ -142,7 +146,7 @@ function opportunityPanel(r){
     ${q.queue.length>3?`<details><summary>${x('查询机会')} · 4–${q.queue.length}</summary>
       <ol>${q.queue.slice(3).map((v,i)=>row(v,i+3)).join('')}</ol></details>`:''}
     ${q.eligible>q.queue.length?`<small>${x('只显示前 {0} 条。可返回编辑指定其他查询。',q.queue.length)}</small>`:''}
-    ${q.band&&['review','map_page'].includes(r.next.action)&&r.next.instruction!==t(bands[q.band][1])?`<p>${x(bands[q.band][1])}</p>`:''}
+    ${q.pageMatch===true&&q.band&&['review','map_page'].includes(r.next.action)&&r.next.instruction!==t(bands[q.band][1])?`<p>${x(bands[q.band][1])}</p>`:''}
   </section>`
 }
 
@@ -152,9 +156,11 @@ function inputPanel(ctx,desk){
   return `<section class="wfPaper" aria-label="${x('输入材料')}">
     <div class="row spread"><h2>${x(demo?'编辑模拟材料':'准备材料')}</h2>
       <div class="row wfInputTools">${button('restore','导入输入 JSON','link',icon('folder',15))}${button('guide','AI 操作指南','link',icon('book',15))}</div></div>
-    <p id="wfError" role="alert"></p>
+    <div id="wfErrorSlot"><p id="wfError" role="alert"></p></div>
     ${online?targetPanel(field('url')):field('url')}
+    ${!demo&&['search','seo','queries'].includes(id)?zipIntake():''}
     ${!demo&&id!=='queries'?shelfPanel(desk.shelf()):''}
+    ${!demo?draftPanel():''}
     <div id="wfImporter"></div>
     <div class="deskInputType">${online?`<b>${x('离线分析')}</b>`:''}<div class="wfReadiness" id="wfReady">${progress()}</div></div>
     ${field('question')}${field('page')}
@@ -167,11 +173,12 @@ function inputPanel(ctx,desk){
     ${diagnosticEditors(def,state())}
     ${def.inputs.observations?`<details class="wfMore" id="wfObs" ${input.observations?.length?'open':''}><summary>${x('记录 AI 回答')} <small>${x('选填 · {0} 条',input.observations?.length||0)}</small></summary>
       <p class="sub">${x('每次只记录上方同一个问题。缺少来源记录时保持未测，未见引用与未核对分开统计。')}</p>
+      ${!demo?geoDrop():''}
       <div id="wfRows">${(input.observations||[]).map(observation).join('')}</div>
       ${button('add','添加回答','minor',icon('plus',15))}</details>`:''}
     <div class="row spread wfBottom">${button('run','运行本地检查','gold compact',icon('play',16))}
       <div class="row">${button('saveInput','导出输入 JSON','link')}${button('reset','清空本次材料','link')}</div></div>
-    <small>${x('材料只在当前标签页暂存，刷新即清空。请勿输入密钥或个人信息。')}</small>
+    ${demo?'':'<small>'+x('对比导出可能包含原文片段。')+'</small>'}
    </section>`
 }
 const languageFlag=()=>locale()==='zh-CN'?'':' --lang '+locale()
@@ -189,6 +196,7 @@ node guild.mjs flow ${id} --stdin --json${languageFlag()} &lt; ${id}.input.json<
 function track(){
   const {display:result}=state(),steps=result?.steps||workflows[id].steps
   return `<aside class="wfRail">
+    ${!demo&&!result?sourcePanel():''}
     <div class="row spread"><h2>${x(result?'检查进度':'执行步骤')}</h2><small>${x('{0} 步 · 本机运行',steps.length)}</small></div>
     <ol>${steps.map((s,i)=>`<li class="wfStep ${s.state?'wf-'+s.state:''}"><span class="wfArt" aria-hidden="true">${art(s.skillId,'seo')}</span>
       <div><div class="row spread"><h3><span>0${i+1}</span> ${result?e(s.title):x(s.title)}</h3>${s.state?`<small>${x(status[s.state])}</small>`:''}</div>
@@ -221,7 +229,7 @@ function comparisonPanel(){
         <thead><tr><th>${x('检查项')}</th><th>${x('上次')}</th><th>${x('本次')}</th></tr></thead>
         <tbody>${rows.map(row=>`<tr class="${row.changed?'different':''}"><th scope="row">${e(row.name)}</th><td>${e(row.a)}</td><td>${e(row.b)}</td></tr>`).join('')}</tbody></table>`:''}
     </section>`).join('')}
-    <small>${x(limits)}</small>
+    <small>${x(limits)} ${x('对比导出可能包含原文片段。')}</small>
     <div class="row">${button('compare','换一份对比文件')}${button('exportDiff','导出对比 JSON','link')}</div>
   </section>`
 }
@@ -261,27 +269,29 @@ function outputPanel(ctx){
 
 export function mountWorkflow(root,ctx){
   root.innerHTML=`<section class="wfMasthead">
-    <canvas id="wfSky" aria-hidden="true"></canvas>
+    <div class="v8Mark">SEO &nbsp; / &nbsp; GEO &nbsp; + &nbsp; COMMERCE &nbsp; · &nbsp; V8.1</div>
     <div class="wfHeading"><h1>${x('搜索流程')}</h1>
       <p id="wfGoal"></p><div id="wfQuick"></div></div>
   </section><div id="wfContent"></div>`
-  const world=mountWorld($('wfSky'))
-  world.setMotion(ctx.motion)
+  let sessionDraft,geoImport
   const host=$('wfContent')
   let importVersion=0,review
   const desk=createDesk(host,ctx,{paint,state,workflow:()=>id,download})
   function paint(){
+    sessionDraft?.destroy();sessionDraft=null
+    geoImport?.destroy();geoImport=null
     desk.clear()
     importVersion++
     review?.destroy()
-    root.querySelector('.wfHeading h1').textContent=t(reviewVisible()?'增长复盘':'搜索流程')
+    root.querySelector('.wfHeading h1').textContent=t(reviewVisible()?'增长复盘':demo?'搜索流程':state().result?'按证据排优先级':'商家工作台')
+    if(state().result)resetZip()
     if(reviewVisible()){
       $('wfQuick').innerHTML=''
       $('wfGoal').textContent=t('复盘订单、搜索点击和 AI 引用。')
       review=mountReview(host,ctx,{download,close:paint})
       return
     }
-    $('wfGoal').textContent=t(goals[id])
+    $('wfGoal').textContent=t(!demo&&id==='search'&&!ctx.offline&&!state().result?'先检查一个页面，再根据证据决定改什么。':goals[id])
     const savedDemo=drafts.get(id+'-example')
     const demoAction=savedDemo?.edited&&!savedDemo.result?'编辑模拟材料':'运行书店示例'
     $('wfQuick').innerHTML=button('example',demo?'回到我的材料':demoAction,'gold compact',demo?'':icon('play',15))+button('growth','增长复盘','rvLink')
@@ -294,11 +304,47 @@ export function mountWorkflow(root,ctx){
     <input type="file" id="wfRestore" aria-label="${x('导入输入 JSON')}" accept=".json,application/json" hidden>
     <div class="wfLayout">${state().result?outputPanel(ctx):inputPanel(ctx,desk)}${track()}</div>`
     desk.mount()
+    if(!demo&&!state().result){
+      const s=state()
+      sessionDraft=mountDraft(host,id,s,input=>{
+        drafts.set(id,{input,language:locale(),edited:true})
+        paint()
+        host.querySelector('[data-field]')?.focus()
+      })
+      mountZip(host,{getInput:()=>({input:s.input,editors:s.editors}),notify:ctx.notify,apply:proposal=>{
+        if(s!==state()||demo||reviewVisible()||!host.isConnected)return false
+        if(id==='seo'&&proposal.workflow==='search')proposal={...proposal,workflow:'seo'}
+        const {workflow}=proposal
+        const {next,confirm,reuse}=prepareZipDraft(drafts.get(workflow),proposal,locale())
+        const message=reuse?'更换查询表将清除旧选词和商业筛选，继续吗？':'切换会替换目标流程已有的草稿和报告，是否继续？'
+        if(confirm&&!window.confirm(t(message)))return false
+        // Preserve drafts from the other workflow and the current site's
+        // exact target. No automatic fetch on ZIP import.
+        drafts.set(workflow,next)
+        id=workflow
+        paint()
+        if($('deskLimit'))$('deskLimit').value='1'
+        const focus=workflow==='queries'?host.querySelector('[data-flow=run]'):$('wf-url')
+        focus?.focus()
+        return true
+      }})
+      mountSources(host,{download,notify:ctx.notify})
+      if(host.querySelector('[data-geo-drop]'))geoImport=mountGeoDrop(host,{getInput:()=>s.input,notify:ctx.notify,apply:patch=>{
+        if(s!==state()||!confirmTarget(s))return false
+        Object.assign(s.input,patch)
+        s.edited=true
+        s.proposed=false
+        rememberTarget(s)
+        paint()
+        return true
+      }})
+    }
   }
   function invalidate(row){
     importVersion++
     state().edited=true
     state().input.observations=row
+    sessionDraft?.saveNow()
     rememberTarget(state())
     $('wfRows').innerHTML=row.map(observation).join('')
     $('wfObs').querySelector('summary small').textContent=t('选填 · {0} 条',row.length)
@@ -339,7 +385,10 @@ export function mountWorkflow(root,ctx){
       el.removeAttribute('aria-invalid')
     }
     if(el.dataset.ob)readObservation(el)
-    if($('wfError'))$('wfError').textContent=''
+    if($('wfError')){
+      $('wfError').textContent=''
+      if($('wfError').parentElement!==$('wfErrorSlot'))$('wfErrorSlot').append($('wfError'))
+    }
   }
   async function restore(el,file){
     const token=++importVersion,workflow=id
@@ -416,6 +465,7 @@ export function mountWorkflow(root,ctx){
     ctx.dismiss?.()
     const s=state(),r=s.display
     if(action==='growth'){
+      resetZip()
       openReview(demo?{}:s.input)
       paint()
       return
@@ -451,7 +501,10 @@ export function mountWorkflow(root,ctx){
       const input=structuredClone(Object.fromEntries(Object.entries(s.input).filter(([k])=>Object.hasOwn(def.inputs,k))))
       if(sample)input.sample=true
       const q=r.facts.queries
-      if(!input.keyword&&q?.focus&&q.band!=='duplicate'&&q.pageMatch!==false&&q.focus.query.length<=450)input.keyword=q.focus.query
+      // A query-only selection can travel with its source table for verification.
+      // Never carry a rejected page assignment into another page workflow.
+      if(q&&id!=='queries'&&q.pageMatch!==true)delete input.keyword
+      else if(!input.keyword&&q?.focus&&q.band!=='duplicate'&&q.focus.query.length<=450)input.keyword=q.focus.query
       drafts.set(key,{input,result:null,language:locale(),edited:true})
       id=target
       demo=sample
@@ -463,12 +516,14 @@ export function mountWorkflow(root,ctx){
       return
     }
     if(action.startsWith('tab-')){
+      resetZip()
       id=action.slice(4)
       if(demo&&!state().result&&!state().edited)state().result=runWorkflow(id,state().input)
       paint();host.querySelector('[aria-pressed=true]').focus({preventScroll:true})
       return
     }
     if(action==='example'){
+      resetZip()
       demo=!demo
       if(demo){
         const example=state()
@@ -484,6 +539,8 @@ export function mountWorkflow(root,ctx){
     if(action==='exportDiff')return download(id+'.comparison.json',JSON.stringify(s.comparison,null,2),'application/json')
     if(action==='reset'){
       if(!window.confirm(t('清空当前流程的材料和报告？已导出的文件不受影响。')))return
+      if(!demo&&!clearSaved(id))ctx.notify(t('本次未保存，请核对输入或导出文件。'))
+      resetZip()
       drafts.delete(id+(demo?'-example':''))
       demo=false
       paint()
@@ -517,11 +574,15 @@ export function mountWorkflow(root,ctx){
       const report=runWorkflow(id,s.input)
       if(report.status==='waiting'){
         const key=report.next.fields[0]
-        $('wfError').textContent=localReport(report,s.input).next.instruction
-        $('wf-'+key)?.setAttribute('aria-invalid','true')
-        $('wf-'+key)?.focus()
+        const field=$('wf-'+key),error=$('wfError')
+        if(field)field.before(error)
+        error.textContent=localReport(report,s.input).next.instruction
+        field?.setAttribute('aria-invalid','true')
+        field?.focus({preventScroll:true})
+        error.scrollIntoView({block:'center'})
         return
       }
+      resetZip()
       showReport(s,report)
       paint()
       desk.focus()
@@ -583,5 +644,5 @@ export function mountWorkflow(root,ctx){
     })
   }
   paint()
-  return {setMotion:value=>world.setMotion(value),destroy(){review?.destroy();desk.clear();world.destroy()}}
+  return {setMotion(){},canDiscard:()=>review?.canDiscard()!==false,destroy(){sessionDraft?.destroy();geoImport?.destroy();review?.destroy();desk.clear()}}
 }

@@ -7,9 +7,23 @@ export const lastCutoff=summary=>new Date((day(summary.end)-28)*86400000).toISOS
 
 // The raw tables live only as long as the current preview. Callers can
 // serialize the aggregate or a validated review input, never the archive.
-export async function openGSCArchive(bytes,options){
-  const tables=await readGSCArchive(bytes,options)
+async function readSummary(bytes,options){
+  let queryLimit=false
+  const tables=await readGSCArchive(bytes,{...options,onQueryLimit:()=>{queryLimit=true}})
   const summary=summarizeExport(tables)
+  if(queryLimit)summary.warnings=[...(summary.warnings||[]),'queries_export_limit']
+  return {tables,summary}
+}
+
+// Unlike growth review, home intake never retains the three raw CSV tables.
+export async function readSearchIntake(bytes,{inflateRaw}={}){
+  let queries={rows:[],queryCount:0,omitted:0}
+  const {summary}=await readSummary(bytes,{inflateRaw,onQueries:result=>{queries=result}})
+  return {summary,...queries}
+}
+
+export async function openGSCArchive(bytes,options){
+  const {tables,summary}=await readSummary(bytes,options)
   const {url,days}=summary
   function compare({url:requested,changedAt,recent=false}){
     requireValid(url&&days>=57&&(requested===undefined||target(requested)===url))

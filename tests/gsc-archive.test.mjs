@@ -167,3 +167,15 @@ test('an inferred historical cutoff remains marked across JSON, evidence merging
   assert.doesNotThrow(()=>savePlan(storage,runReview(own)))
   assert.throws(()=>decodeInput(JSON.stringify({...auto,cutoffSource:'other'})))
 })
+
+test('ZIP query limits count CSV records, not quoted newlines, and expose no query text',async()=>{
+  const {openGSCArchive}=await import('../public/review/gsc-import.mjs')
+  const rows=Array.from({length:1000},(_,i)=>'"synthetic\nphrase '+i+'",1,10,10%,4')
+  for(const n of [999,1000]){
+    const queries=['Queries.csv',['Top queries,'+columns,...rows.slice(0,n)].join('\r\n')]
+    const {summary}=await openGSCArchive(zip([...required,queries],0))
+    assert.deepEqual(summary.warnings,n===1000?['queries_export_limit']:undefined)
+    assert.doesNotMatch(JSON.stringify(summary),/synthetic|phrase/)
+    assert.equal(summary.clicks,57)
+  }
+})

@@ -52,7 +52,7 @@ test('a wrong page or repeated query suspends copy suggestions and prevents attr
   assert.equal(compared.sections.queries.reason,'target')
   assert.equal(compared.sections.page.state,'compared')
   assert.equal(runWorkflow('seo',{...input,scope:'',gsc:input.gsc+'\npottery,0,600,3'}).next.action,'check_export')
-  const low=runWorkflow('seo',{url,page,gsc:header+'trial,0,3,4'})
+  const low=runWorkflow('seo',{url,page,scope:'2026-01-01..2026-01-28 | US | mobile | /classes/weekend',gsc:header+'trial,0,3,4'})
   assert.equal(low.next.action,'observe')
   assert.deepEqual(low.facts.page.changes,[])
   assert.doesNotMatch(handoff(low).goal,/依据报告列一处/)

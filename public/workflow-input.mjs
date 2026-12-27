@@ -1,6 +1,7 @@
+import {pastedQueries} from './imports/index.mjs'
 import {panels,validatePanel} from './diagnostics.mjs'
 import {outcomeLimits} from './outcomes.mjs'
-import {workflows,sampleInput} from './workflow.mjs'
+import {workflows,isSampleInput} from './workflow.mjs'
 
 export const inputByteLimit=8_000_000
 const invalid='请检查输入 JSON 的字段、类型或长度。'
@@ -11,7 +12,6 @@ const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
 const hasText=(v,limit=450)=>typeof v==='string'&&v.length<=limit&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(v)
 const responseFields=new Set(['engine','date','region','mode','answer','citations','correct','id','question'])
 const lengths={...outcomeLimits,url:2000,page:1_000_000,gsc:1_000_000,brand:120,engine:100,region:80,mode:80,id:80,answer:16_000,date:10}
-const example=sampleInput('search')
 
 function validAddress(value){
   if(!hasText(value,2000)||!/^https?:\/\/\S+$/i.test(value.trim()))return false
@@ -85,10 +85,10 @@ export function parseWorkflowInput(id,text,filename=''){
   }
   requireValue(Object.keys(panels).some(k=>Object.hasOwn(data,k))||Object.values(data).some(v=>typeof v==='string'&&v.trim()||Array.isArray(v)&&v.some(row=>Object.keys(row).length)))
   uniqueKeys(text)
-  for(const key of Object.keys(panels))validatePanel(key,data)
-  const sample=data.sample===true||data.url?.trim()===example.url||data.page===example.page||data.gsc===example.gsc||
-    [data.page,data.gsc,data.scope].some(value=>/模拟/.test(value?.slice(0,500)))
-  return {input:data,sample}
+  const embedded=pastedQueries(data.gsc,data.scope,data.url)
+  const measured=embedded?{...data,scope:embedded.scope}:data
+  for(const key of Object.keys(panels))validatePanel(key,measured)
+  return {input:data,sample:isSampleInput(data,embedded)}
 }
 
 export async function readWorkflowInput(id,file){

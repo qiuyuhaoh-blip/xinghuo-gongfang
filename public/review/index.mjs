@@ -1,4 +1,5 @@
 import {t} from '../i18n.mjs'
+import {outcomeLines} from './outcome-guide.mjs'
 import {followUp} from './follow-up.mjs'
 import {reviewOrders,orderExample} from './orders.mjs'
 import {reviewGeo,geoExample} from './geo.mjs'
@@ -29,22 +30,26 @@ export function runReview(payload){
   const notes=[]
   if(input.cutoffSource==='historical')notes.push(t('历史分隔日并不代表实际改动。'))
   if(input.search?.length&&input.orders?.length)notes.push(t('搜索点击与订单各自按报表范围计算，不能直接相除。'))
+  const follow=followUp({changedAt,sections,cutoffSource:input.cutoffSource,orderRows:input.orders})
   const observed=Object.values(sections).some(v=>v.state!=='waiting')
   return {...(input.cutoffSource?{cutoffSource:input.cutoffSource}:{}),schemaVersion:1,kind:'review',status:observed?'review':'waiting',usesModel:false,
     sample:!!input.sample||url===demoReviewURL,url,changedAt,studied,sections,
-    focus,notes,next:sections[focus].next,followUp:followUp({changedAt,sections})}
+    focus,notes,next:follow.decision?.next||sections[focus].next,followUp:follow}
 }
 const demoReviewURL=url
 
 export function reviewText(result){
-  const lines=[t('增长复盘')+(result.sample?' · '+t('模拟数据'):''),result.url,result.changedAt,result.next,...result.notes,
+  const advice=outcomeLines(result)
+  const lines=[t('增长复盘')+(result.sample?' · '+t('模拟数据'):''),result.url,result.changedAt,
+    ...new Set([...(advice.length?advice:[result.next]),...result.notes])]
+  if(!result.followUp.decision?.repeat)lines.push(
     t('28 天取数参考')+' · '+result.followUp.before.join(' – ')+' → '+result.followUp.after.join(' – '),
-    t('建议复查日')+' · '+result.followUp.reviewOn]
+    t('建议复查日')+' · '+result.followUp.reviewOn)
   for(const [id,section] of Object.entries(result.sections)){
     lines.push('',t(sectionNames[id])+' · '+section.headline,section.explanation,
       ...section.metrics.map(m=>m.label+'  '+m.before+' → '+m.after+'  ('+m.delta+')'),
       ...section.warnings)
-    if(id!==result.focus)lines.push(section.next)
+    if(id!==result.focus&&!lines.includes(section.next))lines.push(section.next)
   }
   return lines.join('\n')
 }

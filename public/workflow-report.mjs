@@ -25,7 +25,6 @@ export function localizedSample(id){
 </main></body></html>`
   if(data.gsc){
     data.gsc=['Top queries,Clicks,Impressions,Position',t('夜读阅读灯怎么摆')+',0,240,6.2',t('书页反光')+',6,150,5.1',t('灯座尺寸')+',,42,'].join('\n')
-    data.scope=t('模拟 · 2026-01-01 至 01-28 · 手机 · 已过滤目标页')
   }
   if(data.observations){
     data.question=t('夜读时，如何检查书页反光？')
@@ -64,6 +63,8 @@ export function workflowDirectory(){
       check:['partial','errors','coverage','actions','pages[].source.proposedQuestion']},
       import:{required:['workflow','--stdin'],formats:['CSV','TSV'],network:false,output:'patch'}},
     inputRules:{headerNoindex:{type:'boolean'},...rules,defaultType:'string',maxLength:{...outcomeLimits,url:2000,page:1000000,gsc:1000000,brand:120},
+      scope:{format:'YYYY-MM-DD..YYYY-MM-DD | market | device | /path or https://example.org/path',
+        singlePageRequires:'facts.queries.pageMatch === true',screenOnly:'queries',possibleTruncationRows:1000},
       sample:{type:'boolean',fictional:true},outcomeFields:{allOrNone:Object.keys(outcomeLimits),unit:'sessions'},
       minImpressions:{default:'50',min:1},maxCtr:{default:'1',unit:'percent',min:0,max:100},
       observations:{type:'array',maxItems:100,citations:{omitted:'unknown',emptyArray:'confirmed_none'},correct:{type:['boolean','null']}}},
@@ -147,7 +148,6 @@ function render(report,input){
         lines.push('- '+[md(context.join(' · ')),item('引用目标页',g.cited+'/'+g.valid),
           item('品牌提及',g.mentioned==null?t('未测'):g.mentioned+'/'+g.valid),item('正确',g.correct),item('有误',g.incorrect),item('未核实',g.unverified)].join(' · '))
       }
-      lines.push(t('引用按完整网址比对，仅忽略片段。正确性取自输入标注，未独立验证。'))
     }
     lines.push(item('复核',s.check))
   }

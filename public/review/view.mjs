@@ -1,6 +1,7 @@
 import {esc as e} from '../grimoire.mjs'
 import {t} from '../i18n.mjs'
 import {sectionNames} from './index.mjs'
+import {outcomeHTML} from './outcome-guide.mjs'
 import {calendarHTML} from './follow-panel.mjs'
 import {dailyTemplate} from './daily-orders.mjs'
 import {columns} from './input.mjs'
@@ -91,7 +92,7 @@ export function reviewResult(r,preview,undo){
       ${undo?btn('undo','撤销导入','link'):''}
       ${preview?btn('cancel','取消导入','link'):''}</div>
     <small>${e(r.url)} · ${x('分隔日期')} ${e(r.changedAt)}</small>
-    <div class="rvAdvice"><span>${x('可比项目')}　${r.studied} / 3</span><p>${e(r.next)}</p></div>
+    ${r.followUp.decision?outcomeHTML(r):`<div class="rvAdvice"><span>${x('可比项目')}　${r.studied} / 3</span><p>${e(r.next)}</p></div>`}
     ${!preview&&!r.sample&&r.cutoffSource!=='historical'?calendarHTML(r.changedAt)+'<div id="rv-plans"></div>':''}
     ${r.notes.map(note=>`<small>${e(note)}</small>`).join('')}
     <div>${entries.map(([key,s])=>reportSection(key,s,r.focus===key)).join('')}</div>

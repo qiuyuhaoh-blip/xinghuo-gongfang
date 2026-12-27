@@ -1,10 +1,11 @@
 // Shared import boundary. Never mutate the current workflow. The caller may
 // apply the returned patch only after the user has reviewed the scope.
-import {queryRows} from '../lab.mjs'
+import {queryRows,parseCSV} from '../lab.mjs'
+import {matchesPage,queryPeriod} from '../evidence-scope.mjs'
 import {evaluateJourney} from '../journey.mjs'
 import {validateProductFacts} from '../product-facts.mjs'
 import {readTable,check,checkCell,boolean,messages} from './table.mjs'
-import {dimensions} from './mapping.mjs'
+import {dimensions,matchColumns} from './mapping.mjs'
 
 export {detectTable,byteLimit} from './table.mjs'
 export {templates,samples} from './mapping.mjs'
@@ -46,17 +47,74 @@ function scopeFields(options,kind){
   }
   return {values,axis}
 }
+const siteOnly=value=>/^(?:all|site|whole site|全站)$/iu.test(value)
+const metadata=['start','end','market','device','path']
+
+// The free-text input also accepts native exports with up to eight preamble
+// lines. When a table carries scope or sample columns, use the same strict
+// parser as file import. A manually typed scope cannot override these columns.
+function structuredTable(text){
+  if(!text)return null
+  const body=text.replace(/^\uFEFF/u,'').replace(/\r\n?/g,'\n')
+  const lines=body.split('\n',9)
+  for(const [index,line] of lines.entries()){
+    if(line.length>8000)continue
+    for(const delimiter of [',','\t',';']){
+      if(!line.includes(delimiter))continue
+      let headers
+      try{headers=parseCSV(line,delimiter)[0]}catch{continue}
+      const match=headers&&matchColumns(headers)
+      if(match?.kind!=='gsc')continue
+      if(!match.columns.some(k=>k==='sample'||metadata.includes(k)))return null
+      return readTable(body.slice(lines.slice(0,index).join('\n').length+(index?1:0)))
+    }
+  }
+  return null
+}
+
+export function pastedQueries(text,scope,url){
+  const table=structuredTable(text)
+  if(!table)return null
+  const {sample,columns,records}=table
+  const supplied=queryPeriod(scope)?scopeFields({scope},'gsc').values:{}
+  const values={...supplied}
+  for(const key of metadata){
+    if(!columns.includes(key))continue
+    const cells=new Set(records.map(row=>row[key]))
+    check(cells.size===1,key==='path'?'page':'scope')
+    const [cell]=cells
+    if(key==='path'&&siteOnly(cell)){
+      values.path='all'
+      continue
+    }
+    if(key==='path'&&!cell)return {sample,scope:''}
+    if(!cell)continue
+    if(supplied[key]&&cell!==supplied[key]){
+      if(key!=='path'||!matchesPage(scope,url)||!matchesPage(scope.replace(/[^|]+$/u,()=>cell),url))
+        return {sample,scope:''}
+    }
+    values[key]=cell
+  }
+  const {start,end,market,device,path}=values
+  const effective=metadata.every(key=>values[key])?[start+'..'+end,market,device,path].join(' | '):''
+  check(effective.length<=450,'scope')
+  return {sample,scope:effective}
+}
+
 function scoped(table,options,workflow){
   const {kind,hasPage,records}=table
   const {values,axis}=scopeFields(options,kind)
-  const single=workflow!=='queries'||hasPage||options.pageFiltered===true
+  // A known property total cannot be relabelled by checking “page filtered”.
+  const site=kind==='gsc'&&hasPage&&records.some(row=>siteOnly(row.path))
+  if(site)check(workflow==='queries'&&options.pageFiltered!==true&&records.every(row=>siteOnly(row.path)),'page')
+  const single=workflow!=='queries'||hasPage&&!site||options.pageFiltered===true
   const url=single?address(options.url):null
   if(kind==='gsc'&&single&&!hasPage)check(options.pageFiltered===true,'filtered')
   if(values.path){
     if(single)check(address(values.path,url)===url,'page')
-    else check(/^(?:all|site|whole site|全站)$/iu.test(values.path),'page')
+    else check(siteOnly(values.path),'page')
   }
-  const selected=hasPage?records.filter(row=>address(row.path,url)===url):records
+  const selected=hasPage&&!site?records.filter(row=>address(row.path,url)===url):records
   check(selected.length,'page')
   for(const k of ['start','end',axis,'device']){
     const cells=new Set(selected.map(row=>row[k]).filter(Boolean))
@@ -72,7 +130,10 @@ function scoped(table,options,workflow){
     check(v&&v.length<=120&&!v.includes('|')&&!empty.test(v),'scope')
     checkCell(v)
   }
-  const path=single?new URL(url).pathname+new URL(url).search:'all'
+  // Preserve an explicit origin from a page report even after the user
+  // edits the target URL. A relative path remains relative by design.
+  const absolute=kind==='gsc'&&(selected.some(row=>row.path?.includes('://'))||values.path?.includes('://'))
+  const path=!single?'all':absolute?url:new URL(url).pathname+new URL(url).search
   const scope=[start+'..'+end,values[axis],device,path].join(' | ')
   check(scope.length<=(kind==='gsc'?450:2400),'scope')
   return {selected,scope}
@@ -84,12 +145,15 @@ const total=(rows,key)=>{
   return value
 }
 function search(table,selected,scope){
-  const cols=['query','clicks','impressions','position'].filter(key=>table.columns.includes(key))
+  // Retain explicit provenance in the editable table as well as the scope
+  // field. Editing one control must not reassign a site export to a page.
+  const cols=['query','clicks','impressions','position',...metadata,'sample'].filter(key=>table.columns.includes(key))
+  const validated=scopeFields({scope},'gsc').values
   // Keep localized numeric headers. The canonical CSV format lets queryRows
   // retain the export's original grouping and decimal conventions.
   const cells=values=>values.map(v=>'"'+v.replaceAll('"','""')+'"').join(',')
   const gsc=[cells(cols.map(k=>table.headers[table.columns.indexOf(k)])),
-    ...selected.map(row=>cells(cols.map(k=>row[k])))].join('\n')
+    ...selected.map(row=>cells(cols.map(k=>validated[k]??row[k])))].join('\n')
   check(gsc.length<=1_000_000,'size')
   let rows
   const warnings=[]

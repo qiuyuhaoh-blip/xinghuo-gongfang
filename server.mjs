@@ -1,3 +1,4 @@
+import {buildUI,writeRepresentation} from './ui-assets.mjs'
 import { createServer } from 'node:http'
 import { randomBytes,randomUUID } from 'node:crypto'
 import { readFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs'
@@ -22,6 +23,7 @@ import {inspectPage} from './connectors/inspect.mjs'
 import {fetchSearch,searchReady} from './connectors/search-console.mjs'
 import {createAuditHandler} from './site/endpoint.mjs'
 const assets=new Set(JSON.parse(readFileSync(join(root,'runtime.json'),'utf8')).browser)
+const ui=buildUI(join(root,'public'),assets)
 const edition=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version
 const asText=(v,max=500)=>{
  if(v==null)return ''
@@ -184,15 +186,28 @@ export function makeApp({dir=join(root,'data'),model=codexText,audit,sync,inspec
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
   const host='127.0.0.1:'+server.address().port
+  // Only a bare navigation may use the localhost alias. Never forward
+  // session headers, parameters, API requests or a client-controlled Host.
+  if(req.method==='GET'&&req.url==='/'&&req.headers.host==='localhost:'+server.address().port&&
+     !req.headers.origin&&req.headers['sec-fetch-site']!=='cross-site'){
+    res.writeHead(302,{location:'http://'+host+'/'});res.end();return
+  }
   if(req.headers.host!==host||req.headers.origin&&req.headers.origin!=='http://'+host||req.headers['sec-fetch-site']==='cross-site'&&req.url!=='/')return send(403,{error:'仅支持本机访问。'})
   try{
    const url=new URL(req.url,'http://'+host),path=url.pathname
-   if(req.method==='GET'&&path==='/')return send(200,readFileSync(join(root,'public/index.html'),'utf8').replace('SESSION_KEY',key),'text/html; charset=utf-8')
-   if(req.method==='GET'&&assets.has(path.slice(1)))return send(200,readFileSync(join(root,'public',path.slice(1))),path.endsWith('.css')?'text/css; charset=utf-8':path.endsWith('.svg')?'image/svg+xml':'text/javascript; charset=utf-8')
+   if(req.method==='GET'&&path==='/')return send(200,ui.index.replace('SESSION_KEY',key),'text/html; charset=utf-8')
+   if(req.method==='GET'){
+    const asset=ui.get(path.slice(1))
+    if(asset)return writeRepresentation(req,res,send,asset)
+   }
    if(req.method==='GET'&&path==='/health')return send(200,{name:'xinghuo-gongfang',version:4,edition})
    if(req.headers['x-guild']!==key)return send(403,{error:'会话已更新，请重新加载工作台。'})
    if(req.method==='GET'){
-    if(path==='/api/boot'){refs=buildLibrary();return send(200,{googleConnect:canConnect,searchReady:!!sync||searchReady(currentSearch()),inspectionReady:!!inspect||searchReady(currentSearch()),catalog:catalog.map(({source,...s})=>s),caps:model===codexText?capabilities():{...capabilities(),codex:true},library:refs.index,jobs:summary(),cue})}
+    if(path==='/api/boot'){
+     refs=buildLibrary()
+     const payload={googleConnect:canConnect,searchReady:!!sync||searchReady(currentSearch()),inspectionReady:!!inspect||searchReady(currentSearch()),catalog:catalog.map(({source,...s})=>s),caps:model===codexText?capabilities():{...capabilities(),codex:true},library:refs.index,jobs:summary(),cue}
+     return writeRepresentation(req,res,send,{body:Buffer.from(JSON.stringify(payload)),type:'application/json'})
+    }
     if(path==='/api/cue')return send(200,cue)
     if(path==='/api/jobs')return send(200,summary())
     if(path==='/api/job')return send(200,details(url.searchParams.get('id')))

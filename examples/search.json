@@ -5,7 +5,7 @@
   "sample": true,
   "page": "<!doctype html>\n<html lang=\"zh\"><head>\n<title>阅读灯使用指南 | 松林书屋</title>\n<link rel=\"canonical\" href=\"https://bookshop.example/guides/reading-lamp\">\n</head><body><main>\n<h1>夜读时如何摆放阅读灯</h1>\n<p>将书放在日常阅读的位置，转动灯头，观察书页上是否出现亮斑。若有亮斑，试着把灯移到侧面，再从平时坐的位置复查。</p>\n<img src=\"/lamp.jpg\">\n<a href=\"/guides/desk\">测量桌面空间</a>\n</main></body></html>",
   "gsc": "查询,点击次数,展示次数,平均排名\n夜读阅读灯怎么摆,0,240,6.2\n书页反光,6,150,5.1\n灯座尺寸,,42,",
-  "scope": "模拟 · 2026-01-01 至 01-28 · 手机 · 已过滤目标页",
+  "scope": "2026-01-01..2026-01-28 | demo | mobile | /guides/reading-lamp",
   "observations": [
     {
       "id": "a",

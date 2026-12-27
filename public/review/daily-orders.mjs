@@ -1,6 +1,7 @@
 // One aggregate row per calendar day. No row-level orders, no inference from
 // checkout events, no combining different traffic or attribution scopes.
 import {t} from '../i18n.mjs'
+import {publicAddress} from '../desk/history.mjs'
 import {parseCSV} from '../lab.mjs'
 import {checkQuotes} from '../imports/table.mjs'
 import {clean,day,target} from './input.mjs'
@@ -79,7 +80,9 @@ function dimension(key,value){
   try{
     if(key==='url'){
       if(/%(?:25)*(?:23|3f|40)|(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/iu.test(value))bad(key)
-      return target(value)
+      const url=target(value)
+      if(!publicAddress(url))bad(key)
+      return url
     }
     clean(value,120)
     if(/[<>|\u2028\u2029]/u.test(value.normalize('NFKC')))bad(key)
@@ -116,6 +119,47 @@ function metrics(row){
   if(convertingSessions!=null&&(convertingSessions>orders||sessions!=null&&convertingSessions>sessions))
     bad('convertingSessions',terms.counts)
   return values
+}
+
+// Never infer an actual launch date. A blank form uses the latest complete
+// 28-day pair only as a historical comparison. The full parser below still
+// checks every row and rejects gaps, duplicates and mismatched dimensions.
+export function dailyOrderContext(text,original={}){
+  if(original.url&&original.changedAt)return original
+  const {fields,rows}=readTable(text)
+  const dateColumn=fields.indexOf('date'),urlColumn=fields.indexOf('url')
+  let first=Infinity,last=-Infinity
+  let url=original.url?dimension('url',original.url):null
+  rows.forEach((values,index)=>atRecord('orders',index,()=>{
+    if(values.length!==fields.length)fail(t(problem))
+    const next=dimension('url',values[urlColumn])
+    if(url&&url!==next)fail(t('各天的「{0}」必须一致。',t(labels.url)))
+    url=next
+    const n=date(values[dateColumn])
+    first=Math.min(first,n)
+    last=Math.max(last,n)
+  }))
+  if(!url)bad('url',terms.target)
+  if(original.changedAt)return {...original,url}
+  if(last-first<56)fail(t('日表不足以自动分期。请补齐前后各 28 天的记录，或填写实际分隔日。'))
+  return {...original,url,changedAt:iso(last-28),cutoffSource:'historical'}
+}
+
+// Weekly aggregates exist only for the exact validated in-memory pair.
+// They cannot be supplied through arbitrary input JSON or revive daily rows.
+const summaries=new WeakMap()
+export function dailySummary(rows){
+  const summary=summaries.get(rows)
+  if(!summary||rows.length!==2||rows.some((r,i)=>
+    Object.entries(summary.windows[i]).some(([key,value])=>r[key]!==value)))return null
+  return structuredClone(summary.stats)
+}
+function orderStats(series,start){
+  const days=Array.from({length:28},(_,i)=>series.get(start+i).orders)
+  const weeks=Array.from({length:4},(_,i)=>days.slice(i*7,i*7+7).reduce((a,b)=>a+b,0))
+  const peak=Math.max(...days),orders=weeks.reduce((a,b)=>a+b,0)
+  return {weeks,activeDays:days.filter(n=>n>0).length,peak,
+    peakDate:peak?iso(start+days.indexOf(peak)):null,peakShare:orders?peak/orders:null}
 }
 
 function windowTotal(series,start,scope){
@@ -156,5 +200,12 @@ export function dailyOrders(text,{url,changedAt}={}){
     }
     series.set(n,metrics(row))
   }))
-  return {kind:'orders',rows:[windowTotal(series,cutoff-28,scope),windowTotal(series,cutoff+1,scope)]}
+  const result=[windowTotal(series,cutoff-28,scope),windowTotal(series,cutoff+1,scope)]
+  const before=orderStats(series,cutoff-28),after=orderStats(series,cutoff+1)
+  const changes=after.weeks.map((count,index)=>count-before.weeks[index])
+  const higher=changes.filter(n=>n>0).length,lower=changes.filter(n=>n<0).length
+  summaries.set(result,{windows:result.map(row=>({...row})),
+    stats:{before,after,higher,lower,mixed:higher>0&&lower>0,
+      concentrated:[before,after].some(w=>w.peakShare>=0.5)}})
+  return {kind:'orders',rows:result}
 }

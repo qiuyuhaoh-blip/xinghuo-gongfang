@@ -509,7 +509,7 @@ function contentReader(){
 }
 
 export function readPage(source) {
-  const page={titles:[],desc:[],canonical:[],robots:[],types:new Set(),parsed:0,invalid:0,noType:0,links:[],images:[],meta:new Set(),body:'',base:''};
+  const page={alternates:[],titles:[],desc:[],canonical:[],robots:[],types:new Set(),parsed:0,invalid:0,noType:0,links:[],images:[],meta:new Set(),body:'',base:''};
   source=source.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*$/gm,'\n');
   const isHTML=/<(?:!doctype|html|body|head|p|h[1-6]|a|div|article|main|section|title|link|meta|img|script|ul|li|span|table|figure|nav|footer|header|dialog|button|aside|select|textarea|label|svg)\b/i.test(source);
   page.format=isHTML?'HTML':/^#{1,6} |^---\s*$|\]\(/m.test(source)?'Markdown':'纯文本';
@@ -561,6 +561,8 @@ export function readPage(source) {
       }
       if(tag==='base'&&!page.base)page.base=a.href||'';
       if(tag==='img')page.images.push({alt:a.alt,src:a.src||a.srcset||a['data-src']||''});
+      if(tag==='link'&&lower(a.rel).split(/\s+/).includes('alternate')&&a.hreflang!==undefined)
+        page.alternates.push({lang:lower(a.hreflang),href:a.href||''});
       if(tag==='link'&&lower(a.rel).split(/\s+/).includes('canonical'))page.canonical.push(a.href||'');
       if(tag==='meta'){
         const key=lower(a.name||a.property);
@@ -721,6 +723,61 @@ function articleReport(page,warnings,opts) {
   return result('文章结构与事实快检',[['正文段落',paragraphs.length],['中日韩字',fmt(counts.chars)],['其他词',fmt(counts.words)],['H2',h2.length],['待核线索',findings.length]],content,warnings,opts);
 }
 
+function specialist(page,warnings,opts){
+  const {images,parsed,invalid,types,robots,canonical,alternates,hasHead}=page;
+  const limited='仅核对当前源码，不代表在线状态或平台审核结果。';
+  const report=(heading,metrics,actions)=>result(heading,metrics,['## 下一步',list(actions)],warnings.concat(limited),opts);
+  if(page.format!=='HTML')throw Error('请提供此专项所需的 HTML 源码。');
+  if(!hasHead)warnings.push('仅提供了片段。未出现的字段需要核对完整源码。');
+  switch(opts.skillId){
+    case 'seo-hreflang':{
+      const seen=new Set(),invalidTags=[],repeated=new Set();
+      let self=false;
+      for(const {lang,href} of alternates){
+        if(seen.has(lang))repeated.add(lang);
+        seen.add(lang);
+        try{
+          const u=new URL(href);
+          if(!/^https?:$/.test(u.protocol)||u.username||u.password||!lang)throw Error();
+          if(lang!=='x-default')Intl.getCanonicalLocales(lang);
+          u.hash='';
+          if(opts.url&&u.href===new URL(opts.url).href)self=true;
+        }catch{invalidTags.push(lang||'—')}
+      }
+      return report('多语言标签专项检查',[['语言链接',alternates.length],['同语言多条',repeated.size],['格式待查',invalidTags.length],['自引用',opts.url?(self?'有':'未见'):'未测']],
+        [!alternates.length?'未见语言链接。仅在存在其他语言或区域版本时配置。':'逐个打开对应语言版本，核对自引用、语言和双向回链。',
+         ...(repeated.size?['同一语言存在多条链接，先排除目标冲突。']:[]),...(invalidTags.length?['核对语言代码及绝对网址，检查是否遗漏 https。']:[])]);
+    }
+    case 'seo-images':{
+      const missing=images.filter(i=>i.alt===undefined).length,blank=images.filter(i=>i.alt==='').length;
+      return report('图片可访问性专项检查',[['图片',images.length],['缺少 alt',missing],['空 alt',blank],['未见图片来源',images.filter(i=>!i.src).length]],
+        [missing?'按图片顺序核对缺失项 '+images.flatMap((im,i)=>im.alt===undefined?[i+1]:[]).slice(0,20).join('、')+'。为有信息量的商品图写明区别。':'对照图片检查描述是否准确。',
+         '装饰图片允许空 alt。另行检查实际画面、文件大小与移动端加载。']);
+    }
+    case 'seo-schema':
+    case 'seo-ecommerce':{
+      const commerce=opts.skillId==='seo-ecommerce';
+      const product=[...types].some(s=>/(^|\/)(Product|ProductGroup)$/.test(s));
+      const tasks=[...(invalid?['先修复无法解析的 JSON-LD，重新检查源码。']:[]),
+        ...(parsed?['核对实体类型与正文，使用富媒体结果测试复核适用字段。']:['未见可解析的 JSON-LD，核实客户端渲染及其他标记格式。'])];
+      if(commerce)tasks.push(product?'逐个款式核对价格、货币、库存及所选变体。':'先确认是否为商品详情页，再核对 Product 标记。');
+      return report(commerce?'商品实体专项检查':'结构化数据专项检查',
+        [['可解析 JSON-LD',parsed],['解析失败',invalid],['未识别类型',page.noType],['类型',Array.from(types).slice(0,12).map(t=>quote(t,50)).join('、')||'—'],
+         ...(commerce?[['商品实体',product?'有':'未见'],['正文链接',page.mainLinks?.length??'未测']]:[])],tasks);
+    }
+    case 'seo-technical':{
+      const blocked=robots.some(v=>/(^|[\s,])(noindex|none)(?=$|[\s,])/i.test(v));
+      let state=canonical.length?'待核对':'未见';
+      if(canonical.length===1&&canonical[0]&&opts.url){
+        try{const u=new URL(opts.url);u.hash='';state=resolveCanonical(page,u.href)===u.href?'指向当前页':'指向其他页'}catch{state='格式待查'}
+      }
+      return report('抓取与索引专项检查',[['限制收录指令',blocked?'有':'未见'],['规范链接',canonical.length],['目标',state],['页面标题',page.titles.length]],
+        [blocked?'先核实排除收录是否符合预期，再决定是否改动。':'检查 HTTP 状态、响应头与搜索平台的收录报告。',
+         canonical.length!==1?'检查完整页头，避免多条规范链接互相冲突。':'核实规范目标最终落地地址和站内链接一致。']);
+    }
+  }
+}
+
 export function analyze(group,text,options={}) {
   if(!['seo','blog','ads'].includes(group))throw Error('请选择 SEO、文章或广告。');
   if(typeof text!=='string'||!text.trim())throw Error('请先粘贴待检查的内容，或载入模拟示例。');
@@ -731,7 +788,7 @@ export function analyze(group,text,options={}) {
   const opts={};
   for(const k of ['title','keyword','goal','url','skillId'])opts[k]=String(options?.[k]??'').trim();
   const warnings=[];
-  if(/模拟/.test(source.slice(0,500)))warnings.push('内容标有“模拟”，结果仅供演示，请换成实际材料后再判断。');
+  if(options?.sample===true||Object.values(samples).some(value=>value.trim()===source))warnings.push('内容标有“模拟”，结果仅供演示，请换成实际材料后再判断。');
   const csv=detect(source,group);
   if(group==='ads'){
     if(!csv)throw Error('请提供带表头的广告 CSV 或 TSV，例如 Campaign、Amount spent、Impressions、Clicks、Purchases、Purchase conversion value。');
@@ -740,6 +797,7 @@ export function analyze(group,text,options={}) {
   if(csv&&group==='seo')return searchReport(csv,warnings,opts);
   if(csv)throw Error('这里需要一篇文章的正文。请在 SEO 或广告快检中分析表格。');
   const page=readPage(source);
+  if(group==='seo'&&['seo-technical','seo-images','seo-ecommerce','seo-schema','seo-hreflang'].includes(opts.skillId))return specialist(page,warnings,opts);
   return group==='blog'?articleReport(page,warnings,opts):pageReport(page,warnings,opts);
 }
 

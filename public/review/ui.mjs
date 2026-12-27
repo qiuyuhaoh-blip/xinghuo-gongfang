@@ -14,14 +14,14 @@ import {syncMessage} from './messages.mjs'
 
 // Keep deferred imports separate until the operator accepts the comparison.
 // Navigation and language changes may remount this view. Neither saves data.
-let previous=null
+let previous=null,incoming=null
 let active=false,personal={},preview=null,example=false,report=false,form={}
 export const reviewVisible=()=>active
 export function openReview(seed={}){
   active=true
-  if(!Object.keys(personal).length){
-    for(const key of ['url','question','brand'])if(seed[key])personal[key]=seed[key]
-  }
+  const fresh=Object.fromEntries(['url','question','brand'].filter(k=>seed[k]).map(k=>[k,seed[k]]))
+  if(!Object.keys(personal).length)personal=fresh
+  incoming=Object.keys(fresh).some(k=>fresh[k]!==personal[k])?fresh:null
 }
 export function mountReview(host,ctx,{close,download}){
   let pending=null,current=null,capture,inspection,tracking,zip,google
@@ -40,7 +40,9 @@ export function mountReview(host,ctx,{close,download}){
     google?.destroy()
     zip=google=tracking=inspection=capture=null
   }
+  const canDiscard=()=>tracking?.canDiscard?.()!==false
   function load(entry){
+    if(!canDiscard())return
     const hasDraft=Object.values(personal).some(value=>Array.isArray(value)?value.length:!!value)
     if(hasDraft&&!window.confirm(t('将替换当前编辑区的材料。继续吗？')))return
     storage.archive=null
@@ -62,6 +64,7 @@ export function mountReview(host,ctx,{close,download}){
       preview:changed=>{
         const proposed={...personal,...changed}
         runReview(proposed)
+        if(!canDiscard())return
         preview=proposed
         draw(true)
       }})
@@ -87,6 +90,23 @@ export function mountReview(host,ctx,{close,download}){
     const data=example||preview||personal
     current=example||preview||report?runReview(data):null
     host.innerHTML=reviewFrame(current?reviewResult(current,!!preview,!!previous&&!preview&&!example):reviewForm(personal,ctx,form),example)
+    if(incoming&&!preview&&!example){
+      const box=document.createElement('div')
+      box.className='rvTargetNotice'
+      box.setAttribute('role','status')
+      const message=document.createElement('strong')
+      message.textContent=t('保留了上次的复盘。本次搜索目标不同。')+' '+(incoming.url||incoming.question||'')
+      box.append(message)
+      for(const [action,label] of [['switch','用新目标重新开始'],['keep','继续上次复盘']]){
+        const button=document.createElement('button')
+        button.type='button'
+        button.className='minor'
+        button.dataset.rv=action
+        button.textContent=t(label)
+        box.append(button)
+      }
+      find('content').prepend(box)
+    }
     mountTools()
     const root=host.firstElementChild
     root.onclick=event=>{
@@ -123,7 +143,7 @@ export function mountReview(host,ctx,{close,download}){
     if(form.market?.trim())query.market=form.market.trim()
     const {rows,windows}=await ctx.sync(query,signal)
     if(rows.length!==2||windows.some(w=>w.state!=='observed')){
-      const detail=windows.map(w=>w.start+' – '+w.end+' · '+w.coveredDays+'/28 '+t('天')).join(' / ')
+      const detail=windows.map(w=>w.start+' – '+w.end+' · '+w.coveredDays+'/28 '+t('天')+(w.missingDates?.length?' · '+w.missingDates.join(', '):w.reason==='no_rows'?' · '+t('未返回数据，不能视为零'):'')).join(' / ')
       throw Object.assign(Error(),{detail:t('数据不完整，原有搜索数据已保留。')+' '+detail})
     }
     return mergeSources(personal,[{kind:'search',rows}])
@@ -139,6 +159,7 @@ export function mountReview(host,ctx,{close,download}){
       const proposed=await (files?readFiles(files,personal):sync(task.signal))
       if(task!==pending)return
       runReview(proposed)
+      if(!canDiscard())return
       preview=proposed
       draw(true)
     }catch(error){
@@ -154,7 +175,26 @@ export function mountReview(host,ctx,{close,download}){
     }
   }
   function handle(key){
-    if(key==='abort'){stop();draw();find('note').textContent=t('已取消。');return}
+    if((['back','demo','run','reset'].includes(key)||key.startsWith('remove-'))&&!canDiscard())return
+    if(key==='abort'){
+      stop()
+      find('content').inert=false
+      find('busy').hidden=true
+      const connection=host.querySelector('[data-rv="sync"]')?.closest('details')
+      if(connection){connection.open=false;connection.querySelector('summary').focus()}
+      find('note').textContent=t('已取消。')
+      return
+    }
+    if(key==='keep'){incoming=null;host.querySelector('.rvTargetNotice')?.remove();return}
+    if(key==='switch'&&incoming&&!pending){
+      if(!canDiscard()||!window.confirm(t('将替换当前编辑区的材料。继续吗？')))return
+      storage.archive=null
+      personal=incoming
+      form={}
+      previous=incoming=preview=null
+      report=example=false
+      return draw(true)
+    }
     if(key==='back'){
       stop();active=example=false;preview=null;close()
       host.parentElement.querySelector('[data-flow=growth]')?.focus()
@@ -187,11 +227,11 @@ export function mountReview(host,ctx,{close,download}){
     if(key==='cancel')preview=null
     if(key==='undo'&&previous){personal=previous;previous=null;report=false}
     if(key==='edit'){report=example=false;previous=null}
-    if(key==='reset'){storage.archive=null;personal={};form={};previous=null}
+    if(key==='reset'){incoming=null;storage.archive=null;personal={};form={};previous=null}
     if(key.startsWith('remove-'))delete personal[key.slice(7)]
     draw(true)
     if(key==='reset')ctx.notify(t('当前材料已清空，复查清单未变。'))
   }
   draw()
-  return {destroy(){stop();clearTools()}}
+  return {canDiscard,destroy(){stop();clearTools()}}
 }

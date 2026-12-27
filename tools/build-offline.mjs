@@ -72,6 +72,7 @@ function render() {
   current = mountWorkflow(app, {offline:true, motion:false, hasModel:false, notify, dismiss})
 }
 language.addEventListener('change', event => {
+  if (current?.canDiscard?.()===false) {event.target.value=locale();return}
   if (setLocale(event.target.value)) {
     render()
     document.getElementById('uiLanguage').focus()

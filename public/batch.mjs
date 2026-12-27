@@ -5,6 +5,8 @@ import { languages,locale,t } from './i18n.mjs'
 import { workflows,runWorkflow } from './workflow.mjs'
 import { parseWorkflowInput,uniqueKeys } from './workflow-input.mjs'
 import { localizedSample,localReport } from './workflow-report.mjs'
+import { rowLimit } from './evidence-scope.mjs'
+import { smallSampleNote } from './citation-evidence.mjs'
 import { bands } from './opportunities.mjs'
 
 export const batchByteLimit=16_000_000
@@ -66,6 +68,7 @@ function samples(){
   geo.observations[0].citations=[geo.url]
   geo.observations[0].correct=false
   seo.url+='/desk'
+  seo.scope=seo.scope.replace(path,new URL(seo.url).pathname)
   seo.page=seo.page.replaceAll(search.url,seo.url).replace('</head>','<meta name="robots" content="noindex"></head>')
   return [
     {id:'lamp',workflow:'search',input:search},
@@ -96,7 +99,7 @@ function citationSummary(c){
     rows.get(group).push(row.row)
   }
   const groups=c.groups.map(g=>({rows:rows.get(key(g)),valid:g.valid,cited:g.cited,mentioned:g.mentioned,
-    correct:g.correct,incorrect:g.incorrect,unverified:g.unverified}))
+    correct:g.correct,incorrect:g.incorrect,unverified:g.unverified,smallSample:g.smallSample,interval:g.interval}))
   const {incorrect,unverified,mentionedOnly,unknown}=c.reviewRows
   return {status:c.status,valid:c.valid,incomplete:c.incomplete,groups,reviewRows:{incorrect,unverified,mentionedOnly,unknown}}
 }
@@ -113,7 +116,7 @@ function taskSummary(id,report){
   const priority=gate?'P0':c?.reviewRows.incorrect.length||conflict?'P1':
     status==='waiting'||['verify_product','hold_query','check_export','sample_answers','check_sources','verify_answer','verify_sources','map_page'].includes(next.action)?'P2':'P3'
   const f=q?.focus
-  const queries=q?{rows:q.rows,skipped:q.skipped,band:q.band,pageMatch:q.pageMatch,
+  const queries=q?{rows:q.rows,skipped:q.skipped,band:q.band,pageMatch:q.pageMatch,possibleTruncation:q.possibleTruncation,
     focus:f?{clicks:f.clicks,impressions:f.impressions,position:f.position,ctr:f.ctr}:null}:null
   const outcomes=o?{sessions:o.sessions,convertingSessions:o.convertingSessions,rate:o.rate}:null
   const diagnostics={}
@@ -158,11 +161,13 @@ function metrics(item){
   if(item.commercial)out.push(t('商业机会筛选')+' · '+item.commercial)
   if(item.productFacts?.reviewRows.length)out.push(t('商品事实核对')+' #'+item.productFacts.reviewRows.join(', #'))
   if(item.journey)out.push(t('落地后的购买路径')+' · '+item.journey.diagnosis)
-  if(q?.band&&item.priority==='P3')out.push(t(bands[q.band][0]))
-  if(q?.focus)out.push(t('{0} 点击 / {1} 展示',q.focus.clicks,q.focus.impressions))
+  if(q?.possibleTruncation)out.push(t(rowLimit))
+  if(q?.band&&q.pageMatch===true&&item.priority==='P3')out.push(t(bands[q.band][0]))
+  if(q?.focus&&(q.pageMatch===true||item.workflow==='queries'))out.push(t('{0} 点击 / {1} 展示',q.focus.clicks,q.focus.impressions))
   if(c){
     const byGroup=c.groups.map(g=>g.cited+'/'+g.valid+' [#'+g.rows.join(', #')+']')
     out.push(t('引用目标页')+' '+(byGroup.join(' · ')||'—'))
+    if(c.groups.some(g=>g.smallSample))out.push(t(smallSampleNote))
     for(const [key,label] of Object.entries(reviewLabels)){
       const rows=c.reviewRows[key]
       if(rows.length)out.push(t(label)+' #'+rows.join(', #'))

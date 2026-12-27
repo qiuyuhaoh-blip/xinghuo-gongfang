@@ -10,7 +10,7 @@ Query　where to put a reading lamp at night
 
 Fixed question　How can I check for glare on the page when reading at night?
 
-Data scope　Sample · 2026-01-01 to 2026-01-28 · Mobile · Filtered to the target URL
+Data scope　2026-01-01..2026-01-28 &#124; demo &#124; mobile &#124; /guides/reading-lamp
 
 ## Priority
 
@@ -27,7 +27,11 @@ Confirm which page appears for this query, then check its title and snippet agai
 Counts are per answer. An answer can cite more than one type of source.
 
 - Example engine · 2026-01-29 · US · Search — Target page cited 1/2 · Other pages on this host 0/2 · External sources 1/2 · No citations confirmed 0/2
-- Source domains · other.example × 1
+- Target citation rate 50.0% · 95% Wilson interval 9.5%–90.5% · Answers may be correlated
+- Treat groups with fewer than 10 valid answers as individual examples. Repeat on several days under the same conditions.
+- Source other.example · Without the target 1 · Cited together 0 · Answer rows 2
+- Check whether the source is a competitor. Identify the criteria it covers and the evidence missing from your page.
+- Fragments and known tracking parameters are ignored. Product variants are retained. Verify accuracy labels manually.
 - Accuracy unchecked · Answer number 2
 
 ## 1 · Query screening
@@ -83,8 +87,6 @@ Brand term　Pinewood Books · Unbranded question
 
 - Example engine · 2026-01-29 · US · Search · Target page cited　1/2 · Brand mentions　1/2 · Correct　1 · Incorrect　0 · Unverified　1
 
-Citation checks ignore only URL fragments. Accuracy labels come from the input and have not been independently verified.
-
 Verify　Reopen each answer and its sources. Check whether the citation supports the claim.
 
 ## 5 · Follow-up plan
@@ -102,12 +104,12 @@ Verify　Save the original and draft. Once approved and live, review under the s
 
 ## Priority actions
 
-### P2 · Match the query to a page · About 10–20 min
+### P2 · Review the search snippet · About 10–20 min
 
 - https://bookshop.example/guides/reading-lamp
 - Evidence · where to put a reading lamp at night · 0 clicks / 240 impressions · Average position 6.2
-- Identify the landing page for this query. Get its HTML and run seo.
-- How to verify · Record query, dates, market and device. Apply an exact URL filter to verify the page.
+- Confirm which page appears for this query, then check its title and snippet against the search results.
+- How to verify · Check trends on day 14. On day 28, compare impressions, clicks and site activity for the same query and page over equal periods.
 - Rollback · Review only. Keep the original records.
 
 ### P2 · Citation check · About 10–20 min

@@ -2,6 +2,10 @@
 
 # Xinghuo Gongfang (星火工坊) user guide
 
+[v8 data sources and trends](../数据源.en.md) · [Collect and verify AI citations](../GEO-collection.md)
+
+The main navigation keeps the search workflow and method library in reach. More tools opens the camp, AI table, tasks and library. Dedicated checks cover page content, crawling and indexing signals, structured data, images, language links and product entities. Cards marked “Guide · General check” share a basic analysis. Follow the guide for the full task. Review external dependencies before use.
+
 [Project home](../../README.en.md) · [Interface preview](../images/workflow-en.png) · [English sample report](../../examples/search-report.en.md) · [Troubleshooting](troubleshooting.md)
 
 [Growth review](growth-review.md) · [Daily orders](daily-orders.md) · [Check indexing](inspection.md) · [Record answers](record-citations.md) · [Connect search data](search-connection.md) · [Local sampling](local-sample.md)

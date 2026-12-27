@@ -1,6 +1,36 @@
 // Offline observations only. A source link, a name in prose and an operator's
 // accuracy label are independent facts. Only checked source panels count.
+// Preserve unknown parameters, including their order, duplicates and original
+// escaping. Re-serializing URLSearchParams can change a signed URL or a variant.
+const tracking=/^(?:utm_[a-z0-9_]+|gclid|dclid|gclsrc|gbraid|wbraid|fbclid|msclkid|srsltid|ttclid|twclid|yclid|mc_cid|mc_eid|igshid|_ga|_gl)$/i
+export function normalizeCitationURL(value){
+  try{
+    if(typeof value!=='string'||!/^https?:\/\/[^/]/iu.test(value)||/[\s\\\p{Cc}\p{Cf}]/u.test(value))throw Error()
+    const url=new URL(value)
+    if(url.username||url.password)throw Error()
+    url.hash=''
+    const keep=url.search.slice(1).split('&').filter(param=>{
+      try{return !tracking.test(decodeURIComponent(param.split('=',1)[0]))}
+      catch{return true}
+    })
+    url.search=keep.join('&')
+    return url.href
+  }catch{throw Error('请检查网址，需为不含账号和密码的完整 HTTP(S) 地址。')}
+}
+
+// Wilson score bounds describe binomial sampling noise only. Repeated model
+// outputs can be correlated, so even wide samples do not establish causation.
+function reliability(cited,valid){
+  const z=1.959963984540054,ratio=cited/valid,denom=1+z*z/valid
+  const center=(ratio+z*z/(2*valid))/denom
+  const radius=z*Math.sqrt(ratio*(1-ratio)/valid+z*z/(4*valid*valid))/denom
+  return {smallSample:valid<10,interval:{low:cited?Math.max(0,center-radius):0,
+    high:cited===valid?1:Math.min(1,center+radius)}}
+}
+
 const fold=value=>value.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim()
+const missing=/^(?:[-–—?？]+|n\/?a|none|null|unknown|unspecified|\(?not set\)?|不明|未知|未指定|未填写|未填寫|未設定)?$/iu
+export function citationCondition(value){return missing.test(value)?'':value}
 const wordPart=/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{M}\p{N}_]/u
 function mentions(value,brand){
   // Avoid counting a brand that only occurs in an explicit URL. Word boundaries
@@ -29,21 +59,25 @@ function classify(urls,target,host){
   return {sourceType,cited,sameSite,externalDomains:[...domains].sort()}
 }
 
-function topDomains(counts){
-  return Array.from(counts,([domain,count])=>({domain,count}))
-    .sort((a,b)=>b.count-a.count||(a.domain<b.domain?-1:a.domain>b.domain?1:0)).slice(0,5)
+function summarize({domains,...group}){
+  const popular=(a,b)=>b.count-a.count||(a.domain<b.domain?-1:a.domain>b.domain?1:0)
+  const items=Array.from(domains.values())
+  const topDomains=items.sort(popular).slice(0,5).map(({domain,count})=>({domain,count}))
+  const competitors=items.sort((a,b)=>b.withoutTarget-a.withoutTarget||popular(a,b)).slice(0,5)
+  return {...group,topDomains,competitors,...reliability(group.cited,group.valid)}
 }
 
 export function citationEvidence(records,question,url,brand,warnings,{text,address}){
   if(!Array.isArray(records)||records.length>100)throw Error('observations 应为同一问题的回答数组，每次最多 100 条。')
+  url=normalizeCitationURL(url)
   const seen=new Map(), groups=new Map(), observations=[], excluded=[]
   const reviewRows={incorrect:[],unverified:[],mentionedOnly:[],unknown:[]}
   const host=new URL(url).hostname,term=brand?fold(brand):''
   for(const [i,row] of records.entries()){
     const number=i+1
     if(!row||typeof row!=='object'||Array.isArray(row))throw Error('第 '+number+' 条回答格式不正确。')
-    const engine=text(row.engine,'engine',100),date=text(row.date,'date',10)
-    const region=text(row.region,'region',80)||'未指定',mode=text(row.mode,'mode',80)||'未指定'
+    const engine=citationCondition(text(row.engine,'engine',100)),date=text(row.date,'date',10)
+    const region=citationCondition(text(row.region,'region',80))||'未指定',mode=citationCondition(text(row.mode,'mode',80))||'未指定'
     const answer=text(row.answer,'answer',16000),id=text(row.id,'id',80)
     if(row.question!==undefined&&text(row.question,'question')!==question)throw Error('回答与固定问题不一致，请拆分不同题目。')
     if(row.correct!=null&&typeof row.correct!=='boolean')throw Error('correct 只能是 true、false 或 null。')
@@ -51,7 +85,7 @@ export function citationEvidence(records,question,url,brand,warnings,{text,addre
       throw Error('采样日期须为有效的 YYYY-MM-DD。')
     if(row.citations!=null&&(!Array.isArray(row.citations)||row.citations.length>100))
       throw Error('citations 须为网址数组，无引用请填 []，未知时省略。')
-    const urls=row.citations==null?null:[...new Set(row.citations.map(v=>address(text(v,'citations',2000))))]
+    const urls=row.citations==null?null:[...new Set(row.citations.map(v=>normalizeCitationURL(address(text(v,'citations',2000)))))]
     const source={engine,date,region,mode}
     const key=JSON.stringify([engine,date,region,mode])
     const correct=row.correct??null
@@ -96,7 +130,13 @@ export function citationEvidence(records,question,url,brand,warnings,{text,addre
     if(signal.sameSite)group.sameSite++
     if(signal.externalDomains.length)group.external++
     if(!urls.length)group.none++
-    for(const domain of signal.externalDomains)group.domains.set(domain,(group.domains.get(domain)||0)+1)
+    for(const domain of signal.externalDomains){
+      const item=group.domains.get(domain)||{domain,count:0,withoutTarget:0,together:0,rows:[]}
+      item.count++
+      item[signal.cited?'together':'withoutTarget']++
+      item.rows.push(number)
+      group.domains.set(domain,item)
+    }
     groups.set(key,group)
     observations.push({...detail,...signal,urls})
   }
@@ -104,6 +144,38 @@ export function citationEvidence(records,question,url,brand,warnings,{text,addre
   if(incomplete)warnings.push(incomplete+' 条回答缺少引擎、日期、原文或来源记录，不计入分母。')
   return {status:observations.length?'observed':'unmeasured',brand:brand||null,
     questionType:!term?'unknown':mentions(question,term)?'branded':'unbranded',
-    valid:observations.length||null,incomplete,groups:[...groups.values()].map(({domains,...group})=>({...group,topDomains:topDomains(domains)})),
+    valid:observations.length||null,incomplete,groups:[...groups.values()].map(summarize),
     observations,excluded,reviewRows}
+}
+
+// The overview receives the same observations as the workflow. Never return
+// answer prose, full source URLs or credentials in its competitor ranking.
+export function citationInsights(observations,url){
+  const text=(value,key,max=450)=>{
+    if(value==null)return ''
+    if(typeof value!=='string'||value.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value))
+      throw Error('请检查回答的日期、采样条件、原文与来源。')
+    return value.trim().replace(/\r\n?/gu,'\n')
+  }
+  const question=text(observations?.find?.(r=>r?.question)?.question)
+  const result=citationEvidence(observations,question,url,'',[],{text,address:normalizeCitationURL})
+  return result.groups.map(({engine,date,region,mode,valid,cited,smallSample,interval,competitors})=>
+    ({engine,date,region,mode,valid,cited,smallSample,interval,competitors}))
+}
+
+export const smallSampleNote='每组有效回答不足 10 条时，只看个例，请按原条件多日复测。'
+const zh=(key,...values)=>key.replace(/\{(\d+)\}/gu,(_,index)=>values[index])
+export function groupDetailLines(group,t=zh,md=value=>value.replace(/[^a-z0-9.:-]/giu,'_')){
+  if(!group?.valid||!group.interval)return []
+  const pct=value=>(100*value).toFixed(1)+'%'
+  const lines=[t('目标页引用率 {0} · 95% Wilson 参考区间 {1}–{2} · 回答可能相关',
+    pct(group.cited/group.valid),pct(group.interval.low),pct(group.interval.high))]
+  if(group.smallSample)lines.push(t(smallSampleNote))
+  for(const item of group.competitors){
+    lines.push(t('对照来源 {0} · 未同时引用目标页 {1} 次 · 共同引用 {2} 次 · 回答序号 {3}',
+      md(item.domain),item.withoutTarget,item.together,item.rows.join(', ')))
+  }
+  if(group.competitors.some(item=>item.withoutTarget))lines.push(t('先核实来源是否为竞品，再核对它回答了哪些条件，以及目标页缺少哪些证据。'))
+  lines.push(t('忽略链接片段和已知追踪参数，保留商品变体。事实标注需人工核查。'))
+  return lines.map(line=>'- '+line)
 }

@@ -2,6 +2,12 @@
 
 # Agent instructions for Xinghuo Gongfang
 
+## v8 evidence and decisions
+
+In v8.1, run `node guild.mjs gsc --stdin --json --intake < report.zip` locally. The returned `proposal.input` includes raw queries. Keep it inside the same local task. Check `warnings` and `omitted` first. Exit 3 means there is no usable query table. Follow `proposal.workflow` for query screening or page search. Add the exact page content and fixed question for page search. Never relabel site data as page data. Run `node guild.mjs shop --stdin --json < daily.csv` separately for checkout sessions or any-click sales. In a review, start with the flags, action and repeat period under `followUp.decision`. A historical cutoff does not prove an edit went live.
+
+Read [data sources](docs/数据源.en.md) and [GEO collection](docs/GEO-collection.md). Default to private files outside the repository. Obtain explicit permission for network calls or charges. Keep real queries, brand terms and business data private. Check `possibleTruncation` and `pageMatch` before editing. Only a true page match supports a page-specific query recommendation. Report missing dates, denominators and scopes separately. Purchase events do not count converting sessions. Treat comparison excerpts as private.
+
 [Project home](README.en.md) · [Agent guide](docs/en/agents.md) · [Skill reference](docs/en/skill.md)
 
 First determine whether the user wants an analysis or a change to the source code. For analysis, use only the specified site, goal and materials. Bookshop and pottery class fixtures are fictional. Never fill in missing observations with sample data.

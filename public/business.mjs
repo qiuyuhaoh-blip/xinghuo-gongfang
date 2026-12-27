@@ -1,5 +1,7 @@
 // Commercial rules are opt-in. They only screen the rows a user supplied.
 // Exact query evidence and phrase matching deliberately use different keys.
+import {queryPeriod} from './evidence-scope.mjs'
+
 export const businessErrors=Object.freeze({
   gsc:'商业筛选需要同时提供查询表。',
   fields:'请检查商业筛选字段，至少提供一条词组规则或近期记录。',
@@ -40,13 +42,9 @@ function terms(list){
 
 function period(value,code){
   check(plain(value,2400),code)
-  const parts=value.split('|').map(x=>x.trim())
-  check(parts.length===4&&parts.every(x=>x&&!/^(?:[-–—?]+|n\/?a|null|unknown|未指定|未知|未测)$/iu.test(x)),code)
-  const dates=parts[0].match(/^(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)$/)?.slice(1)
-  check(dates?.every(day=>Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day),code)
-  const [start,end]=dates.map(Date.parse)
-  check(start<=end,code)
-  return {start,end,filters:JSON.stringify(parts.slice(1))}
+  const parsed=queryPeriod(value)
+  check(parsed,code)
+  return parsed
 }
 
 export function validateBusiness(input,scope){
@@ -98,6 +96,7 @@ const paused=new Set(['excluded','duplicate','inactive'])
 // Screen the full table here, before the UI's 25-row limit is applied.
 export function screenBusiness(data,ranked,pageMatch){
   const rules=validateBusiness(data.business,data.scope)
+  const attribution=pageMatch===false?'page_mismatch':data.url&&pageMatch!==true?'page_unconfirmed':null
   const negative=compile(rules.excludeTerms),positive=compile(rules.buyTerms)
   const evidence=new Map(rules.recent?.map(item=>[item.query,item]))
   const start=rules.recentScope&&period(data.scope,'scope').start
@@ -125,12 +124,12 @@ export function screenBusiness(data,ranked,pageMatch){
       !item?'unknown':item.impressions?'active':'inactive'
     counts[status]++
     const hold=paused.has(status)
-    const priority=hold||pageMatch===false?'hold':
+    const priority=hold||attribution?'hold':
       !['snippet','content'].includes(band)?'observe':
       buyTerm&&status==='active'?'prioritize':'investigate'
     const reasons=status===band?[status]:[status,band]
     if(buyTerm)reasons.push('buyer_term')
-    if(pageMatch===false)reasons.push('page_mismatch')
+    if(attribution)reasons.push(attribution)
     const summary={query,band,status,priority,excludeTerm,buyTerm,reasons,
       recentImpressions:item?.impressions??null,priorImpressions:item?.priorImpressions??null}
     if(!selected&&data.keyword===query)selected=summary
@@ -143,7 +142,7 @@ export function screenBusiness(data,ranked,pageMatch){
   const preview=(pick?[pick,...kept.filter(x=>x!==pick)]:kept).slice(0,25)
   const blocked=!pick
   const reason=blocked?(data.keyword?selected?.status??'not_found':'no_candidates'):
-    pageMatch===false?'page_mismatch':null
+    attribution
   const first=selected&&paused.has(selected.status)?selected:null
   const result={
     priority:pick?.summary.priority??'hold',blocked,reason,focus:pick?.summary??null,

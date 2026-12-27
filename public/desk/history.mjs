@@ -1,6 +1,7 @@
 // Opt-in, device-local baselines. Persist projections, never workflow reports.
 // Full comparisons (including copy, goals and AI cohorts) require both inputs.
 import {pageCounts,comparePageCounts,compareQueryMetrics,queryPeriod} from '../comparison.mjs'
+import {validSignatures} from '../page-evidence.mjs'
 import {evaluateJourney,compareJourneys} from '../journey.mjs'
 
 const shelfKey='xinghuo.review.v1'
@@ -56,8 +57,10 @@ function label(value,brand,limit){
     !phone.test(folded)&&!/\b(?:password|token|secret|api[_-]?key|bearer)\b|[a-z0-9_-]{32,}/iu.test(folded)&&
     (!brand||!words(folded).includes(words(brand.normalize('NFKC').toLowerCase())))
 }
-function safeScope(scope,url,brand,group=false){
-  if(typeof scope!=='string'||scope.length>2400||!queryPeriod(scope)||/[\p{Cc}\p{Cf}]/u.test(scope))return false
+// Older shelves could contain placeholder markets or devices. Preserve their
+// page counts, then recheck query comparability under the current rules.
+function safeScope(scope,url,brand,group=false,legacy=false){
+  if(typeof scope!=='string'||scope.length>2400||!queryPeriod(scope,{legacy})||/[\p{Cc}\p{Cf}]/u.test(scope))return false
   const [,market,device,path]=scope.split('|').map(x=>x.trim())
   if(!label(market,brand,48)||!label(device,brand,48))return false
   if(group)return /^\/(?!\/)[^?#@\\]+\/$/u.test(path)&&url.startsWith(new URL(path,url).href)
@@ -68,7 +71,7 @@ function focusQuery(q,url,brand){
   if(q?.pageMatch!==true||!q.focus||q.band==='duplicate'||q.business?.blocked||
      !safeScope(q.scope,url,brand)||!label(q.focus.query,brand,160))return null
   const {query,clicks,impressions,position}=q.focus
-  return {scope:q.scope,query,clicks,impressions,position}
+  return {scope:q.scope,query,clicks,impressions,position,...(q.possibleTruncation?{possibleTruncation:true}:{})}
 }
 function shopping(j,url,brand){
   if(!j||!safeScope(j.scope,url,brand,j.kind==='group'))return null
@@ -93,12 +96,18 @@ function checked(item){
   const {key,url,workflow,at,page,queries:q,journey:j}=item
   ensure(['search','seo'].includes(workflow)&&publicAddress(url)&&key===keyOf(workflow,url))
   ensure(natural(at)&&Number.isFinite(new Date(at+reviewDelay).getTime()))
-  exact(page,['format','hasHead','gate','h1','missingAlt','invalidJsonLd'])
+  const fields=['format','hasHead','gate','h1','missingAlt','invalidJsonLd']
+  const legacy=!Object.hasOwn(page,'signatures')
+  if(!legacy){
+    ensure(validSignatures(page.signatures))
+    fields.push('signatures')
+  }
+  exact(page,fields)
   ensure(['HTML','Markdown','纯文本'].includes(page.format)&&typeof page.hasHead==='boolean'&&
     [null,'noindex','canonical'].includes(page.gate)&&[page.h1,page.missingAlt,page.invalidJsonLd].every(natural))
   if(q!==null){
-    exact(q,['scope','query','clicks','impressions','position'])
-    ensure(label(q.query,null,160)&&safeScope(q.scope,url)&&natural(q.clicks)&&natural(q.impressions)&&
+    exact(q,['scope','query','clicks','impressions','position',...(q.possibleTruncation===true?['possibleTruncation']:[])])
+    ensure(label(q.query,null,160)&&safeScope(q.scope,url,null,false,legacy)&&natural(q.clicks)&&natural(q.impressions)&&
       q.impressions>0&&q.clicks<=q.impressions&&(q.position===null||Number.isFinite(q.position)&&q.position>0))
   }
   if(j!==null)restoreJourney(j,url)
@@ -146,7 +155,7 @@ export function forgetItem(storage,key){
 function queryMetrics(q){
   if(!q)return null
   const {scope,query,clicks,impressions,position}=q
-  return {scope,pageMatch:true,focus:{query,clicks,impressions,position,ctr:clicks/impressions}}
+  return {scope,pageMatch:true,possibleTruncation:q.possibleTruncation===true,focus:{query,clicks,impressions,position,ctr:clicks/impressions}}
 }
 export function reviewSaved(saved,report){
   try{
@@ -154,7 +163,9 @@ export function reviewSaved(saved,report){
     if(before.key!==after.key)return null
     const {url,workflow}=after
     const sections={page:comparePageCounts(before.page,after.page)}
-    if(before.queries||after.queries||report.facts.queries)
+    const current=report.facts.queries
+    if(current&&current.pageMatch!==true)sections.queries={state:'skipped',reason:current.pageMatch===false?'target':'unassigned'}
+    else if(before.queries||after.queries||current)
       sections.queries=compareQueryMetrics(queryMetrics(before.queries),queryMetrics(after.queries))
     if(before.journey||after.journey||report.facts.journey)
       sections.journey=compareJourneys(before.journey&&restoreJourney(before.journey,url),after.journey&&restoreJourney(after.journey,url),url)

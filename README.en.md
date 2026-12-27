@@ -2,6 +2,14 @@
 
 # Xinghuo Gongfang (星火工坊)
 
+**v8.1 · Merchant workspace**　[Four data sources](docs/数据源.en.md) · [Collect and verify AI citations](docs/GEO-collection.md) · [Compare edits](docs/en/compare.md)
+
+**First run**　Open your local `xinghuo-offline.html` without an account. Use **Import search ZIP** to preview the original Search Console web search archive. Check the scope before applying it. You can also start with [one daily orders file](docs/en/daily-orders.md) or [one week of AI observations](docs/en/weekly-tracking.md).
+
+1. In the standard app, enter an authorized public page, choose a page count and check the site. In the offline edition, paste the page and enter a fixed question.
+2. Review the evidence, success measure and rollback for the first action. Use site-wide queries for research. Verify the period and exact landing page before editing copy.
+3. Open the search, sessions and orders panel. Import two comparable periods from GSC, GA4, Shopify or Bing. Use Growth review to inspect orders and citations separately. The app leaves the live site untouched.
+
 **A local workbench for search engine optimization (SEO) and generative engine optimization (GEO).** Prioritize search queries, inspect a landing page, check citations in AI answers and see how many sessions led to a booking or sale. You and your AI agent can review the same evidence.
 
 [User guide](docs/en/README.md) · [Quick start](docs/en/quick-start.md) · [Bookshop walkthrough](docs/en/bookshop.md) · [Marketing walkthrough](docs/en/marketing.md) · [Store diagnostics](docs/en/diagnostics.md) · [Compare two checks](docs/en/compare.md) · [AI agents](docs/en/agents.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Developer guide](docs/en/development.md)
@@ -143,7 +151,7 @@ The agent can start with the priorities in `actions`, follow `steps`, cite `fact
 
 - **Local by default.** The four workflows, built-in quick checks, exports and practice run work without an account. Entering a URL does not fetch the page.
 - **Optional model calls.** The catalog contains 127 methods for search, writing and ad analysis. Sending a report to the AI table prepares a draft. Confirming a Codex task requires a separate Codex CLI installation and login and consumes account usage. Some specialist tools require their own setup.
-- **Your data.** Export search inputs and reports before refreshing. The browser retains up to eight manually saved baselines until you remove them or newer entries replace them. Saved tasks and drafts use local SQLite storage. Redact sensitive material before sharing. The app does not automatically change your site, publish content or launch ads.
+- **Your data.** Forms and full reports clear on reload by default. Opt in to keep validated inputs as a tab draft for up to 12 hours. Export important results separately. The browser retains up to eight manually saved baselines until you remove them or newer entries replace them. Saved tasks and drafts use local SQLite storage. Redact sensitive material before sharing. The app does not automatically change your site, publish content or launch ads.
 
 [Workbench tour](docs/en/workbench.md) · [Small-screen preview](docs/images/mobile.png) · [Privacy and security](SECURITY.en.md)
 

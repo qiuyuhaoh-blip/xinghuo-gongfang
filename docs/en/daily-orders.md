@@ -4,6 +4,8 @@
 
 Did the visitors who arrived after an update place more orders? Import daily attributed orders in [Growth review](growth-review.md). The app totals the 28 days on each side of the cutoff on your device. If you already have two complete period totals, use [orders.csv](growth-review.md).
 
+**If you only have one file**, select it from a blank review. Use at least 57 calendar days for one URL and scope, with full coverage on either side of the divider. The last day minus 28 days becomes a historical cutoff. The cutoff day is excluded. Review the eight weekly totals, variation, missing evidence and next observation window. To assess a specific change, enter its actual effective date first. The CLI also accepts a dedicated directory containing only `daily-orders.csv`. Include `review.json` for multiple sources.
+
 ## Start with your store report
 
 1. Filter the report to **one exact landing page URL**. Keep the channel, device, market, currency and attribution model fixed. Group by calendar day in one reporting time zone. Use the same revenue definition, refund treatment and attribution window for both periods. Wait until both periods are complete.

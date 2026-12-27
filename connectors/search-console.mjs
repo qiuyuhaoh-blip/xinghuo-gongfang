@@ -69,6 +69,15 @@ export function searchContext(url,env=process.env){
   return {url:page.href,property:config.property,token:config.token}
 }
 
+// A query breakdown may be property-wide. Exact-page requests always use
+// the original URL and property checks before any access token is sent.
+export function queryContext(url,env){
+  if(url!==undefined)return searchContext(url,env)
+  const config=configuration(env)
+  requireThat(config,'not_configured')
+  return {property:config.property,token:config.token}
+}
+
 function filter(value,pattern){
   if(value===undefined||value==='')return 'all'
   requireThat(typeof value==='string'&&pattern.test(value),'invalid_input')
@@ -181,6 +190,10 @@ async function collect({target,periods},request){
     const complete=coveredDays===days
     const metrics=complete?await pageMetrics({start,end},target,request):null
     const span={start,end,coveredDays}
+    if(!complete){
+      const first=Date.parse(start)
+      span.missingDates=Array.from({length:days},(_,i)=>iso(first+i*day)).filter(date=>!dates.has(date))
+    }
     if(metrics){
       rows.push({...target,start,end,...metrics})
       windows.push({...span,state:'observed'})

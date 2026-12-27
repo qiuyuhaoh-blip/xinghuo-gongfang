@@ -4,7 +4,7 @@ import {describeIssue} from '../public/review/issues.mjs'
 import {runReview,demoReview} from '../public/review/index.mjs'
 import {decodeInput,decodeTable,mergeSources,invalid,requireValid} from '../public/review/input.mjs'
 import {readReviewJSON} from '../public/review/files.mjs'
-import {dailyOrders} from '../public/review/daily-orders.mjs'
+import {dailyOrders,dailyOrderContext} from '../public/review/daily-orders.mjs'
 import {fromExport} from '../public/review/gsc-export.mjs'
 import {fetchSearch} from './search-console.mjs'
 import {publicCode} from './endpoint.mjs'
@@ -31,7 +31,16 @@ export function readDirectory(path){
   try{
     requireValid(lstatSync(path).isDirectory())
     const root=realpathSync(path)
-    const input=decodeInput(optional(root,'review.json'))
+    const config=optional(root,'review.json')
+    const daily=optional(root,'daily-orders.csv')
+    if(config===null&&daily!==null){
+      // The standalone shortcut never infers the scope of a second source.
+      for(const name of ['search.csv','orders.csv','geo.csv','Filters.csv','Chart.csv','Pages.csv','sample-geo.json'])
+        requireValid(optional(root,name)===null)
+      const base=dailyOrderContext(daily)
+      return mergeSources(base,[dailyOrders(daily,base)])
+    }
+    const input=decodeInput(config)
     const tables=[]
     for(const key of ['search','orders','geo']){
       const csv=optional(root,key+'.csv')
@@ -40,7 +49,6 @@ export function readDirectory(path){
       requireValid(table.kind===key&&!Object.hasOwn(input,key))
       tables.push(table)
     }
-    const daily=optional(root,'daily-orders.csv')
     if(daily!=null){
       requireValid(!Object.hasOwn(input,'orders')&&!tables.some(t=>t.kind==='orders'))
       tables.push(dailyOrders(daily,input))

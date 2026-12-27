@@ -71,6 +71,7 @@ export function actionPanel(s){
       <h3>${x('优先行动')} · ${actions.length}</h3>
       ${actions.map((a,i)=>`<details class="deskTask" ${i===0?'open':''} data-priority="${a.priority}">
         <summary><b>${a.priority}</b> ${e(a.title)} <small>${e(a.effort)}</small></summary>
+        ${i===0?'<small class="today">'+x('今天先做这一项')+'</small>':''}
         <p class="deskEvidence">${x('依据')} · ${e(a.evidence)}</p>
         <p class="deskStep">${e(a.action)}</p>
         ${a.urls.length?`<small class="deskUrls">${destinations(site,a.urls)}</small>`:''}

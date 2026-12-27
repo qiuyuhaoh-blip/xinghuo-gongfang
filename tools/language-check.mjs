@@ -140,6 +140,7 @@ try{
   await at('#uiLanguage').blur()
   await shot('workflow-en')
   for(const [tab,element] of [['camp','#world'],['skills','.skillcard'],['jobs','#jobList'],['library','#sourceList'],['table','#wish']]){
+    if(await at('#nav .v8Menu').count())await at('#nav .v8Menu summary').click()
     await at('#nav a[href="#'+tab+'"]').click()
     await at(element).first().waitFor()
     if(tab==='table')await at('#wish').fill(note)

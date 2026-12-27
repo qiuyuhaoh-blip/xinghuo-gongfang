@@ -31,6 +31,17 @@ function pagePanel(summary){
       <small>${x('从 ZIP 读取的历史分隔日为 {0}。',lastCutoff(summary))} ${x('历史分隔日并不代表实际改动。')}</small>
       ${button('recent','使用最近 57 天预览')}</div></div>`
 }
+const warningText={
+  'zh-CN':'明细达到 1,000 行，导出可能不完整。请缩短时段或使用 API 分页。',
+  'zh-TW':'明細達到 1,000 列，匯出結果可能不完整。請縮短期間或使用 API 分頁。',
+  en:'At least 1,000 rows. This export may be incomplete. Shorten the date range or use API pagination.',
+  ja:'明細が 1,000 行に達しました。期間を短くするか、API のページ分割でご確認ください。',
+  ko:'세부 정보가 1,000행에 도달했습니다. 누락을 확인하려면 기간을 줄이거나 API 페이지를 나누세요.',
+  es:'Hay 1.000 filas o más. La exportación puede estar incompleta. Reduce el período o usa la paginación de la API.',
+  fr:'Au moins 1 000 lignes. L’export peut être incomplet. Réduisez la période ou utilisez la pagination de l’API.',
+  de:'Mindestens 1.000 Zeilen. Der Export kann unvollständig sein. Zeitraum reduzieren oder API-Seiten abrufen.',
+  'pt-BR':'Há pelo menos 1.000 linhas. A exportação pode estar incompleta. Reduza o intervalo ou use a paginação da API.'
+}
 function summaryHTML(s){
   const rate=s.impressions?(s.clicks/s.impressions).toLocaleString(locale(),{style:'percent',maximumFractionDigits:2}):x('未测')
   return `<div class="rvPeriod">
@@ -41,6 +52,7 @@ function summaryHTML(s){
       <span>${x('市场或地区')} · ${e(s.market)}</span><span>${x('设备范围')} · ${e(s.device)}</span></div>
     <div class="rvSearchMetrics">${metric('点击',num(s.clicks))}${metric('展示',num(s.impressions))}
       ${metric('点击率',rate)}${metric('平均排名',num(s.position))}</div>
+    ${s.warnings?.length?`<p class="rvWarning">${e(s.warnings.map(k=>k==='pages_export_limit'?'Pages.csv':'Queries.csv').join(' · '))} · ${e(warningText[locale()]||warningText.en)}</p>`:''}
     ${s.url?pagePanel(s):sitePanel(s)}
     <div class="row">${button('save','下载搜索概况')}${button('clear','清除搜索概况','link')}</div>
     <small>${x('导出包含网址和搜索数据，请仅保存在本机。')}</small>
@@ -80,9 +92,10 @@ export function mountSearchImport(el,{getInput,storage,preview,select,download})
       storage.archive=archive
       paint()
       show(t('已导入搜索 ZIP，不会保存原文件。'))
-    }catch{
+    }catch(error){
       if(id!==generation)return
-      show(t(message)+(storage.archive?' '+t('已保留上一份概况。'):''),true)
+      const detail=error?.code==='missing_dates'?t('缺少 {0} 的每日汇总，请核对原报表。',error.missingDates.join(', ')):t(message)
+      show(detail+(storage.archive?' '+t('已保留上一份概况。'):''),true)
     }finally{
       if(id===generation){
         body.inert=false
